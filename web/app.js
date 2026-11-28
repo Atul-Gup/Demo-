@@ -69,11 +69,13 @@ async function route() {
 function viewLogin() {
   setCrumbs("");
   root.innerHTML = `<div class="card" style="max-width:380px;margin:60px auto"><h2>Sign in</h2><p class="sub">Enter the access password.</p>
-    <input type="password" id="pw" placeholder="Password" autofocus><div style="margin-top:12px"><button class="btn primary" id="go">Sign in</button></div><p class="sub" id="lerr" style="color:#b00"></p></div>`;
+    <input type="password" id="pw" placeholder="Password" autofocus autocomplete="current-password">
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:400"><input type="checkbox" id="showpw"> Show password</label><div style="margin-top:12px"><button class="btn primary" id="go">Sign in</button></div><p class="sub" id="lerr" style="color:#b00"></p></div>`;
   const go = async () => {
     try { const r = await post("/login", { password: $("#pw").value }); localStorage.setItem("df_token", r.token || ""); route(); }
     catch (e) { $("#lerr").textContent = e.message; }
   };
+  $("#showpw").onchange = (e) => ($("#pw").type = e.target.checked ? "text" : "password");
   $("#go").onclick = go;
   $("#pw").onkeydown = (e) => e.key === "Enter" && go();
 }
