@@ -60,7 +60,7 @@ async function route() {
   try {
     if (!parts.length) return await viewProjects();
     if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await viewRecording(parts[1], parts[3], parts[4] || "crop");
-    if (parts[0] === "p" && parts[1]) return await viewProject(parts[1], parts[2] || "recordings");
+    if (parts[0] === "p" && parts[1]) return await viewProject(parts[1], parts[2] || "brand");
   } catch (e) {
     if (e.message === "LOGIN") return viewLogin();
     root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p>${esc(e.message)}</p></div>`;
@@ -88,7 +88,7 @@ async function viewProjects() {
   root.innerHTML = `
     <h1>Projects</h1><p class="sub">One project per product. It holds the brand kit, knowledge and recordings.</p>
     <div class="card row"><input id="pname" type="text" placeholder="New project name, e.g. Acme" style="max-width:320px"><button class="primary" id="pcreate">Create project</button></div>
-    <div class="projects">${list.map((p) => `<a class="proj" href="#/p/${enc(p.id)}"><div class="logo">${p.logo ? `<img src="${media(p.logo)}">` : '<span style="color:#aaa">No logo yet</span>'}</div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub" style="margin:0">${p.recordings} recording${p.recordings === 1 ? "" : "s"}</span></div></a>`).join("") || '<div class="empty">No projects yet.</div>'}</div>`;
+    <div class="projects">${list.map((p) => `<a class="proj" href="#/p/${enc(p.id)}${p.recordings ? "/recordings" : ""}"><div class="logo">${p.logo ? `<img src="${media(p.logo)}">` : '<span style="color:#aaa">No logo yet</span>'}</div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub" style="margin:0">${p.recordings} recording${p.recordings === 1 ? "" : "s"}</span></div></a>`).join("") || '<div class="empty">No projects yet.</div>'}</div>`;
   $("#pcreate").onclick = async () => {
     const name = $("#pname").value.trim();
     if (!name) return;
@@ -100,8 +100,8 @@ async function viewProjects() {
 async function viewProject(id, tab) {
   setCrumbs(`<a href="#/">Projects</a> / <b>${esc(id)}</b>`);
   const P = await api("/projects/" + enc(id));
-  const tabs = [["recordings", "Recordings"], ["brand", "Brand kit"], ["knowledge", "Knowledge"]];
-  root.innerHTML = `<h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Set up the brand kit and knowledge, then add a recording.")}</p>
+  const tabs = [["brand", "1. Brand kit"], ["knowledge", "2. Knowledge"], ["recordings", "3. Recordings"]];
+  root.innerHTML = `<h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Start with your brand kit and product knowledge, then add a recording. Steps 1 and 2 are optional.")}</p>
     <div class="tabs">${tabs.map(([k, l]) => `<div class="tab ${k === tab ? "on" : ""}" data-t="${k}">${l}</div>`).join("")}</div><div id="pane"></div>`;
   $$(".tab").forEach((t) => (t.onclick = () => (location.hash = `#/p/${enc(id)}/${t.dataset.t}`)));
   ({ recordings: paneRecordings, brand: paneBrand, knowledge: paneKnowledge }[tab] || paneRecordings)(id, P, $("#pane"));
@@ -110,16 +110,17 @@ async function viewProject(id, tab) {
 function paneBrand(id, P, el) {
   const b = P.brand, c = b.colors || {};
   const colorField = (k, l) => `<div><label>${l}</label><input type="color" data-c="${k}" value="${c[k] || "#000000"}"></div>`;
-  el.innerHTML = `<div class="card"><h2>Brand kit</h2>
+  el.innerHTML = `<div class="card"><h2>Brand kit</h2><p class="sub">Optional. Without a logo we show your brand name on the opening card, and without a font we use a standard one.</p>
     <div class="grid g3"><div><label>Brand name</label><input type="text" id="b-name" value="${esc(b.name)}"></div>
     <div><label>Tagline</label><input type="text" id="b-tag" value="${esc(b.tagline)}"></div>
     <div><label>Website</label><input type="text" id="b-web" value="${esc(b.website)}" placeholder="https://"></div></div>
     <h3 style="margin-top:18px">Colors</h3><div class="grid g4">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (glow, highlights)")}</div>
     <div class="grid g2" style="margin-top:18px">
       <div><h3>Logo</h3>${b.logo ? `<img src="${media(`/files/${enc(id)}/${b.logo}`)}" style="max-height:70px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px"><br>` : ""}<input type="file" id="b-logo" accept="image/*" style="margin-top:8px"></div>
-      <div><h3>Font</h3><label>Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"><label style="margin-top:8px">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub" style="margin:6px 0 0;font-size:13px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions fall back to Arial Bold."}</div></div>
+      <div><h3>Font</h3><label>Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"><label style="margin-top:8px">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub" style="margin:6px 0 0;font-size:13px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions use a standard bold font."}</div></div>
     </div>
-    <div class="row" style="margin-top:18px"><button class="primary" id="b-save">Save brand kit</button><span id="b-msg" class="sub" style="margin:0"></span></div></div>`;
+    <div class="row" style="margin-top:18px"><button class="primary" id="b-save">Save and continue →</button><button id="b-skip">Skip for now</button><span id="b-msg" class="sub" style="margin:0"></span></div></div>`;
+  $("#b-skip").onclick = () => (location.hash = `#/p/${enc(id)}/knowledge`);
   $("#b-save").onclick = async () => {
     const colors = {};
     $$("[data-c]", el).forEach((i) => (colors[i.dataset.c] = i.value));
@@ -131,19 +132,19 @@ function paneBrand(id, P, el) {
       if (ff) { const r = await upload(`/api/projects/${enc(id)}/assets/${enc(ff.name)}`, ff); patch.fontFile = r.path; }
       await put(`/projects/${enc(id)}/brand`, patch);
       $("#b-msg").textContent = "Saved.";
-      setTimeout(() => viewProject(id, "brand"), 400);
+      location.hash = `#/p/${enc(id)}/knowledge`;
     } catch (e) { toast(e.message, true); }
   };
 }
 
 function paneKnowledge(id, P, el) {
   const s = P.sources || {};
-  el.innerHTML = `<div class="card"><h2>Product knowledge</h2><p class="sub">The script may only claim what is in these sources or visible on screen. Add any mix of files, links and notes.</p>
+  el.innerHTML = `<div class="card"><h2>Product knowledge</h2><p class="sub">Optional. The script may only claim what is in these sources or visible on screen. Add any mix of files, links and notes. With nothing here, the script is based on the recording alone.</p>
     <div class="drop" id="kdrop">Drop files here or <label style="display:inline;color:var(--accent);cursor:pointer">choose files<input type="file" id="kfiles" multiple hidden></label><br><small>Text, Markdown, PowerPoint, Word, PDF, images</small></div>
     <div id="klist" style="margin-top:12px">${P.knowledge.map((k) => `<div class="row spread" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(k.name)} <span class="chip">${Math.round(k.size / 1024)} KB</span></span><button data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub">No files yet.</div>'}</div>
     <div class="grid g2" style="margin-top:18px"><div><label>Website links (one per line)</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com">${esc((s.urls || []).join("\n"))}</textarea></div>
     <div><label>Notes: tone, words to use or avoid, rules (one per line)</label><textarea id="k-notes" rows="4">${esc((s.notes || []).join("\n"))}</textarea></div></div>
-    <div class="row" style="margin-top:14px"><button class="primary" id="k-save">Save and read sources</button></div>${activity()}</div>`;
+    <div class="row" style="margin-top:14px"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/recordings">Continue to recordings →</a></div>${activity()}</div>`;
   const send = async (files) => {
     for (const f of files) await upload(`/api/projects/${enc(id)}/knowledge/${enc(f.name)}`, f);
     viewProject(id, "knowledge");
@@ -186,7 +187,7 @@ function paneRecordings(id, P, el) {
 
 // ---------------- recording workspace ----------------
 async function viewRecording(id, rec, step) {
-  setCrumbs(`<a href="#/">Projects</a> / <a href="#/p/${enc(id)}">${esc(id)}</a> / <b>${esc(rec)}</b>`);
+  setCrumbs(`<a href="#/">Projects</a> / <a href="#/p/${enc(id)}/recordings">${esc(id)}</a> / <b>${esc(rec)}</b>`);
   const P = await api("/projects/" + enc(id));
   const R = P.recordings.find((r) => r.name === rec);
   if (!R) throw new Error("Recording not found");

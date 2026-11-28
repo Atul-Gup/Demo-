@@ -259,8 +259,6 @@ app.post("/api/voice-preview", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
   const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
   const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
-  const brand = readJson<{ logo?: string }>(join(projectPath(p), "brand.json"), {});
-  if (!brand.logo || !existsSync(join(projectPath(p), brand.logo))) throw new HttpError(400, "Upload a logo in Brand before rendering.");
   return c.json(startJob(`Render ${rec}`, async (log) => { await renderVideo(p, rec, voice, zoom, log); return { ok: true }; }));
 });
 

@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -24,7 +24,7 @@ interface Brand {
   name: string;
   tagline?: string;
   website?: string;
-  logo: string;
+  logo?: string;
   fontFile?: string;
   colors: { primary: string; secondary: string; background: string; accent: string };
 }
@@ -38,6 +38,19 @@ const ff = (args: string[], cwd: string) => {
     throw new Error(`ffmpeg failed: ${err || (e as Error).message.slice(0, 300)}`);
   }
 };
+
+/** ffmpeg filter that trims empty margins around a logo (transparent or near-white), or "null" if unsure. */
+function trimFilter(logo: string): string {
+  try {
+    const pf = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=pix_fmt", "-of", "csv=p=0", logo]).toString().trim();
+    const pre = /^(rgba|bgra|argb|abgr|yuva|ya|gbrap|pal8)/.test(pf) ? "alphaextract" : "negate";
+    const r = spawnSync("ffmpeg", ["-v", "info", "-i", logo, "-vf", `${pre},cropdetect=limit=24:round=2:reset=1`, "-frames:v", "3", "-f", "null", "-"], { encoding: "utf8" });
+    const all = [...(r.stderr ?? "").matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
+    const m = all[all.length - 1];
+    if (m && Number(m[1]) >= 16 && Number(m[2]) >= 16) return `crop=${m[1]}:${m[2]}:${m[3]}:${m[4]}`;
+  } catch { /* fall through */ }
+  return "null";
+}
 
 function captionChunks(text: string, maxWords = 8): string[] {
   // Break at punctuation first, merge tiny pieces, then split anything still too long evenly.
@@ -114,7 +127,9 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
   const sb = JSON.parse(readFileSync(join(outBase, `storyboard.voiced.${speaker}.json`), "utf8")) as { headline: string; scenes: Scene[] };
   const source = resolve(projectDir, "recordings", `${rec}.mp4`);
   const videoMs = Math.round(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", source]).toString()) * 1000);
-  const logo = resolve(projectDir, brand.logo);
+  const logoPath = brand.logo ? resolve(projectDir, brand.logo) : "";
+  const logo = logoPath && existsSync(logoPath) ? logoPath : "";
+  const logoTrim = logo ? trimFilter(logo) : "null";
   const metaPath = resolve(projectDir, "recordings", `${rec}.json`);
   let cropArr: number[] | null = null;
   let metaZoom: ZoomMode | undefined;
@@ -194,13 +209,20 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
       const titleDraw = lines.map((_, i) => `drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_t${i}.txt:fontsize=48:fontcolor=0x${hex(c.primary)}:x=(w-text_w)/2:y=${380 + i * 60}`).join(",");
       const subY = 380 + lines.length * 60 + 10;
       writeFileSync(join(work, `${sc.id}_s.txt`), sub);
+      // Logo if the customer has one, otherwise the brand name as text. Never a hardcoded crop.
+      let top: string;
+      if (logo) {
+        top = `[1:v]${logoTrim},scale=520:170:force_original_aspect_ratio=decrease[lg];color=c=0x${hex(c.background)}:s=${W}x${H}:r=${FPS}:d=${segDur.toFixed(3)}[bg];[bg][lg]overlay=(W-w)/2:150+(170-h)/2:format=auto,`;
+      } else {
+        writeFileSync(join(work, "brandname.txt"), brand.name || "");
+        top = `color=c=0x${hex(c.background)}:s=${W}x${H}:r=${FPS}:d=${segDur.toFixed(3)}[bg];[bg]drawtext=fontfile=brandfont.ttf:textfile=brandname.txt:fontsize=84:fontcolor=0x${hex(c.primary)}:x=(w-text_w)/2:y=190,`;
+      }
       const fc = [
-        `[1:v]crop=1660:630:100:100,scale=520:-2[lg]`,
-        `color=c=0x${hex(c.background)}:s=${W}x${H}:r=${FPS}:d=${segDur.toFixed(3)}[bg]`,
-        `[bg][lg]overlay=(W-w)/2:150:format=auto,lutyuv=y='if(gt(val,230),235,val)',drawbox=x=(iw-160)/2:y=330:w=160:h=10:color=0x${hex(c.accent)}:t=fill,${titleDraw},drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_s.txt:fontsize=30:fontcolor=0x555555:x=(w-text_w)/2:y=${subY},fade=t=in:st=0:d=0.3[v]`,
+        `${top}lutyuv=y='if(gt(val,230),235,val)',drawbox=x=(iw-160)/2:y=330:w=160:h=10:color=0x${hex(c.accent)}:t=fill,${titleDraw},drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_s.txt:fontsize=30:fontcolor=0x555555:x=(w-text_w)/2:y=${subY},fade=t=in:st=0:d=0.3[v]`,
         `[2:a]apad=pad_dur=${TAIL}[a]`,
       ].join(";");
-      ff(["-f", "lavfi", "-i", `color=c=black:s=16x16:d=0.1`, "-loop", "1", "-framerate", String(FPS), "-i", logo, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
+      const logoIn = logo ? ["-loop", "1", "-framerate", String(FPS), "-i", logo] : ["-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.1"];
+      ff(["-f", "lavfi", "-i", `color=c=black:s=16x16:d=0.1`, ...logoIn, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
       console.log(`${sc.id}: ${sc.kind} card ${segDur.toFixed(1)}s`);
     }
     segs.push(seg);
