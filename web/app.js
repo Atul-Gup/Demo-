@@ -1,4 +1,4 @@
-/* DemoForge UI. No framework, no build step. */
+/* Demoji UI. No framework, no build step. */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -66,7 +66,7 @@ const root = $("#app"), crumbs = $("#crumbs");
 const setCrumbs = (items) => (crumbs.innerHTML = items.map((x, i) => (x.href ? `<a href="${x.href}">${esc(x.t)}</a>` : `<b>${esc(x.t)}</b>`) + (i < items.length - 1 ? '<span class="sep">/</span>' : "")).join(""));
 function setNav(id, active, brandName) {
   const link = (href, icon, label, on) => `<a href="${href}" class="${on ? "on" : ""}"><span class="ico">${icon}</span>${label}</a>`;
-  $("#nav").innerHTML = link("#/", "▦", "Projects", !id) + (id ? `<div class="grp">${esc(brandName || id)}</div>` +
+  $("#nav").innerHTML = (id ? `<a class="newbtn" href="#/p/${enc(id)}/new">＋ New video</a>` : `<a class="newbtn" href="#/" id="newproj">＋ New project</a>`) + link("#/", "▦", "Projects", !id) + (id ? `<div class="grp">${esc(brandName || id)}</div>` +
     link(`#/p/${enc(id)}/brand`, "◐", "Brand kit", active === "brand") + link(`#/p/${enc(id)}/knowledge`, "☰", "Knowledge", active === "knowledge") + link(`#/p/${enc(id)}/videos`, "▶", "Videos", active === "videos") : "");
 }
 const bare = (on) => document.body.classList.toggle("bare", on);
@@ -91,14 +91,12 @@ async function route() {
 
 function viewLogin() {
   bare(true); setCrumbs([]);
-  root.innerHTML = `<div class="auth"><section class="auth-art"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>DemoForge</span></a>
-      <div><h2>Branded product demos, narrated and ready in minutes.</h2><p>Upload a screen recording. We write the script, you approve it, and we produce the finished video.</p>
-      <ul><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div>
-      <span class="small" style="color:#7C88B0">© DemoForge</span></section>
-    <section class="auth-form"><div class="box"><h1>Sign in</h1><p class="sub">Enter your access password to continue.</p>
-      <label for="pw">Password</label><input type="password" id="pw" placeholder="Password" autofocus autocomplete="current-password">
-      <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:400"><input type="checkbox" id="showpw"> Show password</label>
-      <div style="margin-top:16px"><button class="primary" id="go" style="width:100%;justify-content:center">Sign in</button></div><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin-top:10px"></p></div></section></div>`;
+  root.innerHTML = `<div class="auth"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+      <h1>Welcome back to Demoji</h1><p class="sub">Turn a screen recording into a studio-narrated product demo.</p>
+      <label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" autofocus autocomplete="current-password">
+      <label class="chk"><input type="checkbox" id="showpw"> Show password</label>
+      <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p></div>
+    <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div>`;
   const go = async () => {
     try { const r = await post("/login", { password: $("#pw").value }); localStorage.setItem("df_token", r.token || ""); route(); }
     catch (e) { $("#lerr").textContent = e.message; }
@@ -113,9 +111,15 @@ function viewLogin() {
 async function viewProjects() {
   setCrumbs([{ t: "Projects" }]); setNav(null);
   const list = await api("/projects");
-  root.innerHTML = `<div class="pagehead"><div><h1>Projects</h1><p class="sub">One project per product. It holds the brand kit, product knowledge and your videos.</p></div></div>
-    <div class="card row"><input id="pname" type="text" placeholder="New project name, for example Acme" style="max-width:340px"><button class="primary" id="pcreate">Create project</button></div>
-    <div class="projects">${list.map((p) => `<a class="proj" href="#/p/${enc(p.id)}/${p.recordings ? "videos" : "brand"}"><div class="logo-box">${p.logo ? `<img src="${media(p.logo)}" alt="">` : `<div class="avatar">${esc((p.name || "?")[0].toUpperCase())}</div>`}</div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub tight small">${p.recordings} video${p.recordings === 1 ? "" : "s"}</span></div></a>`).join("") || '<div class="empty" style="grid-column:1/-1">No projects yet. Create your first one above.</div>'}</div>`;
+  const q0 = "";
+  const card = (p) => `<a class="proj" href="#/p/${enc(p.id)}/${p.recordings ? "videos" : "brand"}"><div class="logo-box">${p.logo ? `<img src="${media(p.logo)}" alt="">` : `<div class="avatar">${esc((p.name || "?")[0].toUpperCase())}</div>`}<span class="chip ${p.recordings ? "ok" : ""}">${p.recordings ? "Has videos" : "New"}</span></div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub tight small">${p.recordings} video${p.recordings === 1 ? "" : "s"}</span></div></a>`;
+  root.innerHTML = `<div class="pagehead"><div><h1>Projects <span class="pill info">${list.length} active</span></h1><p class="sub">One project per product. It holds the brand kit, product knowledge and your videos.</p></div>
+    <input id="psearch" type="text" placeholder="Search projects…" style="max-width:260px"></div>
+    <div class="card row" id="createbox"><input id="pname" type="text" placeholder="New project name, for example Acme" style="max-width:340px"><button class="primary" id="pcreate">Create project</button></div>
+    <div class="projects" id="plist"></div>`;
+  const draw = (q) => { const l = list.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())); $("#plist").innerHTML = l.map(card).join("") || '<div class="empty" style="grid-column:1/-1">' + (list.length ? "No projects match your search." : "No projects yet. Create your first one above.") + "</div>"; };
+  draw(""); $("#psearch").oninput = (e) => draw(e.target.value);
+  const np = $("#newproj"); if (np) np.onclick = (e) => { e.preventDefault(); $("#pname").focus(); };
   $("#pcreate").onclick = async () => {
     const name = $("#pname").value.trim();
     if (!name) return;
@@ -394,7 +398,7 @@ async function stepRender(id, rec, P, R, el) {
     <span class="vuse">${v.useCases ? esc(v.useCases) : "Press ▶ to hear this voice."}</span></span>
     <button type="button" class="vplay" data-v="${v.id}" aria-label="Preview ${esc(v.label)}">▶</button></label>`;
   const recd = voices.filter((v) => v.recommended), others = voices.filter((v) => v.profiled && !v.recommended), more = voices.filter((v) => !v.profiled);
-  el.innerHTML = `<div class="card"><h2>Voice</h2><p class="sub">Pick who narrates your video. Press ▶ to hear a voice reading your first line.</p>
+  el.innerHTML = `<div class="split"><div class="split-main"><div class="card"><h2>Voice</h2><p class="sub">Pick who narrates your video. Press ▶ to hear a voice reading your first line.</p>
     <h3 class="vh">Recommended for product demos</h3><div class="vlist">${recd.map(vcard).join("")}</div>
     <h3 class="vh">Other voices</h3><div class="vlist">${others.map(vcard).join("")}</div>
     <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div>
@@ -403,9 +407,11 @@ async function stepRender(id, rec, P, R, el) {
       <div id="bgx" style="margin-top:10px"></div></div>
     <div><label>Screen movement</label><select id="z"><option value="off" ${zoomSaved === "off" ? "selected" : ""}>Fixed screen (no zoom)</option><option value="push" ${zoomSaved === "push" ? "selected" : ""}>Slow push-in</option><option disabled>Follow clicks (coming soon)</option></select></div>
     <div><label>Language</label><select disabled><option>English (India)</option></select></div></div>
-    <p class="sub small" style="margin-top:12px">The default background uses your brand colours. Without a brand kit it uses the DemoForge palette.</p>
-    <div class="row" style="margin-top:12px"><button class="primary" id="go">Render video</button><span class="sub tight small">Rendering usually takes about a minute.</span></div>${activity()}</div>
-    <div id="out"></div>`;
+    <p class="sub small" style="margin-top:12px">The default background uses your brand colours. Without a brand kit it uses the Demoji palette.</p>
+    </div></div>
+    <aside class="split-side"><div class="card"><h2>Render</h2><p class="sub small">Rendering usually takes about a minute.</p>
+    <button class="primary wide" id="go">Render video</button>${activity()}</div>
+    <div id="out"></div></aside></div>`;
   const chosen = () => (el.querySelector('input[name="voice"]:checked') || {}).value || saved;
   el.querySelectorAll(".vplay").forEach((b) => {
     b.onclick = async (ev) => {

@@ -124,7 +124,7 @@ function customerMessage(e: unknown): string {
 const defaultBrand = (name: string) => ({
   name, tagline: "", website: "", logo: "", fontFile: "", font: "", template: "gradient-window",
   // Product palette until the customer sets their own brand kit.
-  colors: { primary: "#0B1228", secondary: "#FFB020", background: "#FFFFFF", accent: "#3D5AFE" },
+  colors: { primary: "#1E1B4B", secondary: "#EC4899", background: "#FFFFFF", accent: "#6366F1" },
 });
 
 app.get("/api/voices", (c) => c.json(VOICES.map(({ id, label, gender, useCases, tone, recommended, profiled }) => ({ id, label, gender, useCases, tone, recommended, profiled }))));
