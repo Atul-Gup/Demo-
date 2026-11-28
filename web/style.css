@@ -206,3 +206,24 @@ button.wide, .btn.wide { width: 100%; justify-content: center; padding: 11px 16p
 .scriptbox .tag { margin: 12px 0 0; padding: 10px 14px 0; background: var(--primary-50); border-radius: 14px 14px 0 0; } .scriptbox p { margin: 0 0 0; padding: 4px 14px 12px; background: var(--primary-50); border-radius: 0 0 14px 14px; }
 .scriptbox .tag:first-child { margin-top: 0; }
 .shot.card { border: 0; margin: 0; box-shadow: none; border-radius: 0; }
+
+/* script review: observations the customer can turn into a change request */
+.tips { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; background: #FFFBF1; padding: 12px 16px; }
+.tips summary { cursor: pointer; font-weight: 700; color: #8A5A00; }
+.tip { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); } .tip:first-of-type { margin-top: 10px; }
+.tip button { flex: none; font-size: 12.5px; padding: 5px 12px; color: var(--primary-600); border: 1px solid var(--primary-100); }
+.tips > .sub { margin-top: 8px; }
+
+/* inline validation */
+.ferr { color: var(--bad); font-size: 13px; font-weight: 500; margin-top: 6px; flex-basis: 100%; line-height: 1.4; }
+.ferr::before { content: "! "; font-weight: 800; }
+input.invalid, textarea.invalid, select.invalid { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-50); }
+.drop.invalid, .choices.invalid { border-color: var(--bad); background: var(--bad-50); }
+
+/* sign-in: Google button, divider, password fallback */
+.sso { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 11px 16px; font-weight: 600; cursor: pointer; margin-top: 18px; }
+.sso:hover { background: #F5F3FF; border-color: var(--primary-100); }
+.or { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; color: var(--ink-3, #6b7280); font-size: 12.5px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.pwalt { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pwalt summary { cursor: pointer; font-size: 13px; color: var(--primary-600); font-weight: 600; }

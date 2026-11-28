@@ -44,23 +44,63 @@ const tokenOk = (t: string | undefined | null) => {
 };
 app.get("/health", (c) => c.text("ok"));
 app.post("/api/login", async (c) => {
-  if (!APP_PASSWORD) return c.json({ token: "", open: true });
+  if (!APP_PASSWORD) return SUPABASE_URL ? c.json({ error: "Wrong password" }, 401) : c.json({ token: "", open: true });
   const { password } = await c.req.json<{ password?: string }>().catch(() => ({ password: "" }));
   const a = Buffer.from(password ?? ""), b = Buffer.from(APP_PASSWORD);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return c.json({ error: "Wrong password" }, 401);
   return c.json({ token: makeToken() });
 });
+
+// Customer sign-in (Google, email link) is handled by Supabase Auth. The browser gets a Supabase access token;
+// we ask Supabase who it belongs to (works for any signing key) and cache the answer briefly.
+const SUPABASE_URL = (process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
+const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY ?? "";
+const AUTH_ON = !!APP_PASSWORD || !!SUPABASE_URL;
+const userCache = new Map<string, { uid: string; exp: number }>();
+async function supabaseUser(t: string): Promise<string | null> {
+  const hit = userCache.get(t);
+  if (hit && hit.exp > Date.now()) return hit.uid;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { authorization: "Bearer " + t, apikey: SUPABASE_KEY } });
+    if (!r.ok) return null;
+    const u = (await r.json()) as { id?: string };
+    if (!u.id) return null;
+    if (userCache.size > 500) userCache.clear();
+    userCache.set(t, { uid: u.id, exp: Date.now() + 60_000 });
+    return u.id;
+  } catch { return null; }
+}
+/** Who is calling: "admin" (the shared password, or local use) or a Supabase user id. */
+const uidOf = new WeakMap<Request, string>();
+const ownerFile = (p: string) => join(projectPath(p), "owner.json");
+const ownerOf = (p: string) => readJson<{ uid?: string }>(ownerFile(p), {}).uid ?? "admin";
+const canSee = (uid: string, p: string) => uid === "admin" || ownerOf(p) === uid;
+
+app.get("/api/auth-config", (c) => c.json({ password: !!APP_PASSWORD, supabase: SUPABASE_URL ? { url: SUPABASE_URL, key: SUPABASE_KEY } : null }));
 app.use("*", async (c, next) => {
   const p = c.req.path;
-  if (!APP_PASSWORD || !(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login") return next();
-  const bearer = c.req.header("authorization")?.replace(/^Bearer /, "");
-  if (tokenOk(bearer) || tokenOk(c.req.query("token"))) return next();
-  return c.json({ error: "Login required" }, 401);
+  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config") return next();
+  if (!AUTH_ON) { uidOf.set(c.req.raw, "admin"); return next(); }
+  const t = c.req.header("authorization")?.replace(/^Bearer /, "") || c.req.query("token") || "";
+  let uid: string | null = null;
+  if (APP_PASSWORD && tokenOk(t)) uid = "admin";
+  else if (SUPABASE_URL && t.split(".").length === 3) uid = await supabaseUser(t);
+  if (!uid) return c.json({ error: "Login required" }, 401);
+  uidOf.set(c.req.raw, uid);
+  // Every project route carries the project name: /api/projects/:p/... or /files/:p/...
+  const seg = p.startsWith("/api/projects/") ? p.split("/")[3] : p.startsWith("/files/") ? p.split("/")[2] : "";
+  if (seg) {
+    let name = seg; try { name = decodeURIComponent(seg); } catch {}
+    if (existsSync(projectPath(name)) && !canSee(uid, name)) return c.json({ error: "Project not found" }, 404);
+  }
+  return next();
 });
 
 // ---------- helpers ----------
 const safe = (s: string) => {
-  if (!s || s.includes("..") || !/^[\w .\-()]+$/.test(s)) throw new HttpError(400, `Invalid name: ${s}`);
+  if (!s || !String(s).trim()) throw new HttpError(400, "Enter a name.");
+  if (s.length > 60) throw new HttpError(400, "That name is too long. Use 60 characters or fewer.");
+  if (s.includes("..") || !/^[\w .\-()]+$/.test(s)) throw new HttpError(400, "Use only letters, numbers, spaces, dots, dashes and brackets in the name.");
   return s;
 };
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -93,7 +133,7 @@ function sendFile(file: string, range?: string | null): Response {
 }
 
 async function saveBody(req: Request, dest: string) {
-  if (!req.body) throw new HttpError(400, "Empty upload");
+  if (!req.body) throw new HttpError(400, "That file is empty. Choose a different file.");
   mkdirSync(resolve(dest, ".."), { recursive: true });
   await pipeline(Readable.fromWeb(req.body as never), createWriteStream(dest));
 }
@@ -131,7 +171,8 @@ app.get("/api/voices", (c) => c.json(VOICES.map(({ id, label, gender, useCases, 
 
 app.get("/api/projects", (c) => {
   mkdirSync(PROJECTS_DIR, { recursive: true });
-  const list = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
+  const uid = uidOf.get(c.req.raw) ?? "admin";
+  const list = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && canSee(uid, d.name)).map((d) => {
     const brand = readJson<{ name?: string; logo?: string }>(join(PROJECTS_DIR, d.name, "brand.json"), {});
     const recs = existsSync(join(PROJECTS_DIR, d.name, "recordings")) ? readdirSync(join(PROJECTS_DIR, d.name, "recordings")).filter((f) => f.endsWith(".mp4")).length : 0;
     return { id: d.name, name: brand.name ?? d.name, logo: brand.logo ? `/files/${d.name}/${brand.logo}` : null, recordings: recs };
@@ -140,12 +181,13 @@ app.get("/api/projects", (c) => {
 });
 
 app.post("/api/projects", async (c) => {
-  const { name } = await c.req.json<{ name: string }>();
-  const id = safe(name.trim());
+  const body = await c.req.json<{ name?: string }>().catch(() => ({}) as { name?: string });
+  const id = safe(String(body.name ?? "").trim());
   const dir = projectPath(id);
   if (existsSync(dir)) throw new HttpError(409, "A project with that name already exists");
   for (const d of ["assets", "knowledge", "recordings", "output"]) mkdirSync(join(dir, d), { recursive: true });
   writeJson(join(dir, "brand.json"), defaultBrand(id));
+  writeJson(ownerFile(id), { uid: uidOf.get(c.req.raw) ?? "admin" });
   return c.json({ id });
 });
 
@@ -338,7 +380,7 @@ app.onError((e, c) => {
   return c.json({ error: status === 500 ? customerMessage(e) : e.message }, status as 400);
 });
 
-if (HOST !== "127.0.0.1" && !APP_PASSWORD) { console.error("Refusing to listen on a public address without APP_PASSWORD."); process.exit(1); }
+if (HOST !== "127.0.0.1" && !AUTH_ON) { console.error("Refusing to listen on a public address without APP_PASSWORD or SUPABASE_URL."); process.exit(1); }
 // Drafts live for 7 days, then are deleted (checked at start and every hour).
 const DRAFT_TTL_MS = 7 * 24 * 3600 * 1000;
 function purgeDrafts() {

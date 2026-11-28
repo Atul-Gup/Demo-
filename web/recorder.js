@@ -14,10 +14,14 @@ function draftReview(box, id, d, onUse, src) {
     <p class="sub small tight">${total ? `Total length ${fmtTime(total)}. ` : ""}Start and end skip the time spent on this page. Change them if needed.</p>
     <div class="row" style="margin-top:12px"><button class="primary" id="ruse">Use this recording</button><a class="btn" href="#/p/${enc(id)}/videos">Keep as draft and leave</a><button id="rdel" class="link">Discard</button></div></div>`;
   $("#ruse", box).onclick = () => {
-    const name = $("#rname", box).value.trim().replace(/[^\w .\-()]+/g, " ").replace(/\s+/g, " ").trim() || d.name;
-    const a = Number($("#rs", box).value) || 0, b = Number($("#re", box).value) || total || 0;
-    if (b && b <= a) return toast("End time must be after the start time.", true);
-    onUse(d, name, { start: a, end: b || undefined });
+    const nEl = $("#rname", box), sEl = $("#rs", box), eEl = $("#re", box);
+    const name = nEl.value.trim().replace(/[^\w .\-()]+/g, " ").replace(/\s+/g, " ").trim();
+    const sv = sEl.value.trim(), ev = eEl.value.trim(), a = Number(sv), b = Number(ev);
+    const sMsg = sv === "" ? "Enter a start time in seconds, or 0 to start at the beginning." : !Number.isFinite(a) ? "The start time must be a number." : a < 0 ? "The start time can't be negative." : total && a >= total ? `The start must be before the end of the recording (${fmtTime(total)}).` : "";
+    const eMsg = ev === "" ? "Enter an end time in seconds." : !Number.isFinite(b) ? "The end time must be a number." : b <= 0 ? "The end time must be more than 0." : !sMsg && b <= a ? "The end time must be after the start time." : total && b > total + 0.5 ? `The end is after the recording finishes (${fmtTime(total)}). Use ${Math.floor(total)} or less.` : "";
+    const nMsg = !nEl.value.trim() ? "Enter a name for this video." : !name ? "Use letters or numbers in the name." : name.length > 60 ? "That name is too long. Use 60 characters or fewer." : "";
+    if (!check([[nEl, nMsg], [sEl, sMsg], [eEl, eMsg]])) return;
+    onUse(d, name, { start: a, end: b });
   };
   $("#rdel", box).onclick = async () => {
     if (!confirm("Discard this recording? It cannot be recovered.")) return;

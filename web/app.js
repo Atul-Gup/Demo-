@@ -8,13 +8,34 @@ const enc = encodeURIComponent;
 // API lives on Railway when hosted (config.js sets window.DEMO_API); same origin locally.
 const API = (window.DEMO_API || "").replace(/\/$/, "");
 const getToken = () => localStorage.getItem("df_token") || "";
+const clearSession = () => ["df_token", "df_refresh", "df_exp"].forEach((k) => localStorage.removeItem(k));
+// Customer sign-in (Google / email link) runs on Supabase Auth. The server tells us its public URL and key.
+let authCfg;
+const getAuthCfg = () => (authCfg ??= fetch(API + "/api/auth-config").then((r) => r.json()).catch(() => ({ password: true, supabase: null })));
+function saveSession(s) {
+  localStorage.setItem("df_token", s.access_token); localStorage.setItem("df_refresh", s.refresh_token || "");
+  localStorage.setItem("df_exp", String(Date.now() + (Number(s.expires_in) || 3600) * 1000));
+}
+/** Supabase tokens last about an hour. Swap in a new one shortly before the old one expires. */
+async function refreshSession() {
+  const rt = localStorage.getItem("df_refresh");
+  if (!rt || Number(localStorage.getItem("df_exp") || 0) - Date.now() > 120000) return;
+  const { supabase } = await getAuthCfg();
+  if (!supabase) return;
+  try {
+    const r = await fetch(supabase.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: supabase.key, "content-type": "application/json" }, body: JSON.stringify({ refresh_token: rt }) });
+    if (r.ok) saveSession(await r.json()); else if (r.status === 400 || r.status === 401) clearSession();
+  } catch {}
+}
+setInterval(refreshSession, 60000);
 const authHeaders = () => (getToken() ? { authorization: "Bearer " + getToken() } : {});
 // URL for <img>/<video>/<a>, which cannot send headers: prefix the API and pass the token in the query.
 const media = (u) => API + u + (getToken() ? (u.includes("?") ? "&" : "?") + "token=" + getToken() : "");
 
 async function api(path, opts = {}) {
+  await refreshSession();
   const r = await fetch(API + "/api" + path, { ...opts, headers: { ...authHeaders(), ...(opts.body && typeof opts.body === "string" ? { "content-type": "application/json" } : {}) } });
-  if (r.status === 401 && path !== "/login") { localStorage.removeItem("df_token"); throw new Error("LOGIN"); }
+  if (r.status === 401 && path !== "/login") { clearSession(); throw new Error("LOGIN"); }
   if (!r.ok) {
     let m = r.statusText;
     try { m = (await r.json()).error || m; } catch {}
@@ -62,6 +83,52 @@ function toast(msg, bad) {
   setTimeout(() => t.remove(), bad ? 7000 : 3500);
 }
 
+// ---------- inline validation: a message under the field, cleared as soon as the customer edits it ----------
+const MB = 1048576;
+function clearFieldError(i) {
+  if (i._ferr) { i._ferr.remove(); i._ferr = null; }
+  i.classList.remove("invalid"); i.removeAttribute("aria-invalid");
+}
+function fieldError(input, msg, anchor) {
+  clearFieldError(input);
+  input.classList.add("invalid"); input.setAttribute("aria-invalid", "true");
+  const e = document.createElement("div"); e.className = "ferr"; e.setAttribute("role", "alert"); e.textContent = msg;
+  (anchor || input).insertAdjacentElement("afterend", e); input._ferr = e;
+  const clear = () => clearFieldError(input);
+  input.addEventListener("input", clear, { once: true }); input.addEventListener("change", clear, { once: true });
+  if (!/^(INPUT|TEXTAREA|SELECT)$/.test(input.tagName)) setTimeout(clear, 9000);
+  return false;
+}
+/** checks = [[element, message or ""]]. Shows every message, focuses the first one, returns true when all are fine. */
+function check(checks) {
+  let first = null;
+  for (const [el, msg, anchor] of checks) { if (msg) { fieldError(el, msg, anchor); first = first || el; } else clearFieldError(el); }
+  if (first) { first.scrollIntoView({ block: "center", behavior: "smooth" }); if (first.focus) first.focus({ preventScroll: true }); }
+  return !first;
+}
+const isUrl = (v) => {
+  try { const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : "https://" + v); return /^https?:$/.test(u.protocol) && (/\.[a-z]{2,}$/i.test(u.hostname) || u.hostname === "localhost"); } catch { return false; }
+};
+const extOf = (f) => ((f.name.match(/\.([^.]+)$/) || [])[1] || "").toLowerCase();
+function fileProblem(f, kind) {
+  if (!f) return "Choose a file first.";
+  if (!f.size) return `"${f.name}" is empty. Choose a different file.`;
+  if (kind === "video") {
+    if (!(f.type.startsWith("video/") || ["mp4", "mov", "webm", "m4v", "mkv"].includes(extOf(f)))) return `"${f.name}" is not a video. Use an MP4, MOV or WebM file.`;
+    if (f.size > 500 * MB) return `"${f.name}" is too large (${Math.round(f.size / MB)} MB). The limit is 500 MB. Trim the recording or export it at a lower quality.`;
+  } else if (kind === "image") {
+    if (!(f.type.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(extOf(f)))) return `"${f.name}" is not an image. Use a PNG, JPG or WebP file.`;
+    if (f.size > 8 * MB) return `"${f.name}" is too large (${(f.size / MB).toFixed(1)} MB). The limit is 8 MB.`;
+  } else if (kind === "font") {
+    if (!["ttf", "otf"].includes(extOf(f))) return `"${f.name}" is not a font file. Use a .ttf or .otf file.`;
+    if (f.size > 15 * MB) return `"${f.name}" is too large. The limit is 15 MB.`;
+  } else if (kind === "doc") {
+    if (!["txt", "md", "pptx", "docx", "pdf", "png", "jpg", "jpeg", "webp"].includes(extOf(f))) return `"${f.name}" is not a supported type. Use text, Markdown, PowerPoint, Word, PDF or an image.`;
+    if (f.size > 25 * MB) return `"${f.name}" is too large (${Math.round(f.size / MB)} MB). The limit is 25 MB.`;
+  }
+  return "";
+}
+
 const root = $("#app"), crumbs = $("#crumbs");
 const setCrumbs = (items) => (crumbs.innerHTML = items.map((x, i) => (x.href ? `<a href="${x.href}">${esc(x.t)}</a>` : `<b>${esc(x.t)}</b>`) + (i < items.length - 1 ? '<span class="sep">/</span>' : "")).join(""));
 function setNav(id, active, brandName) {
@@ -70,7 +137,7 @@ function setNav(id, active, brandName) {
     link(`#/p/${enc(id)}/brand`, "◐", "Brand kit", active === "brand") + link(`#/p/${enc(id)}/knowledge`, "☰", "Knowledge", active === "knowledge") + link(`#/p/${enc(id)}/videos`, "▶", "Videos", active === "videos") : "");
 }
 const bare = (on) => document.body.classList.toggle("bare", on);
-$("#signout").onclick = () => { localStorage.removeItem("df_token"); route(); };
+$("#signout").onclick = () => { clearSession(); route(); };
 
 // ---------------- router ----------------
 window.addEventListener("hashchange", route);
@@ -89,17 +156,47 @@ async function route() {
   }
 }
 
-function viewLogin() {
+const GOOGLE_G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.5 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
+
+async function viewLogin() {
   bare(true); setCrumbs([]);
-  root.innerHTML = `<div class="auth"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
-      <h1>Welcome back to Demoji</h1><p class="sub">Turn a screen recording into a studio-narrated product demo.</p>
-      <label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" autofocus autocomplete="current-password">
+  const cfg = await getAuthCfg(), sb = cfg.supabase;
+  const pwForm = `<label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" ${sb ? "" : "autofocus"} autocomplete="current-password">
       <label class="chk"><input type="checkbox" id="showpw"> Show password</label>
-      <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p></div>
+      <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p>`;
+  root.innerHTML = `<div class="auth"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+      <h1>${sb ? "Sign in to Demoji" : "Welcome back to Demoji"}</h1><p class="sub">Turn a screen recording into a studio-narrated product demo.</p>
+      ${sb ? `<button class="sso wide" id="google" type="button">${GOOGLE_G}<span>Continue with Google</span></button>
+      <div class="or"><span>or use your email</span></div>
+      <label for="em">Email</label><input type="email" id="em" placeholder="you@company.com" autocomplete="email">
+      <button class="primary wide" id="magic">Email me a sign-in link</button>
+      <p class="small sub" id="msent" style="margin:10px 0 0">No password needed. We email you a link that signs you in.</p>
+      ${cfg.password ? `<details class="pwalt"><summary>Use the access password instead</summary>${pwForm}</details>` : ""}` : pwForm}</div>
     <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div>`;
+  if (sb) {
+    const back = location.origin + location.pathname;
+    $("#google").onclick = () => { location.href = `${sb.url}/auth/v1/authorize?provider=google&redirect_to=${enc(back)}`; };
+    const sendLink = async () => {
+      const em = $("#em"), btn = $("#magic"), v = em.value.trim();
+      if (!check([[em, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
+      busy(btn, true, "Sending…");
+      try {
+        const r = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${enc(back)}`, { method: "POST", headers: { apikey: sb.key, "content-type": "application/json" }, body: JSON.stringify({ email: v, create_user: true }) });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 429 ? "Too many requests. Wait a minute and try again." : j.msg || j.error_description || "Could not send the link. Try again."); }
+        $("#msent").innerHTML = `<b style="color:var(--ok, #16a34a)">Check your inbox.</b> We sent a sign-in link to ${esc(v)}. It can take a minute; look in spam too.`;
+        busy(btn, false); btn.textContent = "Send the link again";
+      } catch (e) { busy(btn, false); fieldError(em, /fetch|network/i.test(e.message) ? "Could not reach the sign-in service. Check your connection and try again." : e.message); }
+    };
+    $("#magic").onclick = sendLink;
+    $("#em").addEventListener("keydown", (e) => { if (e.key === "Enter") sendLink(); });
+    if (!cfg.password) return;
+  }
   const go = async () => {
-    try { const r = await post("/login", { password: $("#pw").value }); localStorage.setItem("df_token", r.token || ""); route(); }
-    catch (e) { $("#lerr").textContent = e.message; }
+    const pw = $("#pw"), btn = $("#go");
+    if (!check([[pw, pw.value ? "" : "Enter your password."]])) return;
+    busy(btn, true, "Signing in…");
+    try { const r = await post("/login", { password: pw.value }); localStorage.setItem("df_token", r.token || ""); route(); }
+    catch (e) { busy(btn, false); fieldError(pw, e.message === "Wrong password" ? "That password is not correct. Check it and try again." : /fetch|network/i.test(e.message) ? "Could not reach the server. Check your connection and try again." : e.message); pw.select(); }
   };
   $("#showpw").onchange = (e) => ($("#pw").type = e.target.checked ? "text" : "password");
   $("#go").onclick = go;
@@ -121,9 +218,12 @@ async function viewProjects() {
   draw(""); $("#psearch").oninput = (e) => draw(e.target.value);
   const np = $("#newproj"); if (np) np.onclick = (e) => { e.preventDefault(); $("#pname").focus(); };
   $("#pcreate").onclick = async () => {
-    const name = $("#pname").value.trim();
-    if (!name) return;
-    try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/brand"; } catch (e) { toast(e.message, true); }
+    const inp = $("#pname"), name = inp.value.trim();
+    const dup = list.some((p) => p.name.toLowerCase() === name.toLowerCase());
+    const msg = !name ? "Enter a project name, for example the name of your product." : name.length > 60 ? "That name is too long. Use 60 characters or fewer."
+      : !/^[\w .\-()]+$/.test(name) || name.includes("..") ? "Use only letters, numbers, spaces, dots, dashes and brackets." : dup ? "A project with that name already exists. Choose another name." : "";
+    if (!check([[inp, msg]])) return;
+    try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/brand"; } catch (e) { fieldError(inp, e.message); }
   };
   $("#pname").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#pcreate").click(); });
 }
@@ -157,6 +257,15 @@ function paneBrand(id, P, el) {
   $("#b-skip").onclick = () => (location.hash = `#/p/${enc(id)}/knowledge`);
   $("#b-save").onclick = async (ev) => {
     const btn = ev.currentTarget, colors = {};
+    const nm = $("#b-name"), tg = $("#b-tag"), wb = $("#b-web"), fn = $("#b-font"), lg = $("#b-logo"), ff0 = $("#b-fontfile");
+    if (!check([
+      [nm, nm.value.trim().length > 60 ? "The brand name is too long. Use 60 characters or fewer." : ""],
+      [tg, tg.value.length > 140 ? "The tagline is too long. Use 140 characters or fewer." : ""],
+      [wb, wb.value.trim() && !isUrl(wb.value.trim()) ? "That is not a valid web address. Use a form like https://yourproduct.com." : ""],
+      [fn, fn.value.length > 60 ? "The font name is too long." : ""],
+      [lg, lg.files[0] ? fileProblem(lg.files[0], "image") : ""],
+      [ff0, ff0.files[0] ? fileProblem(ff0.files[0], "font") : ""],
+    ])) return;
     $$("[data-c]", el).forEach((i) => (colors[i.dataset.c] = i.value));
     const patch = { name: $("#b-name").value, tagline: $("#b-tag").value, website: $("#b-web").value, font: $("#b-font").value, colors };
     busy(btn, true, "Saving…");
@@ -170,6 +279,7 @@ function paneBrand(id, P, el) {
       location.hash = `#/p/${enc(id)}/knowledge`;
     } catch (e) { toast(e.message, true); busy(btn, false); }
   };
+  ["b-name", "b-tag", "b-web", "b-font"].forEach((k) => $("#" + k).addEventListener("blur", (e) => { const i = e.target; if (i.id === "b-web" && i.value.trim() && !isUrl(i.value.trim())) fieldError(i, "That is not a valid web address. Use a form like https://yourproduct.com."); }));
 }
 
 function paneKnowledge(id, P, el) {
@@ -181,7 +291,11 @@ function paneKnowledge(id, P, el) {
     <div><label>Notes: tone, words to use or avoid, rules (one per line)</label><textarea id="k-notes" rows="4">${esc((s.notes || []).join("\n"))}</textarea></div></div>
     <div class="row" style="margin-top:18px"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/videos">Continue to videos →</a></div>${activity()}</div>`;
   const send = async (files) => {
-    for (const f of files) await upload(`/api/projects/${enc(id)}/knowledge/${enc(f.name)}`, f);
+    files = [...files];
+    const bad = files.map((f) => fileProblem(f, "doc")).filter(Boolean);
+    if (bad.length) return fieldError($("#kdrop"), bad.join(" "));
+    try { for (const f of files) await upload(`/api/projects/${enc(id)}/knowledge/${enc(f.name)}`, f); }
+    catch (e) { return fieldError($("#kdrop"), "Could not upload: " + e.message); }
     viewProject(id, "knowledge");
   };
   $("#kfiles").onchange = (e) => send(e.target.files);
@@ -189,12 +303,18 @@ function paneKnowledge(id, P, el) {
   d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); };
   d.ondragleave = () => d.classList.remove("over");
   d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); send(e.dataTransfer.files); };
-  $$("[data-del]", el).forEach((b) => (b.onclick = async () => { await api(`/projects/${enc(id)}/knowledge/${enc(b.dataset.del)}`, { method: "DELETE" }); viewProject(id, "knowledge"); }));
+  $$("[data-del]", el).forEach((b) => (b.onclick = async () => { try { await api(`/projects/${enc(id)}/knowledge/${enc(b.dataset.del)}`, { method: "DELETE" }); } catch (e) { return toast("Could not remove the file: " + e.message, true); } viewProject(id, "knowledge"); }));
   $("#k-save").onclick = async (ev) => {
     const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean), btn = ev.currentTarget;
+    const ub = $("#k-urls"), nb = $("#k-notes"), urls = lines(ub.value), notes = lines(nb.value);
+    const badUrl = urls.findIndex((u) => !isUrl(u)), longNote = notes.findIndex((n) => n.length > 500);
+    if (!check([
+      [ub, badUrl >= 0 ? `Line ${badUrl + 1} is not a valid web address: "${urls[badUrl].slice(0, 40)}". Start with https:// and put one link on each line.` : urls.length > 10 ? "Add 10 links or fewer." : (!urls.length && !notes.length && !P.knowledge.length ? "Add at least one file, link or note first, or continue to videos without sources." : "")],
+      [nb, longNote >= 0 ? `Note ${longNote + 1} is too long. Keep each note under 500 characters, one rule per line.` : ""],
+    ])) return;
     busy(btn, true, "Reading…");
     try {
-      await put(`/projects/${enc(id)}/sources`, { urls: lines($("#k-urls").value), notes: lines($("#k-notes").value) });
+      await put(`/projects/${enc(id)}/sources`, { urls, notes });
       await waitJob(await post(`/projects/${enc(id)}/knowledge/compile`), $(".activity", el));
       toast("Sources saved and read.");
     } catch (e) { toast(e.message, true); }
@@ -247,7 +367,13 @@ async function viewNew(id, draftFile) {
     } catch (e) { toast(e.message, true); $("#twin").hidden = false; $("#rstat").hidden = true; }
   };
   const useDraft = (d, name, trim) => go(name, () => post(`/projects/${enc(id)}/drafts/${enc(d.file)}/use`, { name, start: trim.start, end: trim.end }));
-  const upFile = (file) => file && go(file.name.replace(/\.[^.]+$/, ""), (prog) => upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}`, file, prog));
+  const upFile = (file) => {
+    if (!file) return fieldError($("#rdrop"), "Choose a video file first.");
+    const p = fileProblem(file, "video"); if (p) return fieldError($("#rdrop"), p);
+    const nm = file.name.replace(/\.[^.]+$/, "").replace(/[^\w .\-()]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!nm) return fieldError($("#rdrop"), "The file name has no usable letters or numbers. Rename the file and try again.");
+    return go(nm.slice(0, 60), (prog) => upload(`/api/projects/${enc(id)}/recordings/${enc(nm.slice(0, 60) + "." + (extOf(file) || "mp4"))}`, file, prog));
+  };
   const saved = draftFile && P.drafts.find((x) => x.file === draftFile);
   if (saved) { draftReview($("#rec"), id, saved, useDraft); }
   else recorder($("#rec"), id, useDraft);
@@ -296,8 +422,14 @@ async function stepUpload(id, rec, P, R, el) {
   img.onload = draw; loadFrame();
   $("#cfull").onclick = () => { $("#cx").value = 0; $("#cy").value = 0; $("#cw2").value = W; $("#ch").value = H; draw(); };
   $("#csave").onclick = async () => {
-    const v = ["cx", "cy", "cw2", "ch"].map((k) => Math.round(Number($("#" + k).value) / 2) * 2);
-    if (v[0] < 0 || v[1] < 0 || v[2] < 100 || v[3] < 100 || v[0] + v[2] > W || v[1] + v[3] > H) return toast("The crop must be inside the video.", true);
+    const raw = ["cx", "cy", "cw2", "ch"].map((k) => $("#" + k).value.trim());
+    const v = raw.map((x) => Math.round(Number(x) / 2) * 2);
+    const num = (i, label) => (raw[i] === "" ? `Enter a value for ${label}.` : !Number.isFinite(Number(raw[i])) ? `${label} must be a number.` : "");
+    const m = [num(0, "X"), num(1, "Y"), num(2, "Width"), num(3, "Height")];
+    if (!m[0] && v[0] < 0) m[0] = "X can't be negative."; if (!m[1] && v[1] < 0) m[1] = "Y can't be negative.";
+    if (!m[2] && v[2] < 100) m[2] = "Width must be at least 100."; if (!m[3] && v[3] < 100) m[3] = "Height must be at least 100.";
+    if (!m[2] && !m[0] && v[0] + v[2] > W) m[2] = `Too wide: X + width can be at most ${W}.`; if (!m[3] && !m[1] && v[1] + v[3] > H) m[3] = `Too tall: Y + height can be at most ${H}.`;
+    if (!check(["cx", "cy", "cw2", "ch"].map((k, i) => [$("#" + k), m[i]]))) return;
     await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { crop: v, crop_source: "manual" });
     toast("Crop saved.");
   };
@@ -323,13 +455,21 @@ function scriptChooser(id, rec, el) {
   el.innerHTML = `<div class="card"><h2>What kind of video is this?</h2><p class="sub">This decides how the script is written. You can't change it later without starting a new video.</p>
     <div class="choices">${Object.entries(types).map(([k, [t, d]]) => `<label class="choice" data-k="${k}"><input type="radio" name="vt" value="${k}"><b>${t}</b><span>${d}</span></label>`).join("")}</div>
     <div class="grid g2" style="margin-top:20px"><div><label>Target length (seconds)</label><input type="number" id="s-len" value="45" min="20" max="300"></div><div><label>Tone</label><input type="text" id="s-tone" value="confident, clear, friendly"></div></div>
-    <div class="row" style="margin-top:20px"><button class="primary" id="s-gen" disabled>Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>${activity()}</div>`;
+    <div class="row" style="margin-top:20px"><button class="primary" id="s-gen">Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>${activity()}</div>`;
   $$(".choice", el).forEach((c) => (c.onclick = () => {
-    type = c.dataset.k; $$(".choice", el).forEach((x) => x.classList.toggle("on", x === c)); $("#s-len").value = types[type][2]; $("#s-gen").disabled = false;
+    type = c.dataset.k; $$(".choice", el).forEach((x) => x.classList.toggle("on", x === c)); $("#s-len").value = types[type][2]; $$(".ferr", el).forEach((x) => x.remove());
   }));
   $("#s-gen").onclick = async (ev) => {
+    const ln = $("#s-len"), tn = $("#s-tone"), n = Number(ln.value), ch = $(".choices", el);
+    ch.classList.toggle("invalid", !type); $$(".ferr.type", el).forEach((x) => x.remove());
+    if (!type) { const e = document.createElement("div"); e.className = "ferr type"; e.setAttribute("role", "alert"); e.textContent = "Choose Marketing demo or Tutorial to continue."; ch.insertAdjacentElement("afterend", e); }
+    const ok = check([
+      [ln, ln.value.trim() === "" ? "Enter a target length in seconds." : !Number.isFinite(n) || !Number.isInteger(n) ? "Use a whole number of seconds." : n < 20 || n > 300 ? "Choose a length between 20 and 300 seconds." : ""],
+      [tn, !tn.value.trim() ? "Describe the tone, for example: confident, clear, friendly." : tn.value.length > 100 ? "Keep the tone under 100 characters." : ""],
+    ]);
+    if (!type || !ok) { if (!type) ch.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const btn = ev.currentTarget; busy(btn, true, "Writing the script…");
-    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type, targetSeconds: Number($("#s-len").value), tone: $("#s-tone").value }), $(".activity", el)); reopen(id, rec, "script"); }
+    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type, targetSeconds: n, tone: tn.value.trim() }), $(".activity", el)); reopen(id, rec, "script"); }
     catch (e) { toast(e.message, true); busy(btn, false); }
   };
 }
@@ -342,7 +482,7 @@ function scriptReview(id, rec, sb, el) {
     <div class="card"><div class="row spread" style="margin-bottom:12px"><div><h2 style="margin:0">Your script</h2><div class="sub tight small">${typeName} · about ${Math.round(words / 2.5 + sb.scenes.length * 0.35)} seconds · ${sb.scenes.length} scenes</div></div>${sb.approved ? '<span class="pill ok">✓ Approved</span>' : '<span class="pill warn">Awaiting your approval</span>'}</div>
       <div class="scriptbox" tabindex="0" aria-label="Script (read only)">${sb.scenes.map((s) => `<span class="tag">${esc(sceneLabel(s, sb))}</span><p>${esc(s.narration)}</p>`).join("")}</div>
       <p class="sub tight small" style="margin-top:10px">The script can't be edited directly, because every line is timed to match your footage. To change something, describe it on the right and we will rewrite it.</p>
-      ${(sb.flags || []).length ? `<div class="note warn" style="margin-top:14px"><b>Please check</b><ul class="notes" style="margin:6px 0 0">${sb.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}</div>
+      </div>
     <div>
       <div class="card"><div class="row spread"><h2 style="margin:0">Request changes</h2><div class="meter" title="${left} of ${max - 1} changes left">${Array.from({ length: max - 1 }, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div></div>
         <p class="sub small" style="margin:6px 0 12px">${left > 0 ? `You have <b>${left}</b> of ${max - 1} change request${left === 1 ? "" : "s"} left.` : "You have used both change requests. Approve the script to continue."}</p>
@@ -352,8 +492,8 @@ function scriptReview(id, rec, sb, el) {
       <div class="card"><h2>Happy with it?</h2><p class="sub small">Approving locks the script. Next you will see every scene with a screenshot.</p><button class="primary" id="ok" style="width:100%;justify-content:center">${sb.approved ? "Continue to storyboard →" : "Approve script →"}</button></div>
     </div></div>`;
   $("#regen").onclick = async (ev) => {
-    const feedback = $("#fb").value.trim();
-    if (!feedback) return toast("Describe what you want changed first.", true);
+    const fbEl = $("#fb"), feedback = fbEl.value.trim();
+    if (!check([[fbEl, !feedback ? "Describe what you want changed first. For example: make the opening shorter." : feedback.length < 8 ? "Add a little more detail so we know what to change." : feedback.length > 1000 ? "Keep your request under 1000 characters." : ""]])) return;
     if (!confirm(`This uses one of your ${max - 1} change requests (${left} left). Rewrite the script?`)) return;
     const btn = ev.currentTarget; busy(btn, true, "Rewriting…");
     try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { feedback }), $(".activity", el)); reopen(id, rec, "script"); }
@@ -449,6 +589,8 @@ async function stepRender(id, rec, P, R, el) {
       if (mode === "solid") background.color = $("#bgc").value;
       if (mode === "image") {
         const f = $("#bgf") && $("#bgf").files[0];
+        const bp = f ? fileProblem(f, "image") : bgImage ? "" : "Choose a background image, or pick another background.";
+        if (bp) { busy(btn, false); return fieldError($("#bgf"), bp); }
         if (f) bgImage = (await upload(`/api/projects/${enc(id)}/assets/${enc("bg-" + rec + (f.name.match(/\.[^.]+$/) || [".png"])[0])}`, f)).path;
         if (!bgImage) throw new Error("Choose a background image, or pick another background.");
         background.image = bgImage;
@@ -466,5 +608,15 @@ async function stepRender(id, rec, P, R, el) {
 {
   const m = location.hash.match(/^#login=([0-9a-f]{64})$/);
   if (m) { localStorage.setItem("df_token", m[1]); history.replaceState(null, "", location.pathname); }
+}
+// Coming back from Google or an email link: Supabase puts the session in the URL fragment.
+{
+  const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (h.get("access_token")) { saveSession({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: h.get("expires_in") }); history.replaceState(null, "", location.pathname); }
+  else if (h.get("error_description")) {
+    history.replaceState(null, "", location.pathname);
+    const why = /expired|invalid/i.test(h.get("error_description")) ? "That sign-in link has expired or was already used. Request a new one." : "Sign-in did not finish. Please try again.";
+    setTimeout(() => toast(why, true), 300);
+  }
 }
 route();
