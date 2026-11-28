@@ -115,7 +115,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .scenes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
 .scene { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
 .shot { aspect-ratio: 16/9; background: #0B1228 center/cover no-repeat; position: relative; display: grid; place-items: center; color: #fff; }
-.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
 .shot.card { background: #fff; color: var(--ink); text-align: center; padding: 20px; } .shot.card img { width: auto; height: auto; max-width: 58%; max-height: 44%; object-fit: contain; } .shot.card .t { font-weight: 700; font-size: 18px; margin-top: 12px; line-height: 1.25; }
 .shot .num { position: absolute; top: 10px; left: 10px; background: rgba(11,18,40,.82); color: #fff; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 2px 9px; }
 .scene .body { padding: 14px 16px 16px; } .scene .body h3 { font-size: 15.5px; margin: 6px 0 6px; } .scene .body p { margin: 0; color: var(--ink-2); }

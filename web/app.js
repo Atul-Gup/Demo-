@@ -99,7 +99,8 @@ function viewLogin() {
   };
   $("#showpw").onchange = (e) => ($("#pw").type = e.target.checked ? "text" : "password");
   $("#go").onclick = go;
-  $("#pw").onkeydown = (e) => e.key === "Enter" && go();
+  // Braces matter: returning false from an onkeydown handler cancels the keystroke.
+  $("#pw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
 }
 
 // ---------------- projects ----------------
@@ -114,7 +115,7 @@ async function viewProjects() {
     if (!name) return;
     try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/brand"; } catch (e) { toast(e.message, true); }
   };
-  $("#pname").onkeydown = (e) => e.key === "Enter" && $("#pcreate").click();
+  $("#pname").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#pcreate").click(); });
 }
 
 // ---------------- project workspace ----------------
