@@ -30,7 +30,14 @@ interface Brand {
 }
 
 const hex = (c: string) => c.replace("#", "");
-const ff = (args: string[], cwd: string) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd, stdio: "inherit" });
+const ff = (args: string[], cwd: string) => {
+  try {
+    execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd, stdio: ["ignore", "inherit", "pipe"] });
+  } catch (e) {
+    const err = (e as { stderr?: Buffer }).stderr?.toString().trim().slice(-1500);
+    throw new Error(`ffmpeg failed: ${err || (e as Error).message.slice(0, 300)}`);
+  }
+};
 
 function captionChunks(text: string, maxWords = 8): string[] {
   // Break at punctuation first, merge tiny pieces, then split anything still too long evenly.
