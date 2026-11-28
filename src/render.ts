@@ -189,13 +189,15 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
       const per = Math.ceil(words.length / nLines);
       const lines: string[] = [];
       for (let i = 0; i < words.length; i += per) lines.push(words.slice(i, i + per).join(" "));
-      writeFileSync(join(work, `${sc.id}_t.txt`), lines.join("\n"));
+      // One centred drawtext per line: `text_align` only exists in newer ffmpeg builds.
+      lines.forEach((l, i) => writeFileSync(join(work, `${sc.id}_t${i}.txt`), l));
+      const titleDraw = lines.map((_, i) => `drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_t${i}.txt:fontsize=48:fontcolor=0x${hex(c.primary)}:x=(w-text_w)/2:y=${380 + i * 60}`).join(",");
       const subY = 380 + lines.length * 60 + 10;
       writeFileSync(join(work, `${sc.id}_s.txt`), sub);
       const fc = [
         `[1:v]crop=1660:630:100:100,scale=520:-2[lg]`,
         `color=c=0x${hex(c.background)}:s=${W}x${H}:r=${FPS}:d=${segDur.toFixed(3)}[bg]`,
-        `[bg][lg]overlay=(W-w)/2:150:format=auto,lutyuv=y='if(gt(val,230),235,val)',drawbox=x=(iw-160)/2:y=330:w=160:h=10:color=0x${hex(c.accent)}:t=fill,drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_t.txt:fontsize=48:line_spacing=10:text_align=center:fontcolor=0x${hex(c.primary)}:x=(w-text_w)/2:y=380,drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_s.txt:fontsize=30:fontcolor=0x555555:x=(w-text_w)/2:y=${subY},fade=t=in:st=0:d=0.3[v]`,
+        `[bg][lg]overlay=(W-w)/2:150:format=auto,lutyuv=y='if(gt(val,230),235,val)',drawbox=x=(iw-160)/2:y=330:w=160:h=10:color=0x${hex(c.accent)}:t=fill,${titleDraw},drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_s.txt:fontsize=30:fontcolor=0x555555:x=(w-text_w)/2:y=${subY},fade=t=in:st=0:d=0.3[v]`,
         `[2:a]apad=pad_dur=${TAIL}[a]`,
       ].join(";");
       ff(["-f", "lavfi", "-i", `color=c=black:s=16x16:d=0.1`, "-loop", "1", "-framerate", String(FPS), "-i", logo, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
