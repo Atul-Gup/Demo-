@@ -57,21 +57,30 @@ LANGUAGE: ${input.language}
 VIDEO DURATION: ${input.videoDurationMs} ms
 
 KNOWLEDGE BASE:
-${input.knowledge}
+${input.knowledge.trim() || "(none provided. Describe only what is visible in the observed steps, and set grounded:false for anything that needs product knowledge.)"}
 
 OBSERVED STEPS (from the recording):
 ${JSON.stringify(input.observedSteps, null, 1)}
 
 Return the JSON now.`;
-  const res = await client.messages.create({
-    model: MODEL_SCRIPT,
-    max_tokens: 4000,
-    system: SYSTEM,
-    messages: [{ role: "user", content: user }],
-  });
-  const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  return { storyboard: StoryboardSchema.parse(JSON.parse(json)), usage: res.usage };
+  // The model occasionally returns slightly invalid JSON (e.g. an unescaped quote). Retry instead of failing the job.
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await client.messages.create({
+      model: MODEL_SCRIPT,
+      max_tokens: 6000,
+      system: SYSTEM,
+      messages: [{ role: "user", content: attempt === 1 ? user : `${user}\n\nYour previous reply was not valid JSON (${String(lastErr).slice(0, 120)}). Return strictly valid JSON only: escape every double quote inside strings, no trailing commas, no comments.` }],
+    });
+    const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1).replace(/,\s*([}\]])/g, "$1");
+    try {
+      return { storyboard: StoryboardSchema.parse(JSON.parse(json)), usage: res.usage };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw new Error(`Could not get a valid script from the model after 3 tries: ${String(lastErr).slice(0, 200)}`);
 }
 
 /** Deterministic checks that do not rely on the model. */
