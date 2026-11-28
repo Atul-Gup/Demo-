@@ -226,13 +226,14 @@ async function viewNew(id, draftFile) {
   const P = await api("/projects/" + enc(id));
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id, href: `#/p/${enc(id)}/videos` }, { t: "New video" }]); setNav(id, "videos", P.brand.name);
   root.innerHTML = `<div class="pagehead"><div><h1>New video</h1><p class="sub">Upload a screen recording of your product. We prepare it and analyze it for you.</p></div></div>${stepper(id, null, "upload")}
-    <div class="card"><h2>Add your screen recording</h2><div id="rec" class="recbox"></div><div class="or" id="ror"><span>or</span></div><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div>
-    <div id="rstat" hidden><div class="row spread" style="margin-top:16px"><b id="rlabel">Uploading…</b><span class="sub tight small" id="rpct"></span></div><div class="progress"><i id="rbar"></i></div></div>${activity()}</div>`;
+    <div class="grid g2 twin" id="twin"><div class="card"><span class="pill info">Record</span><h2 style="margin-top:8px">Record your screen</h2><p class="sub small">Capture a browser tab or window right here. Your recording is saved as a draft the moment you stop.</p><div id="rec" class="recbox"></div></div>
+    <div class="card"><span class="pill soft">Upload</span><h2 style="margin-top:8px">Upload a video</h2><p class="sub small">Already have a screen recording? Drop it here.</p><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div></div></div>
+    <div class="card" id="rstat" hidden><div class="row spread" style="margin-top:16px"><b id="rlabel">Uploading…</b><span class="sub tight small" id="rpct"></span></div><div class="progress"><i id="rbar"></i></div>${activity()}</div>`;
   // begin(): starts the preparation job for this video (upload a file, or turn a saved draft into a video).
   const go = async (rec, begin) => {
     if (!rec) return;
     if (P.recordings.some((r) => r.name.toLowerCase() === rec.toLowerCase()) && !confirm(`A video named "${rec}" already exists in this project. Replace it?`)) return;
-    $("#rdrop").hidden = true; $("#rec").hidden = true; $("#ror").hidden = true; $("#rstat").hidden = false;
+    $("#twin").hidden = true; $("#rstat").hidden = false;
     const label = $("#rlabel"), bar = $("#rbar"), act = $(".activity");
     try {
       const job = await begin((p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
@@ -243,12 +244,12 @@ async function viewNew(id, draftFile) {
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(name)}/analyze`), act);
       bar.style.width = "100%";
       location.hash = `#/p/${enc(id)}/r/${enc(name)}/script`;
-    } catch (e) { toast(e.message, true); $("#rdrop").hidden = false; $("#rec").hidden = false; $("#ror").hidden = false; $("#rstat").hidden = true; }
+    } catch (e) { toast(e.message, true); $("#twin").hidden = false; $("#rstat").hidden = true; }
   };
   const useDraft = (d, name, trim) => go(name, () => post(`/projects/${enc(id)}/drafts/${enc(d.file)}/use`, { name, start: trim.start, end: trim.end }));
   const upFile = (file) => file && go(file.name.replace(/\.[^.]+$/, ""), (prog) => upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}`, file, prog));
   const saved = draftFile && P.drafts.find((x) => x.file === draftFile);
-  if (saved) { $("#ror").hidden = true; draftReview($("#rec"), id, saved, useDraft); }
+  if (saved) { draftReview($("#rec"), id, saved, useDraft); }
   else recorder($("#rec"), id, useDraft);
   $("#rfile").onchange = (e) => upFile(e.target.files[0]);
   const d = $("#rdrop");
@@ -380,7 +381,7 @@ async function stepStoryboard(id, rec, P, R, el) {
     return `<div class="shot card"><span class="num">${i + 1}</span>${logo ? `<img src="${logo}" alt="">` : `<div class="t" style="font-size:26px">${esc(b.name || id)}</div>`}<div class="t">${esc(title)}</div></div>`;
   };
   el.innerHTML = `<div class="card row spread"><div><h2 style="margin:0">Storyboard</h2><p class="sub tight small">${sb.scenes.length} scenes in order. Each shows the part of your recording it uses and what is said over it.</p></div><div class="row"><a class="btn" href="#/p/${enc(id)}/r/${enc(rec)}/script">← Back to script</a><button class="primary" id="next">Continue to render →</button></div></div>
-    <div class="scenes">${sb.scenes.map((s, i) => `<article class="scene">${shot(s, i)}<div class="body"><div class="meta"><span class="badge ${s.kind}">${s.kind === "step" ? "Scene" : s.kind === "intro" ? "Opening" : "Closing"}</span>${s.source_range_ms ? `<span class="pill">${fmt(s.source_range_ms[0])}–${fmt(s.source_range_ms[1])} of footage</span>` : ""}${s.grounded ? "" : '<span class="pill warn">Check this line</span>'}</div><h3>${esc(sceneLabel(s, sb))}</h3><p>${esc(s.narration)}</p></div></article>`).join("")}</div>`;
+    <div class="scenes">${sb.scenes.map((s, i) => `<article class="scene">${shot(s, i)}<div class="body"><div class="meta"><span class="badge ${s.kind}">${s.kind === "step" ? "Scene" : s.kind === "intro" ? "Opening" : "Closing"}</span>${s.source_range_ms ? `<span class="pill">${fmt(s.source_range_ms[0])}–${fmt(s.source_range_ms[1])} of footage</span>` : ""}${s.grounded ? "" : '<span class="pill warn">Check this line</span>'}</div><h3>${esc(sceneLabel(s, sb))}</h3><p class="say">${esc(s.narration)}</p></div></article>`).join("")}</div>`;
   $("#next").onclick = () => reopen(id, rec, "render");
 }
 

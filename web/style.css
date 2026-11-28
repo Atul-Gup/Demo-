@@ -196,3 +196,13 @@ button.wide, .btn.wide { width: 100%; justify-content: center; padding: 11px 16p
 
 .card, .scene, .scriptbox { border-radius: 20px; }
 .vcard { border-radius: 16px; }
+
+/* upload: record and upload side by side */
+.twin { align-items: stretch; } .twin .card { margin: 0; display: flex; flex-direction: column; } .twin .recbox, .twin .drop { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-top: 4px; }
+.twin .drop { text-align: center; }
+/* storyboard: narration as a speech bubble; script blocks as soft scene cards */
+.scene .say { background: var(--primary-50); border-radius: 14px 14px 14px 4px; padding: 10px 14px; color: var(--ink-2); font-size: 14px; }
+.scriptbox { background: #fff; padding: 12px; }
+.scriptbox .tag { margin: 12px 0 0; padding: 10px 14px 0; background: var(--primary-50); border-radius: 14px 14px 0 0; } .scriptbox p { margin: 0 0 0; padding: 4px 14px 12px; background: var(--primary-50); border-radius: 0 0 14px 14px; }
+.scriptbox .tag:first-child { margin-top: 0; }
+.shot.card { border: 0; margin: 0; box-shadow: none; border-radius: 0; }
