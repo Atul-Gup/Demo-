@@ -196,7 +196,7 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
       ff(["-ss", p.start.toFixed(3), "-t", (p.footage + 0.2).toFixed(3), "-i", source, "-loop", "1", "-framerate", String(FPS), "-i", "bg.png", "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
       console.log(`${sc.id}: src ${p.start.toFixed(1)}s +${p.footage.toFixed(1)}s speed ${p.speed.toFixed(2)}x hold ${p.hold.toFixed(1)}s -> ${segDur.toFixed(1)}s`);
     } else {
-      const title = sc.kind === "intro" ? sb.headline.split(/ with | - /)[0] : sc.title ?? "Book a Demo";
+      const title = sc.kind === "intro" ? sb.headline.split(/ with | - /)[0].replace(/[\s,;:]+$/, "") : sc.title ?? "Book a Demo";
       const sub = sc.kind === "intro" ? brand.tagline ?? "" : (brand.website ?? "").replace(/^https?:\/\/(www\.)?/, "");
       // Wrap long titles onto balanced lines so they never run off the card.
       const words = title.split(/\s+/);
