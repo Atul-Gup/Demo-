@@ -17,12 +17,14 @@ export interface VoiceOption {
   tone?: string;
   /** Profiled voices are shown first; the rest sit under "More voices". */
   profiled: boolean;
+  /** Our pick for product demos. */
+  recommended?: boolean;
 }
 
 // Source: Sarvam docs (Voices page, bulbul v3 best practices), read 2026-11-28. Nothing below is guessed.
-const PROFILE: Record<string, { gender?: "male" | "female"; useCases: string; tone?: string }> = {
-  shubh: { gender: "male", useCases: "General product demos and tutorials. Sarvam's default and top-rated voice.", tone: "Clear and natural" },
-  ishita: { gender: "female", useCases: "English (India) narration, support and training videos. Top-rated.", tone: "Clear and natural" },
+const PROFILE: Record<string, { gender?: "male" | "female"; useCases: string; tone?: string; recommended?: boolean }> = {
+  shubh: { recommended: true, gender: "male", useCases: "General product demos and tutorials. Our default and top-rated voice.", tone: "Clear and natural" },
+  ishita: { recommended: true, gender: "female", useCases: "English (India) narration, support and training videos. Top-rated.", tone: "Clear and natural" },
   ratan: { gender: "male", useCases: "English (India) narration; also used for banking and service explainers." },
   ashutosh: { gender: "male", useCases: "Hindi narration; used for banking and finance content." },
   rohan: { gender: "male", useCases: "Tamil narration." },
@@ -46,7 +48,7 @@ const SARVAM_V3_SPEAKERS = [
 ];
 
 export const VOICES: VoiceOption[] = SARVAM_V3_SPEAKERS.map((s) => ({
-  id: `sarvam:${s}`,
+  id: `voice:${s}`,
   provider: "sarvam" as const,
   speaker: s,
   languages: ["en-IN", "hi-IN"],
@@ -59,7 +61,7 @@ export const VOICES: VoiceOption[] = SARVAM_V3_SPEAKERS.map((s) => ({
 });
 
 export function findVoice(id: string): VoiceOption {
-  const v = VOICES.find((x) => x.id === id || x.speaker === id);
+  const v = VOICES.find((x) => x.id === id.replace(/^sarvam:/, "voice:") || x.speaker === id);
   if (!v) throw new Error(`Unknown voice "${id}". Run: npm run engine -- voices`);
   return v;
 }

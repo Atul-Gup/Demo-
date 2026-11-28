@@ -160,3 +160,11 @@ table.list td { padding: 14px; border-bottom: 1px solid var(--line); vertical-al
 .reclive .mono { font: 600 15px ui-monospace, Consolas, monospace; margin-left: 6px; }
 .recreview video { width: 100%; max-height: 360px; background: #000; border-radius: 10px; }
 .or { text-align: center; margin: 14px 0; color: #7B849C; font-size: 13px; }
+
+/* voice choice: a clear tick instead of a raw radio button */
+.vcard input { position: absolute; opacity: 0; pointer-events: none; } .vcard { position: relative; }
+.vcard .tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #B8C0D8; flex: none; display: grid; place-items: center; background: #fff; }
+.vcard:has(input:checked) .tick { background: var(--primary); border-color: var(--primary); } .vcard:has(input:checked) .tick::after { content: "✓"; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; }
+.vcard:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.vcard.rec { border-color: #FFD27A; } .pill.star { background: #FFF4DB; color: #8A5A00; }
+.vh { margin: 20px 0 0; font-size: 14px; color: var(--navy-950); }

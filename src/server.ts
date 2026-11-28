@@ -108,9 +108,16 @@ function startJob(title: string, fn: (log: (m: string, pct?: number) => void) =>
   chain = chain.then(async () => {
     job.status = "running";
     try { job.result = await fn((m, pct) => { job.log.push(m); if (pct !== undefined) { job.stage = m; job.pct = Math.max(job.pct, pct); } }); job.pct = 100; job.status = "done"; }
-    catch (e) { job.status = "error"; job.error = e instanceof Error ? e.message : String(e); }
+    catch (e) { console.error(e); job.status = "error"; job.error = customerMessage(e); }
   });
   return job;
+}
+
+/** Customers never see vendor names, keys or raw provider errors. Details go to the server log only. */
+function customerMessage(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/sarvam|anthropic|claude|api[_ ]?key|credit|rate.?limit|overload|HTTP \d{3}|ECONN|ETIMEDOUT|fetch failed/i.test(m)) return "Our AI service had a problem. Please try again in a minute.";
+  return m;
 }
 
 // ---------- projects ----------
@@ -120,7 +127,7 @@ const defaultBrand = (name: string) => ({
   colors: { primary: "#0B1228", secondary: "#FFB020", background: "#FFFFFF", accent: "#3D5AFE" },
 });
 
-app.get("/api/voices", (c) => c.json(VOICES));
+app.get("/api/voices", (c) => c.json(VOICES.map(({ id, label, gender, useCases, tone, recommended, profiled }) => ({ id, label, gender, useCases, tone, recommended, profiled }))));
 
 app.get("/api/projects", (c) => {
   mkdirSync(PROJECTS_DIR, { recursive: true });
@@ -328,7 +335,7 @@ for (const f of ["style.css", "app.js", "recorder.js", "config.js"]) app.get("/"
 app.onError((e, c) => {
   const status = e instanceof HttpError ? e.status : 500;
   if (status === 500) console.error(e);
-  return c.json({ error: e.message }, status as 400);
+  return c.json({ error: status === 500 ? customerMessage(e) : e.message }, status as 400);
 });
 
 if (HOST !== "127.0.0.1" && !APP_PASSWORD) { console.error("Refusing to listen on a public address without APP_PASSWORD."); process.exit(1); }

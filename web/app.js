@@ -385,16 +385,18 @@ async function stepRender(id, rec, P, R, el) {
   if (!R.approved) { el.innerHTML = `<div class="empty">Approve the script first.<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/script">Go to script</a></div>`; return; }
   const voices = await api("/voices");
   const sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`);
-  const saved = localStorage.getItem("voice") || "sarvam:shubh";
+  const saved = (localStorage.getItem("voice") || "voice:shubh").replace(/^sarvam:/, "voice:");
   const zoomSaved = (R.settings && R.settings.zoom) || "off";
   const bgSaved = (R.settings && R.settings.background) || { mode: "brand" };
-  const vcard = (v) => `<label class="vcard"><input type="radio" name="voice" value="${v.id}" ${v.id === saved ? "checked" : ""}>
-    <span class="vbody"><span class="vtop"><b>${esc(v.label)}</b>${v.gender ? `<span class="pill">${v.gender === "male" ? "Male" : "Female"}</span>` : ""}${v.tone ? `<span class="pill soft">${esc(v.tone)}</span>` : ""}</span>
-    <span class="vuse">${v.useCases ? esc(v.useCases) : "Not profiled yet. Press play to hear it."}</span></span>
+  const vcard = (v) => `<label class="vcard ${v.recommended ? "rec" : ""}"><input type="radio" name="voice" value="${v.id}" ${v.id === saved ? "checked" : ""}>
+    <span class="tick" aria-hidden="true"></span>
+    <span class="vbody"><span class="vtop"><b>${esc(v.label)}</b>${v.recommended ? `<span class="pill star">★ Recommended</span>` : ""}${v.gender ? `<span class="pill">${v.gender === "male" ? "Male" : "Female"}</span>` : ""}${v.tone ? `<span class="pill soft">${esc(v.tone)}</span>` : ""}</span>
+    <span class="vuse">${v.useCases ? esc(v.useCases) : "Press ▶ to hear this voice."}</span></span>
     <button type="button" class="vplay" data-v="${v.id}" aria-label="Preview ${esc(v.label)}">▶</button></label>`;
-  const main = voices.filter((v) => v.profiled), more = voices.filter((v) => !v.profiled);
+  const recd = voices.filter((v) => v.recommended), others = voices.filter((v) => v.profiled && !v.recommended), more = voices.filter((v) => !v.profiled);
   el.innerHTML = `<div class="card"><h2>Voice</h2><p class="sub">Pick who narrates your video. Press ▶ to hear a voice reading your first line.</p>
-    <div class="vlist">${main.map(vcard).join("")}</div>
+    <h3 class="vh">Recommended for product demos</h3><div class="vlist">${recd.map(vcard).join("")}</div>
+    <h3 class="vh">Other voices</h3><div class="vlist">${others.map(vcard).join("")}</div>
     <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div>
     <div class="card"><h2>Look of the video</h2><div class="grid g3">
     <div><label>Background</label><select id="bgm"><option value="brand">Brand gradient (default)</option><option value="solid">Solid colour</option><option value="image">My own image</option></select>
