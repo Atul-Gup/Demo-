@@ -218,16 +218,17 @@ async function viewNew(id) {
   const P = await api("/projects/" + enc(id));
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id, href: `#/p/${enc(id)}/videos` }, { t: "New video" }]); setNav(id, "videos", P.brand.name);
   root.innerHTML = `<div class="pagehead"><div><h1>New video</h1><p class="sub">Upload a screen recording of your product. We prepare it and analyze it for you.</p></div></div>${stepper(id, null, "upload")}
-    <div class="card"><h2>Upload your screen recording</h2><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div>
+    <div class="card"><h2>Add your screen recording</h2><div id="rec" class="recbox"></div><div class="or" id="ror"><span>or</span></div><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div>
     <div id="rstat" hidden><div class="row spread" style="margin-top:16px"><b id="rlabel">Uploading…</b><span class="sub tight small" id="rpct"></span></div><div class="progress"><i id="rbar"></i></div></div>${activity()}</div>`;
-  const go = async (file) => {
+  const go = async (file, trim) => {
     if (!file) return;
     const rec = file.name.replace(/\.[^.]+$/, "");
     if (P.recordings.some((r) => r.name.toLowerCase() === rec.toLowerCase()) && !confirm(`A video named "${rec}" already exists in this project. Replace it?`)) return;
-    $("#rdrop").hidden = true; $("#rstat").hidden = false;
+    $("#rdrop").hidden = true; $("#rec").hidden = true; $("#ror").hidden = true; $("#rstat").hidden = false;
     const label = $("#rlabel"), bar = $("#rbar"), act = $(".activity");
     try {
-      const job = await upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}`, file, (p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
+      const q = trim ? `?ss=${trim.start}&to=${trim.end}` : "";
+      const job = await upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}${q}`, file, (p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
       label.textContent = "Preparing the video…"; $("#rpct").textContent = ""; bar.style.width = "40%";
       const done = await waitJob(job, act);
       const name = (done.result && done.result.rec) || rec;
@@ -235,8 +236,9 @@ async function viewNew(id) {
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(name)}/analyze`), act);
       bar.style.width = "100%";
       location.hash = `#/p/${enc(id)}/r/${enc(name)}/script`;
-    } catch (e) { toast(e.message, true); $("#rdrop").hidden = false; $("#rstat").hidden = true; }
+    } catch (e) { toast(e.message, true); $("#rdrop").hidden = false; $("#rec").hidden = false; $("#ror").hidden = false; $("#rstat").hidden = true; }
   };
+  recorder($("#rec"), (file, trim) => go(file, trim));
   $("#rfile").onchange = (e) => go(e.target.files[0]);
   const d = $("#rdrop");
   d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); };

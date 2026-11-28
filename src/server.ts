@@ -210,7 +210,9 @@ app.put("/api/projects/:p/recordings/:file", async (c) => {
   const tmp = join(projectPath(p), "recordings", `_upload_${file}`);
   await saveBody(c.req.raw, tmp);
   const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
-  return c.json(startJob(`Prepare ${rec}`, async (log) => { ingest(tmp, dest, log); rmSync(tmp, { force: true }); return { rec }; }));
+  const ss = Number(c.req.query("ss")), to = Number(c.req.query("to"));
+  const trim = { start: Number.isFinite(ss) ? ss : undefined, end: Number.isFinite(to) ? to : undefined };
+  return c.json(startJob(`Prepare ${rec}`, async (log) => { ingest(tmp, dest, log, trim); rmSync(tmp, { force: true }); return { rec }; }));
 });
 app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
   const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
@@ -282,7 +284,7 @@ app.get("/files/:p/*", (c) => {
 });
 app.get("/", () => sendFile(join(WEB, "index.html")));
 app.get("/web/:f", (c) => sendFile(join(WEB, safe(c.req.param("f")))));
-for (const f of ["style.css", "app.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
+for (const f of ["style.css", "app.js", "recorder.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
 
 app.onError((e, c) => {
   const status = e instanceof HttpError ? e.status : 500;

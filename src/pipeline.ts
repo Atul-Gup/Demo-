@@ -28,9 +28,10 @@ export function videoDurationMs(file: string): number {
 }
 
 /** Normalize any uploaded video to constant 30 fps H.264 MP4 (fixes variable frame rate recordings). */
-export function ingest(inputFile: string, outputFile: string, log: Log) {
+export function ingest(inputFile: string, outputFile: string, log: Log, trim?: { start?: number; end?: number }) {
   log("Preparing your video", 20);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", inputFile, "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", outputFile]);
+  const cut = [...(trim?.start && trim.start > 0 ? ["-ss", String(trim.start)] : []), ...(trim?.end && trim.end > (trim.start ?? 0) ? ["-to", String(trim.end)] : [])];
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", inputFile, ...cut, "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", outputFile]);
 }
 
 export async function compileKnowledge(project: string, log: Log): Promise<string> {
