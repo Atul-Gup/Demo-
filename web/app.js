@@ -1,4 +1,4 @@
-/* DemoForge local UI. No framework, no build step. */
+/* DemoForge UI. No framework, no build step. */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -47,30 +47,52 @@ async function waitJob(job, panel) {
   }
 }
 const activity = () => '<div class="activity" hidden></div>';
+const busy = (btn, on, label) => { btn.disabled = on; if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${label || "Working…"}`; } else if (btn.dataset.l) btn.innerHTML = btn.dataset.l; };
 
-function toast(msg, bad) { alert((bad ? "Problem: " : "") + msg); }
+function toast(msg, bad) {
+  const t = document.createElement("div");
+  t.className = "toast" + (bad ? " bad" : ""); t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), bad ? 7000 : 3500);
+}
 
-const root = $("#app");
-const crumbs = $("#crumbs");
+const root = $("#app"), crumbs = $("#crumbs");
+const setCrumbs = (items) => (crumbs.innerHTML = items.map((x, i) => (x.href ? `<a href="${x.href}">${esc(x.t)}</a>` : `<b>${esc(x.t)}</b>`) + (i < items.length - 1 ? '<span class="sep">/</span>' : "")).join(""));
+function setNav(id, active, brandName) {
+  const link = (href, icon, label, on) => `<a href="${href}" class="${on ? "on" : ""}"><span class="ico">${icon}</span>${label}</a>`;
+  $("#nav").innerHTML = link("#/", "▦", "Projects", !id) + (id ? `<div class="grp">${esc(brandName || id)}</div>` +
+    link(`#/p/${enc(id)}/brand`, "◐", "Brand kit", active === "brand") + link(`#/p/${enc(id)}/knowledge`, "☰", "Knowledge", active === "knowledge") + link(`#/p/${enc(id)}/videos`, "▶", "Videos", active === "videos") : "");
+}
+const bare = (on) => document.body.classList.toggle("bare", on);
+$("#signout").onclick = () => { localStorage.removeItem("df_token"); route(); };
 
 // ---------------- router ----------------
 window.addEventListener("hashchange", route);
 async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  $("#signout").hidden = !getToken();
+  bare(false);
   try {
     if (!parts.length) return await viewProjects();
-    if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await viewRecording(parts[1], parts[3], parts[4] || "crop");
-    if (parts[0] === "p" && parts[1]) return await viewProject(parts[1], parts[2] || "brand");
+    if (parts[0] === "p" && parts[1] && parts[2] === "new") return await viewNew(parts[1]);
+    if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await viewRecording(parts[1], parts[3], parts[4] || "upload");
+    if (parts[0] === "p" && parts[1]) return await viewProject(parts[1], parts[2]);
   } catch (e) {
     if (e.message === "LOGIN") return viewLogin();
-    root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p>${esc(e.message)}</p></div>`;
+    root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="sub tight">${esc(e.message)}</p></div>`;
   }
 }
+
 function viewLogin() {
-  setCrumbs("");
-  root.innerHTML = `<div class="card" style="max-width:380px;margin:60px auto"><h2>Sign in</h2><p class="sub">Enter the access password.</p>
-    <input type="password" id="pw" placeholder="Password" autofocus autocomplete="current-password">
-    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:400"><input type="checkbox" id="showpw"> Show password</label><div style="margin-top:12px"><button class="btn primary" id="go">Sign in</button></div><p class="sub" id="lerr" style="color:#b00"></p></div>`;
+  bare(true); setCrumbs([]);
+  root.innerHTML = `<div class="auth"><section class="auth-art"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>DemoForge</span></a>
+      <div><h2>Branded product demos, narrated and ready in minutes.</h2><p>Upload a screen recording. We write the script, you approve it, and we produce the finished video.</p>
+      <ul><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div>
+      <span class="small" style="color:#7C88B0">© DemoForge</span></section>
+    <section class="auth-form"><div class="box"><h1>Sign in</h1><p class="sub">Enter your access password to continue.</p>
+      <label for="pw">Password</label><input type="password" id="pw" placeholder="Password" autofocus autocomplete="current-password">
+      <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:400"><input type="checkbox" id="showpw"> Show password</label>
+      <div style="margin-top:16px"><button class="primary" id="go" style="width:100%;justify-content:center">Sign in</button></div><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin-top:10px"></p></div></section></div>`;
   const go = async () => {
     try { const r = await post("/login", { password: $("#pw").value }); localStorage.setItem("df_token", r.token || ""); route(); }
     catch (e) { $("#lerr").textContent = e.message; }
@@ -79,32 +101,33 @@ function viewLogin() {
   $("#go").onclick = go;
   $("#pw").onkeydown = (e) => e.key === "Enter" && go();
 }
-const setCrumbs = (html) => (crumbs.innerHTML = html);
 
 // ---------------- projects ----------------
 async function viewProjects() {
-  setCrumbs("");
+  setCrumbs([{ t: "Projects" }]); setNav(null);
   const list = await api("/projects");
-  root.innerHTML = `
-    <h1>Projects</h1><p class="sub">One project per product. It holds the brand kit, knowledge and recordings.</p>
-    <div class="card row"><input id="pname" type="text" placeholder="New project name, e.g. Acme" style="max-width:320px"><button class="primary" id="pcreate">Create project</button></div>
-    <div class="projects">${list.map((p) => `<a class="proj" href="#/p/${enc(p.id)}${p.recordings ? "/recordings" : ""}"><div class="logo">${p.logo ? `<img src="${media(p.logo)}">` : '<span style="color:#aaa">No logo yet</span>'}</div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub" style="margin:0">${p.recordings} recording${p.recordings === 1 ? "" : "s"}</span></div></a>`).join("") || '<div class="empty">No projects yet.</div>'}</div>`;
+  root.innerHTML = `<div class="pagehead"><div><h1>Projects</h1><p class="sub">One project per product. It holds the brand kit, product knowledge and your videos.</p></div></div>
+    <div class="card row"><input id="pname" type="text" placeholder="New project name, for example Acme" style="max-width:340px"><button class="primary" id="pcreate">Create project</button></div>
+    <div class="projects">${list.map((p) => `<a class="proj" href="#/p/${enc(p.id)}/${p.recordings ? "videos" : "brand"}"><div class="logo-box">${p.logo ? `<img src="${media(p.logo)}" alt="">` : `<div class="avatar">${esc((p.name || "?")[0].toUpperCase())}</div>`}</div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub tight small">${p.recordings} video${p.recordings === 1 ? "" : "s"}</span></div></a>`).join("") || '<div class="empty" style="grid-column:1/-1">No projects yet. Create your first one above.</div>'}</div>`;
   $("#pcreate").onclick = async () => {
     const name = $("#pname").value.trim();
     if (!name) return;
-    try { await post("/projects", { name }); location.hash = "#/p/" + enc(name); } catch (e) { toast(e.message, true); }
+    try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/brand"; } catch (e) { toast(e.message, true); }
   };
+  $("#pname").onkeydown = (e) => e.key === "Enter" && $("#pcreate").click();
 }
 
 // ---------------- project workspace ----------------
 async function viewProject(id, tab) {
-  setCrumbs(`<a href="#/">Projects</a> / <b>${esc(id)}</b>`);
   const P = await api("/projects/" + enc(id));
-  const tabs = [["brand", "1. Brand kit"], ["knowledge", "2. Knowledge"], ["recordings", "3. Recordings"]];
-  root.innerHTML = `<h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Start with your brand kit and product knowledge, then add a recording. Steps 1 and 2 are optional.")}</p>
+  tab = ({ recordings: "videos" }[tab]) || tab || (P.recordings.length ? "videos" : "brand");
+  setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id }]); setNav(id, tab, P.brand.name);
+  const tabs = [["brand", "Brand kit"], ["knowledge", "Knowledge"], ["videos", "Videos"]];
+  root.innerHTML = `<div class="pagehead"><div><h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Set up your brand kit and product knowledge (both optional), then create a video.")}</p></div>
+    <a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>
     <div class="tabs">${tabs.map(([k, l]) => `<div class="tab ${k === tab ? "on" : ""}" data-t="${k}">${l}</div>`).join("")}</div><div id="pane"></div>`;
   $$(".tab").forEach((t) => (t.onclick = () => (location.hash = `#/p/${enc(id)}/${t.dataset.t}`)));
-  ({ recordings: paneRecordings, brand: paneBrand, knowledge: paneKnowledge }[tab] || paneRecordings)(id, P, $("#pane"));
+  ({ brand: paneBrand, knowledge: paneKnowledge, videos: paneVideos }[tab] || paneBrand)(id, P, $("#pane"));
 }
 
 function paneBrand(id, P, el) {
@@ -114,37 +137,38 @@ function paneBrand(id, P, el) {
     <div class="grid g3"><div><label>Brand name</label><input type="text" id="b-name" value="${esc(b.name)}"></div>
     <div><label>Tagline</label><input type="text" id="b-tag" value="${esc(b.tagline)}"></div>
     <div><label>Website</label><input type="text" id="b-web" value="${esc(b.website)}" placeholder="https://"></div></div>
-    <h3 style="margin-top:18px">Colors</h3><div class="grid g4">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (glow, highlights)")}</div>
-    <div class="grid g2" style="margin-top:18px">
-      <div><h3>Logo</h3>${b.logo ? `<img src="${media(`/files/${enc(id)}/${b.logo}`)}" style="max-height:70px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px"><br>` : ""}<input type="file" id="b-logo" accept="image/*" style="margin-top:8px"></div>
-      <div><h3>Font</h3><label>Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"><label style="margin-top:8px">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub" style="margin:6px 0 0;font-size:13px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions use a standard bold font."}</div></div>
+    <h3 style="margin-top:20px">Colors</h3><div class="grid g4">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (glow, highlights)")}</div>
+    <div class="grid g2" style="margin-top:20px">
+      <div><h3>Logo</h3>${b.logo ? `<img src="${media(`/files/${enc(id)}/${b.logo}`)}" alt="Current logo" style="max-height:70px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px"><br>` : ""}<input type="file" id="b-logo" accept="image/*" style="margin-top:8px"></div>
+      <div><h3>Font</h3><label>Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"><label style="margin-top:10px">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub tight small" style="margin-top:6px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions use a standard bold font."}</div></div>
     </div>
-    <div class="row" style="margin-top:18px"><button class="primary" id="b-save">Save and continue →</button><button id="b-skip">Skip for now</button><span id="b-msg" class="sub" style="margin:0"></span></div></div>`;
+    <div class="row" style="margin-top:22px"><button class="primary" id="b-save">Save and continue →</button><button id="b-skip">Skip for now</button></div></div>`;
   $("#b-skip").onclick = () => (location.hash = `#/p/${enc(id)}/knowledge`);
-  $("#b-save").onclick = async () => {
-    const colors = {};
+  $("#b-save").onclick = async (ev) => {
+    const btn = ev.currentTarget, colors = {};
     $$("[data-c]", el).forEach((i) => (colors[i.dataset.c] = i.value));
     const patch = { name: $("#b-name").value, tagline: $("#b-tag").value, website: $("#b-web").value, font: $("#b-font").value, colors };
+    busy(btn, true, "Saving…");
     try {
       const lf = $("#b-logo").files[0];
       if (lf) { const r = await upload(`/api/projects/${enc(id)}/assets/${enc("logo" + (lf.name.match(/\.[^.]+$/) || [""])[0])}`, lf); patch.logo = r.path; }
       const ff = $("#b-fontfile").files[0];
       if (ff) { const r = await upload(`/api/projects/${enc(id)}/assets/${enc(ff.name)}`, ff); patch.fontFile = r.path; }
       await put(`/projects/${enc(id)}/brand`, patch);
-      $("#b-msg").textContent = "Saved.";
+      toast("Brand kit saved.");
       location.hash = `#/p/${enc(id)}/knowledge`;
-    } catch (e) { toast(e.message, true); }
+    } catch (e) { toast(e.message, true); busy(btn, false); }
   };
 }
 
 function paneKnowledge(id, P, el) {
   const s = P.sources || {};
   el.innerHTML = `<div class="card"><h2>Product knowledge</h2><p class="sub">Optional. The script may only claim what is in these sources or visible on screen. Add any mix of files, links and notes. With nothing here, the script is based on the recording alone.</p>
-    <div class="drop" id="kdrop">Drop files here or <label style="display:inline;color:var(--accent);cursor:pointer">choose files<input type="file" id="kfiles" multiple hidden></label><br><small>Text, Markdown, PowerPoint, Word, PDF, images</small></div>
-    <div id="klist" style="margin-top:12px">${P.knowledge.map((k) => `<div class="row spread" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(k.name)} <span class="chip">${Math.round(k.size / 1024)} KB</span></span><button data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub">No files yet.</div>'}</div>
-    <div class="grid g2" style="margin-top:18px"><div><label>Website links (one per line)</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com">${esc((s.urls || []).join("\n"))}</textarea></div>
+    <div class="drop" id="kdrop"><b>Drop files here</b> or <label>choose files<input type="file" id="kfiles" multiple hidden></label><br><small>Text, Markdown, PowerPoint, Word, PDF, images</small></div>
+    <div id="klist" style="margin-top:12px">${P.knowledge.map((k) => `<div class="row spread" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(k.name)} <span class="pill">${Math.round(k.size / 1024)} KB</span></span><button class="ghost" data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub tight small" style="padding-top:8px">No files yet.</div>'}</div>
+    <div class="grid g2" style="margin-top:20px"><div><label>Website links (one per line)</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com">${esc((s.urls || []).join("\n"))}</textarea></div>
     <div><label>Notes: tone, words to use or avoid, rules (one per line)</label><textarea id="k-notes" rows="4">${esc((s.notes || []).join("\n"))}</textarea></div></div>
-    <div class="row" style="margin-top:14px"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/recordings">Continue to recordings →</a></div>${activity()}</div>`;
+    <div class="row" style="margin-top:18px"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/videos">Continue to videos →</a></div>${activity()}</div>`;
   const send = async (files) => {
     for (const f of files) await upload(`/api/projects/${enc(id)}/knowledge/${enc(f.name)}`, f);
     viewProject(id, "knowledge");
@@ -155,28 +179,56 @@ function paneKnowledge(id, P, el) {
   d.ondragleave = () => d.classList.remove("over");
   d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); send(e.dataTransfer.files); };
   $$("[data-del]", el).forEach((b) => (b.onclick = async () => { await api(`/projects/${enc(id)}/knowledge/${enc(b.dataset.del)}`, { method: "DELETE" }); viewProject(id, "knowledge"); }));
-  $("#k-save").onclick = async () => {
-    const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+  $("#k-save").onclick = async (ev) => {
+    const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean), btn = ev.currentTarget;
+    busy(btn, true, "Reading…");
     try {
       await put(`/projects/${enc(id)}/sources`, { urls: lines($("#k-urls").value), notes: lines($("#k-notes").value) });
       await waitJob(await post(`/projects/${enc(id)}/knowledge/compile`), $(".activity", el));
+      toast("Sources saved and read.");
     } catch (e) { toast(e.message, true); }
+    busy(btn, false);
   };
 }
 
-function paneRecordings(id, P, el) {
-  const chip = (ok, t) => `<span class="chip ${ok ? "ok" : ""}">${t}</span>`;
-  el.innerHTML = `<div class="card"><h2>Add a recording</h2><div class="drop" id="rdrop">Drop a screen recording here or <label style="display:inline;color:var(--accent);cursor:pointer">choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div><div id="rprog" class="sub"></div>${activity()}</div>
-    <h2>Recordings</h2>${P.recordings.map((r) => `<div class="card row spread"><div><b>${esc(r.name)}</b><br>${chip(r.analyzed, "Analyzed")}${chip(r.hasScript, "Script")}${chip(r.approved, "Approved")}${chip(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</div><a class="btn primary" href="#/p/${enc(id)}/r/${enc(r.name)}">Open</a></div>`).join("") || '<div class="empty">No recordings yet.</div>'}`;
+function paneVideos(id, P, el) {
+  const pill = (ok, t) => `<span class="pill ${ok ? "ok" : ""}">${ok ? "✓ " : ""}${t}</span>`;
+  el.innerHTML = P.recordings.length
+    ? `<div class="card tablecard"><table class="list"><thead><tr><th>Video</th><th>Progress</th><th></th></tr></thead><tbody>${P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "storyboard" : r.analyzed ? "script" : "upload"}">Open</a></td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="empty"><h2>No videos yet</h2><p class="sub">Upload a screen recording to get started.</p><a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>`;
+}
+
+// ---------------- the 4-step video flow ----------------
+const FLOW = [["upload", "Upload", "Video and analysis"], ["script", "Script", "Choose type, review"], ["storyboard", "Storyboard", "Scenes and screenshots"], ["render", "Render", "Voice and final video"]];
+function stepper(id, rec, step, R) {
+  const avail = { upload: true, script: !!R?.analyzed, storyboard: !!R?.approved, render: !!R?.approved };
+  const done = { upload: !!R?.analyzed, script: !!R?.approved, storyboard: !!R?.approved, render: !!R?.renders?.length };
+  return `<div class="stepper">${FLOW.map(([k, t, s], i) => `<a class="st ${k === step ? "on" : ""} ${done[k] ? "done" : ""} ${rec && avail[k] ? "" : k === "upload" && !rec ? "" : "locked"}" ${rec && avail[k] ? `href="#/p/${enc(id)}/r/${enc(rec)}/${k}"` : ""}><span class="n">${done[k] ? "✓" : i + 1}</span><span><b>${t}</b><small>${s}</small></span></a>`).join("")}</div>`;
+}
+
+// Step 1 (new video): upload, then prepare and analyze automatically.
+async function viewNew(id) {
+  const P = await api("/projects/" + enc(id));
+  setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id, href: `#/p/${enc(id)}/videos` }, { t: "New video" }]); setNav(id, "videos", P.brand.name);
+  root.innerHTML = `<div class="pagehead"><div><h1>New video</h1><p class="sub">Upload a screen recording of your product. We prepare it and analyze it for you.</p></div></div>${stepper(id, null, "upload")}
+    <div class="card"><h2>Upload your screen recording</h2><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div>
+    <div id="rstat" hidden><div class="row spread" style="margin-top:16px"><b id="rlabel">Uploading…</b><span class="sub tight small" id="rpct"></span></div><div class="progress"><i id="rbar"></i></div></div>${activity()}</div>`;
   const go = async (file) => {
     if (!file) return;
-    const prog = $("#rprog");
+    const rec = file.name.replace(/\.[^.]+$/, "");
+    if (P.recordings.some((r) => r.name.toLowerCase() === rec.toLowerCase()) && !confirm(`A video named "${rec}" already exists in this project. Replace it?`)) return;
+    $("#rdrop").hidden = true; $("#rstat").hidden = false;
+    const label = $("#rlabel"), bar = $("#rbar"), act = $(".activity");
     try {
-      const job = await upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}`, file, (p) => (prog.textContent = `Uploading ${p}%`));
-      prog.textContent = "Preparing the video…";
-      await waitJob(job, $(".activity", el));
-      viewProject(id, "recordings");
-    } catch (e) { toast(e.message, true); }
+      const job = await upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}`, file, (p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
+      label.textContent = "Preparing the video…"; $("#rpct").textContent = ""; bar.style.width = "40%";
+      const done = await waitJob(job, act);
+      const name = (done.result && done.result.rec) || rec;
+      label.textContent = "Analyzing the video…"; bar.style.width = "70%";
+      await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(name)}/analyze`), act);
+      bar.style.width = "100%";
+      location.hash = `#/p/${enc(id)}/r/${enc(name)}/script`;
+    } catch (e) { toast(e.message, true); $("#rdrop").hidden = false; $("#rstat").hidden = true; }
   };
   $("#rfile").onchange = (e) => go(e.target.files[0]);
   const d = $("#rdrop");
@@ -185,33 +237,31 @@ function paneRecordings(id, P, el) {
   d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); go(e.dataTransfer.files[0]); };
 }
 
-// ---------------- recording workspace ----------------
 async function viewRecording(id, rec, step) {
-  setCrumbs(`<a href="#/">Projects</a> / <a href="#/p/${enc(id)}/recordings">${esc(id)}</a> / <b>${esc(rec)}</b>`);
   const P = await api("/projects/" + enc(id));
   const R = P.recordings.find((r) => r.name === rec);
-  if (!R) throw new Error("Recording not found");
-  const steps = [["crop", "1. Prepare", "Crop to the product", R.analyzed], ["script", "2. Script", "Write and review", R.approved], ["render", "3. Voice and video", "Pick voice, render", R.renders.length > 0]];
-  root.innerHTML = `<h1>${esc(rec)}</h1><p class="sub">Brand: ${esc(P.brand.name || id)}</p>
-    <div class="steps">${steps.map(([k, t, s, done]) => `<div class="step ${k === step ? "on" : ""} ${done ? "done" : ""}" data-s="${k}"><b>${t}</b><small>${s}</small></div>`).join("")}</div><div id="pane"></div>`;
-  $$(".step").forEach((s) => (s.onclick = () => (location.hash = `#/p/${enc(id)}/r/${enc(rec)}/${s.dataset.s}`)));
-  ({ crop: stepCrop, script: stepScript, render: stepRender }[step] || stepCrop)(id, rec, P, R, $("#pane"));
+  if (!R) throw new Error("Video not found");
+  if (!FLOW.some(([k]) => k === step)) step = "upload";
+  setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id, href: `#/p/${enc(id)}/videos` }, { t: rec }]); setNav(id, "videos", P.brand.name);
+  root.innerHTML = `<div class="pagehead"><div><h1>${esc(rec)}</h1><p class="sub">${esc(P.brand.name || id)}</p></div></div>${stepper(id, rec, step, R)}<div id="pane"></div>`;
+  ({ upload: stepUpload, script: stepScript, storyboard: stepStoryboard, render: stepRender }[step])(id, rec, P, R, $("#pane"));
 }
-const reopen = (id, rec, step) => { if (location.hash === `#/p/${enc(id)}/r/${enc(rec)}/${step}`) route(); else location.hash = `#/p/${enc(id)}/r/${enc(rec)}/${step}`; };
+const reopen = (id, rec, step) => { const h = `#/p/${enc(id)}/r/${enc(rec)}/${step}`; if (location.hash === h) route(); else location.hash = h; };
 
-async function stepCrop(id, rec, P, R, el) {
+// Step 1 for an existing video: analysis status and the (advanced) crop.
+async function stepUpload(id, rec, P, R, el) {
   const info = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/info`);
   const W = info.width, H = info.height, set = R.settings || {};
   const crop = set.crop || [0, 0, W, H];
-  el.innerHTML = `<div class="card"><div class="row spread"><div><h2>Crop to the product</h2><p class="sub" style="margin:0">Only the highlighted area is used. Browser tabs, bookmarks, taskbars and recorder widgets should stay outside it.</p></div>
-    <button class="primary" id="an">${R.analyzed ? "Analyze again" : "Analyze recording"}</button></div>${activity()}</div>
-    <div class="card"><div class="grid g2" style="grid-template-columns:2fr 1fr"><div><div class="crop-wrap" id="cw"><img id="cimg" alt="frame"><div class="crop-box" id="cbox"></div></div>
+  el.innerHTML = `<div class="card"><div class="row spread"><div><h2>Video and analysis</h2><p class="sub tight">${W}×${H}, ${Math.round(info.duration)} s. ${R.analyzed ? '<span class="pill ok">✓ Analyzed</span>' : '<span class="pill warn">Not analyzed yet</span>'}</p></div>
+    <div class="row"><button id="an">${R.analyzed ? "Analyze again" : "Analyze video"}</button><button class="primary" id="next" ${R.analyzed ? "" : "disabled"}>Continue to script →</button></div></div>${activity()}</div>
+    <details class="card"><summary style="cursor:pointer;font-weight:650">Advanced: adjust the product area (crop)</summary><p class="sub small" style="margin-top:8px">Only the highlighted area is used. Browser tabs, bookmarks, taskbars and recorder widgets should stay outside it. It is detected automatically; change it only if the result looks wrong.</p>
+    <div class="grid g21"><div><div class="crop-wrap" id="cw"><img id="cimg" alt="frame"><div class="crop-box" id="cbox"></div></div>
     <div style="margin-top:8px"><label>Preview frame: <span id="tlab">5</span>s</label><input type="range" id="t" min="0" max="${Math.max(1, Math.floor(info.duration - 1))}" value="${Math.min(5, Math.floor(info.duration / 3))}" style="width:100%"></div></div>
     <div><div class="grid g2"><div><label>X</label><input type="number" id="cx" value="${crop[0]}"></div><div><label>Y</label><input type="number" id="cy" value="${crop[1]}"></div><div><label>Width</label><input type="number" id="cw2" value="${crop[2]}"></div><div><label>Height</label><input type="number" id="ch" value="${crop[3]}"></div></div>
-    <p class="sub" style="font-size:13px;margin:8px 0">Source: ${W}×${H}. ${set.crop_source === "auto" ? '<span class="chip ok">auto-detected</span>' : set.crop_source === "manual" ? '<span class="chip">set by you</span>' : '<span class="chip warn">not detected yet</span>'}</p>
+    <p class="small sub" style="margin:10px 0">${set.crop_source === "auto" ? '<span class="pill ok">auto-detected</span>' : set.crop_source === "manual" ? '<span class="pill info">set by you</span>' : '<span class="pill warn">not detected yet</span>'}</p>
     <div class="row"><button class="primary" id="csave">Save crop</button><button id="cfull">Full frame</button></div>
-    ${(set.crop_notes || []).length ? `<ul class="notes">${set.crop_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div></div></div>
-    <div class="row spread"><span></span><button class="primary" id="next" ${R.analyzed ? "" : "disabled"}>Continue to script →</button></div>`;
+    ${(set.crop_notes || []).length ? `<ul class="notes">${set.crop_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div></div></details>`;
   const img = $("#cimg"), box = $("#cbox");
   const draw = () => {
     const v = ["cx", "cy", "cw2", "ch"].map((k) => Number($("#" + k).value) || 0);
@@ -230,98 +280,127 @@ async function stepCrop(id, rec, P, R, el) {
     await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { crop: v, crop_source: "manual" });
     toast("Crop saved.");
   };
-  $("#an").onclick = async () => {
-    $("#an").disabled = true;
-    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/analyze`), $(".activity", el)); reopen(id, rec, "crop"); }
-    catch (e) { toast(e.message, true); $("#an").disabled = false; }
+  $("#an").onclick = async (ev) => {
+    busy(ev.currentTarget, true, "Analyzing…");
+    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/analyze`), $(".activity", el)); reopen(id, rec, "upload"); }
+    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
   };
   $("#next").onclick = () => reopen(id, rec, "script");
 }
 
+// Step 2: choose the video type, generate, review (read-only), at most two change requests, approve.
 async function stepScript(id, rec, P, R, el) {
-  if (!R.analyzed) { el.innerHTML = `<div class="card empty">Analyze the recording first (step 1).</div>`; return; }
+  if (!R.analyzed) { el.innerHTML = `<div class="empty">Analyze the video first.<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/upload">Go to step 1</a></div>`; return; }
   let sb = null;
   try { sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`); } catch {}
-  const o = (sb && sb.options) || { targetSeconds: 45, tone: "confident, clear, friendly", type: "marketing_demo" };
-  el.innerHTML = `<div class="card"><h2>Script options</h2><div class="grid g3">
-    <div><label>Video type</label><select id="s-type"><option value="marketing_demo" ${o.type === "marketing_demo" ? "selected" : ""}>Marketing demo (30–90 s)</option><option value="tutorial" ${o.type === "tutorial" ? "selected" : ""}>Tutorial (2–5 min)</option></select></div>
-    <div><label>Target length (seconds)</label><input type="number" id="s-len" value="${o.targetSeconds}" min="20" max="300"></div>
-    <div><label>Tone</label><input type="text" id="s-tone" value="${esc(o.tone)}"></div></div>
-    <div class="row" style="margin-top:14px"><button class="primary" id="s-gen">${sb ? "Write a new script" : "Write the script"}</button>${sb ? '<span class="sub" style="margin:0">This replaces the current script and your edits.</span>' : ""}</div>${activity()}</div>
-    <div id="sb"></div>`;
-  $("#s-gen").onclick = async () => {
-    if (sb && !confirm("Replace the current script and your edits?")) return;
-    $("#s-gen").disabled = true;
-    try {
-      await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type: $("#s-type").value, targetSeconds: Number($("#s-len").value), tone: $("#s-tone").value }), $(".activity", el));
-      reopen(id, rec, "script");
-    } catch (e) { toast(e.message, true); $("#s-gen").disabled = false; }
-  };
-  if (!sb) { $("#sb").innerHTML = '<div class="card empty">No script yet.</div>'; return; }
-  const sceneHtml = (s) => {
-    const range = s.source_range_ms ? (s.source_range_ms[1] - s.source_range_ms[0]) / 1000 : null;
-    return `<div class="scene" data-id="${s.id}"><div class="head"><span class="badge ${s.kind}">${s.kind}</span><input type="text" class="t" value="${esc(s.title || "")}" placeholder="Scene title">${range ? `<span class="chip">${(s.source_range_ms[0] / 1000).toFixed(0)}–${(s.source_range_ms[1] / 1000).toFixed(0)} s of footage</span>` : ""}${s.grounded ? "" : '<span class="chip warn">check this line</span>'}</div>
-    <textarea class="n" rows="2" data-range="${range ?? ""}">${esc(s.narration)}</textarea><div class="fit"></div></div>`;
-  };
-  $("#sb").innerHTML = `<div class="card"><div class="row spread"><div><h2>Review the script</h2><p class="sub" style="margin:0">Change any word. Nothing is voiced until you approve. ${sb.approved ? '<span class="chip ok">Approved</span>' : '<span class="chip warn">Not approved</span>'}</p></div></div></div>
-    ${sb.flags && sb.flags.length ? `<div class="card"><h3>Please check</h3><ul class="notes">${sb.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}
-    ${sb.scenes.map(sceneHtml).join("")}
-    <div class="card row spread"><div id="tot" class="sub" style="margin:0"></div><div class="row"><button id="s-save">Save edits</button><button class="primary" id="s-ok">Approve script →</button></div></div>`;
-  const fit = () => {
-    let total = 0;
-    $$(".scene").forEach((sc) => {
-      const ta = $(".n", sc), words = ta.value.trim().split(/\s+/).filter(Boolean).length, sec = words / 2.5;
-      total += sec + 0.35;
-      const range = Number(ta.dataset.range), f = $(".fit", sc);
-      if (!range) { f.className = "fit"; f.textContent = `${words} words, about ${sec.toFixed(1)} s spoken`; return; }
-      const r = sec / range;
-      f.className = "fit " + (r > 1.9 ? "bad" : r > 1.3 ? "warn" : "ok");
-      f.textContent = `${words} words, about ${sec.toFixed(1)} s spoken, ${range.toFixed(0)} s of footage` + (r > 1.9 ? " — too long: footage would need to be slowed or cut" : r > 1.3 ? " — footage will be extended to match" : "");
-      sc.classList.toggle("cut", r > 1.9);
-    });
-    $("#tot").textContent = `About ${Math.round(total)} s in total (target ${o.targetSeconds} s)`;
-  };
-  $$(".n").forEach((t) => (t.oninput = fit)); fit();
-  const collect = () => $$(".scene").map((s) => ({ id: s.dataset.id, narration: $(".n", s).value, title: $(".t", s).value }));
-  $("#s-save").onclick = async () => { const r = await put(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`, { scenes: collect() }); toast(`Saved. ${r.edited.length} scene${r.edited.length === 1 ? "" : "s"} changed.`); reopen(id, rec, "script"); };
-  $("#s-ok").onclick = async () => { await put(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`, { scenes: collect() }); reopen(id, rec, "render"); };
+  return sb ? scriptReview(id, rec, sb, el) : scriptChooser(id, rec, el);
 }
 
+function scriptChooser(id, rec, el) {
+  const types = { marketing_demo: ["Marketing demo", "Lead with the outcome. 3 to 5 key moments, ends with a call to action. About 30 to 90 seconds.", 45], tutorial: ["Tutorial", "Walk through the steps in order so a new user can follow along. About 2 to 5 minutes.", 150] };
+  let type = "";
+  el.innerHTML = `<div class="card"><h2>What kind of video is this?</h2><p class="sub">This decides how the script is written. You can't change it later without starting a new video.</p>
+    <div class="choices">${Object.entries(types).map(([k, [t, d]]) => `<label class="choice" data-k="${k}"><input type="radio" name="vt" value="${k}"><b>${t}</b><span>${d}</span></label>`).join("")}</div>
+    <div class="grid g2" style="margin-top:20px"><div><label>Target length (seconds)</label><input type="number" id="s-len" value="45" min="20" max="300"></div><div><label>Tone</label><input type="text" id="s-tone" value="confident, clear, friendly"></div></div>
+    <div class="row" style="margin-top:20px"><button class="primary" id="s-gen" disabled>Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>${activity()}</div>`;
+  $$(".choice", el).forEach((c) => (c.onclick = () => {
+    type = c.dataset.k; $$(".choice", el).forEach((x) => x.classList.toggle("on", x === c)); $("#s-len").value = types[type][2]; $("#s-gen").disabled = false;
+  }));
+  $("#s-gen").onclick = async (ev) => {
+    busy(ev.currentTarget, true, "Writing the script…");
+    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type, targetSeconds: Number($("#s-len").value), tone: $("#s-tone").value }), $(".activity", el)); reopen(id, rec, "script"); }
+    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+  };
+}
+
+const sceneLabel = (s, sb) => (s.kind === "intro" ? "Opening" : s.kind === "outro" ? "Closing" : s.title || s.id);
+function scriptReview(id, rec, sb, el) {
+  const max = sb.maxAttempts || 3, used = sb.attempts || 1, left = Math.max(0, max - used), words = sb.scenes.reduce((n, s) => n + s.narration.trim().split(/\s+/).length, 0);
+  const typeName = (sb.options && sb.options.type) === "tutorial" ? "Tutorial" : "Marketing demo";
+  el.innerHTML = `<div class="grid g21" style="align-items:start">
+    <div class="card"><div class="row spread" style="margin-bottom:12px"><div><h2 style="margin:0">Your script</h2><div class="sub tight small">${typeName} · about ${Math.round(words / 2.5 + sb.scenes.length * 0.35)} seconds · ${sb.scenes.length} scenes</div></div>${sb.approved ? '<span class="pill ok">✓ Approved</span>' : '<span class="pill warn">Awaiting your approval</span>'}</div>
+      <div class="scriptbox" tabindex="0" aria-label="Script (read only)">${sb.scenes.map((s) => `<span class="tag">${esc(sceneLabel(s, sb))}</span><p>${esc(s.narration)}</p>`).join("")}</div>
+      <p class="sub tight small" style="margin-top:10px">The script can't be edited directly, because every line is timed to match your footage. To change something, describe it on the right and we will rewrite it.</p>
+      ${(sb.flags || []).length ? `<div class="note warn" style="margin-top:14px"><b>Please check</b><ul class="notes" style="margin:6px 0 0">${sb.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}</div>
+    <div>
+      <div class="card"><div class="row spread"><h2 style="margin:0">Request changes</h2><div class="meter" title="${left} of ${max - 1} changes left">${Array.from({ length: max - 1 }, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div></div>
+        <p class="sub small" style="margin:6px 0 12px">${left > 0 ? `You have <b>${left}</b> of ${max - 1} change request${left === 1 ? "" : "s"} left.` : "You have used both change requests. Approve the script to continue."}</p>
+        ${sb.lastRequest ? `<div class="quote" style="margin-bottom:12px"><b>Last request:</b> ${esc(sb.lastRequest)}</div>` : ""}
+        <textarea id="fb" rows="6" placeholder="For example: Make the opening shorter, mention certificates, and skip the filter step." ${left ? "" : "disabled"}></textarea>
+        <div style="margin-top:12px"><button id="regen" ${left ? "" : "disabled"}>Rewrite the script</button></div>${activity()}</div>
+      <div class="card"><h2>Happy with it?</h2><p class="sub small">Approving locks the script. Next you will see every scene with a screenshot.</p><button class="primary" id="ok" style="width:100%;justify-content:center">${sb.approved ? "Continue to storyboard →" : "Approve script →"}</button></div>
+    </div></div>`;
+  $("#regen").onclick = async (ev) => {
+    const feedback = $("#fb").value.trim();
+    if (!feedback) return toast("Describe what you want changed first.", true);
+    if (!confirm(`This uses one of your ${max - 1} change requests (${left} left). Rewrite the script?`)) return;
+    busy(ev.currentTarget, true, "Rewriting…");
+    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { feedback }), $(".activity", el)); reopen(id, rec, "script"); }
+    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+  };
+  $("#ok").onclick = async (ev) => {
+    busy(ev.currentTarget, true, "Approving…");
+    try { if (!sb.approved) await post(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard/approve`); reopen(id, rec, "storyboard"); }
+    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+  };
+}
+
+// Step 3: every scene, topic by topic, with a screenshot of the footage it uses.
+async function stepStoryboard(id, rec, P, R, el) {
+  if (!R.approved) { el.innerHTML = `<div class="empty">Approve the script first.<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/script">Go to script</a></div>`; return; }
+  const sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`);
+  const b = P.brand, logo = b.logo ? media(`/files/${enc(id)}/${b.logo}`) : "";
+  const fmt = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const shot = (s, i) => {
+    if (s.kind === "step" && s.source_range_ms) {
+      const t = ((s.source_range_ms[0] + s.source_range_ms[1]) / 2000).toFixed(1);
+      return `<div class="shot"><img loading="lazy" alt="Screenshot of ${esc(s.title || "scene")}" src="${media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/frame?t=${t}&crop=1&w=720`)}"><span class="num">${i + 1}</span></div>`;
+    }
+    const title = s.kind === "intro" ? sb.headline : s.title || "Book a demo";
+    return `<div class="shot card"><span class="num">${i + 1}</span>${logo ? `<img src="${logo}" alt="">` : `<div class="t" style="font-size:26px">${esc(b.name || id)}</div>`}<div class="t">${esc(title)}</div></div>`;
+  };
+  el.innerHTML = `<div class="card row spread"><div><h2 style="margin:0">Storyboard</h2><p class="sub tight small">${sb.scenes.length} scenes in order. Each shows the part of your recording it uses and what is said over it.</p></div><div class="row"><a class="btn" href="#/p/${enc(id)}/r/${enc(rec)}/script">← Back to script</a><button class="primary" id="next">Continue to render →</button></div></div>
+    <div class="scenes">${sb.scenes.map((s, i) => `<article class="scene">${shot(s, i)}<div class="body"><div class="meta"><span class="badge ${s.kind}">${s.kind === "step" ? "Scene" : s.kind === "intro" ? "Opening" : "Closing"}</span>${s.source_range_ms ? `<span class="pill">${fmt(s.source_range_ms[0])}–${fmt(s.source_range_ms[1])} of footage</span>` : ""}${s.grounded ? "" : '<span class="pill warn">Check this line</span>'}</div><h3>${esc(sceneLabel(s, sb))}</h3><p>${esc(s.narration)}</p></div></article>`).join("")}</div>`;
+  $("#next").onclick = () => reopen(id, rec, "render");
+}
+
+// Step 4: voice, movement, render, watch and download.
 async function stepRender(id, rec, P, R, el) {
-  if (!R.approved) { el.innerHTML = `<div class="card empty">Review and approve the script first (step 2).<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/script">Go to script</a></div>`; return; }
+  if (!R.approved) { el.innerHTML = `<div class="empty">Approve the script first.<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/script">Go to script</a></div>`; return; }
   const voices = await api("/voices");
   const sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`);
   const saved = localStorage.getItem("voice") || "sarvam:shubh";
   const zoomSaved = (R.settings && R.settings.zoom) || "off";
   el.innerHTML = `<div class="card"><h2>Voice and video</h2><div class="grid g3">
-    <div><label>Voice</label><select id="v">${voices.map((v) => `<option value="${v.id}" ${v.id === saved ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><div class="row" style="margin-top:8px"><button id="vp">▶ Preview</button><span id="vmsg" class="sub" style="margin:0"></span></div></div>
+    <div><label>Voice</label><select id="v">${voices.map((v) => `<option value="${v.id}" ${v.id === saved ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><div class="row" style="margin-top:8px"><button id="vp">▶ Preview</button><span id="vmsg" class="sub tight small"></span></div></div>
     <div><label>Screen movement</label><select id="z"><option value="off" ${zoomSaved === "off" ? "selected" : ""}>Fixed screen (no zoom)</option><option value="push" ${zoomSaved === "push" ? "selected" : ""}>Slow push-in</option><option disabled>Follow clicks (coming soon)</option></select></div>
     <div><label>Language</label><select disabled><option>English (India)</option></select></div></div>
-    <div class="row" style="margin-top:16px"><button class="primary" id="go">Render video</button><span class="sub" style="margin:0">Only lines you changed are voiced again.</span></div>${activity()}</div>
+    <div class="row" style="margin-top:20px"><button class="primary" id="go">Render video</button><span class="sub tight small">Rendering usually takes under a minute.</span></div>${activity()}</div>
     <div id="out"></div>`;
-  $("#vp").onclick = async () => {
-    $("#vp").disabled = true; $("#vmsg").textContent = "Generating…";
+  $("#vp").onclick = async (ev) => {
+    const btn = ev.currentTarget; btn.disabled = true; $("#vmsg").textContent = "Generating…";
     try {
       const first = sb.scenes.find((s) => s.narration) || { narration: "Hello." };
       const r = await api("/voice-preview", { method: "POST", body: JSON.stringify({ text: first.narration, voice: $("#v").value }) });
       const a = new Audio(URL.createObjectURL(await r.blob())); a.play(); $("#vmsg").textContent = "";
     } catch (e) { $("#vmsg").textContent = ""; toast(e.message, true); }
-    $("#vp").disabled = false;
+    btn.disabled = false;
   };
   $("#v").onchange = () => localStorage.setItem("voice", $("#v").value);
   const showOut = (P2) => {
     const r2 = P2.recordings.find((r) => r.name === rec);
-    $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f) => `<div style="margin-bottom:16px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:8px"><span class="sub" style="margin:0">${esc(f)}</span><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">Download</a></div></div>`).join("")}</div>` : "";
+    $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f) => `<div style="margin-bottom:18px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:10px"><span class="sub tight small">${esc(f)}</span><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">⬇ Download</a></div></div>`).join("")}</div>` : "";
   };
   showOut(P);
-  $("#go").onclick = async () => {
-    $("#go").disabled = true;
+  $("#go").onclick = async (ev) => {
+    busy(ev.currentTarget, true, "Rendering…");
     try {
       await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { zoom: $("#z").value });
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/render`, { voice: $("#v").value, zoom: $("#z").value }), $(".activity", el));
       showOut(await api("/projects/" + enc(id)));
+      toast("Your video is ready.");
     } catch (e) { toast(e.message, true); }
-    $("#go").disabled = false;
+    busy(ev.currentTarget, false);
   };
 }
 

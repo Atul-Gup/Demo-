@@ -218,7 +218,10 @@ app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
 app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
   const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
   const t = Math.max(0, Number(c.req.query("t") ?? 5));
-  const jpg = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000 });
+  // ?crop=1 applies the saved product crop (used for storyboard thumbnails); ?w= scales it down.
+  const set = readJson<{ crop?: number[] }>(join(projectPath(p), "recordings", `${rec}.json`), {});
+  const vf = [c.req.query("crop") && set.crop?.length === 4 ? `crop=${set.crop.join(":")}` : "", c.req.query("w") ? `scale=${Math.min(1280, Math.max(160, Number(c.req.query("w")) || 640))}:-2` : ""].filter(Boolean).join(",");
+  const jpg = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), ...(vf ? ["-vf", vf] : []), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000 });
   return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } });
 });
 app.get("/api/projects/:p/recordings/:rec/info", (c) => {
@@ -245,10 +248,8 @@ app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
   if (!existsSync(f)) throw new HttpError(404, "No script yet");
   return c.json(readJson(f));
 });
-app.put("/api/projects/:p/recordings/:rec/storyboard", async (c) => {
-  const body = await c.req.json<{ scenes: { id: string; narration: string; title?: string }[] }>();
-  return c.json(approveScript(safe(c.req.param("p")), safe(c.req.param("rec")), body.scenes));
-});
+// Approve exactly as written. Narration is never edited by hand: changes go through a change request so timing stays matched.
+app.post("/api/projects/:p/recordings/:rec/storyboard/approve", (c) => c.json(approveScript(safe(c.req.param("p")), safe(c.req.param("rec")), [])));
 
 // Voice and render
 app.post("/api/voice-preview", async (c) => {
