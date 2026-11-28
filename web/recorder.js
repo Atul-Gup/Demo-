@@ -7,7 +7,7 @@ const fmtTime = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padSt
 function draftReview(box, id, d, onUse, src) {
   const url = src || media(`/files/${enc(id)}/drafts/${enc(d.file)}`);
   const total = d.total || 0;
-  box.innerHTML = `<div class="recreview"><div class="pill ok" style="margin-bottom:10px">✓ Saved as a draft in this project</div><video controls src="${url}"></video>
+  box.innerHTML = `<div class="recreview"><div class="pill ok" style="margin-bottom:10px">✓ Saved as a draft. Drafts are kept for 7 days.</div><video controls src="${url}"></video>
     <div class="grid g3" style="margin-top:12px"><div><label>Video name</label><input type="text" id="rname" value="${esc(d.name)}"></div>
     <div><label>Start at (seconds)</label><input type="number" id="rs" min="0" step="0.1" value="${d.start ?? 0}"></div>
     <div><label>End at (seconds)</label><input type="number" id="re" min="1" step="0.1" value="${d.end ?? total ?? ""}"></div></div>

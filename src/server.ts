@@ -172,7 +172,7 @@ app.get("/api/projects/:p", (c) => {
     const meta = readJson<{ total?: number; start?: number; end?: number }>(join(ddir, f.replace(/\.webm$/, ".json")), {});
     return { file: f, name: f.replace(/\.webm$/, ""), size: statSync(join(ddir, f)).size, createdAt: statSync(join(ddir, f)).mtimeMs, ...meta };
   }).sort((a, b) => b.createdAt - a.createdAt);
-  return c.json({ id: p, brand, knowledge, sources, recordings, drafts });
+  return c.json({ id: p, brand, knowledge, sources, recordings, drafts: drafts.map((d) => ({ ...d, expiresAt: d.createdAt + 7 * 24 * 3600 * 1000 })) });
 });
 
 // Drafts: a finished screen take is saved here the moment recording stops, so it is never lost.
@@ -332,4 +332,22 @@ app.onError((e, c) => {
 });
 
 if (HOST !== "127.0.0.1" && !APP_PASSWORD) { console.error("Refusing to listen on a public address without APP_PASSWORD."); process.exit(1); }
-serve({ fetch: app.fetch, port: PORT, hostname: HOST }, () => console.log(`Demo platform running at http://${HOST}:${PORT}`));
+// Drafts live for 7 days, then are deleted (checked at start and every hour).
+const DRAFT_TTL_MS = 7 * 24 * 3600 * 1000;
+function purgeDrafts() {
+  if (!existsSync(PROJECTS_DIR)) return;
+  for (const proj of readdirSync(PROJECTS_DIR)) {
+    const ddir = join(PROJECTS_DIR, proj, "drafts");
+    if (!existsSync(ddir)) continue;
+    for (const f of readdirSync(ddir).filter((x) => x.endsWith(".webm"))) {
+      if (Date.now() - statSync(join(ddir, f)).mtimeMs > DRAFT_TTL_MS) {
+        rmSync(join(ddir, f), { force: true });
+        rmSync(join(ddir, f.replace(/\.webm$/, ".json")), { force: true });
+      }
+    }
+  }
+}
+purgeDrafts();
+setInterval(purgeDrafts, 3600 * 1000).unref();
+
+serve({ fetch: app.fetch, port: PORT, hostname: HOST },() => console.log(`Demo platform running at http://${HOST}:${PORT}`));
