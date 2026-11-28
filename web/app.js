@@ -324,4 +324,9 @@ async function stepRender(id, rec, P, R, el) {
   };
 }
 
+// One-click sign-in link: https://<site>/#login=<token>. The token stays in the URL fragment (never sent to a server).
+{
+  const m = location.hash.match(/^#login=([0-9a-f]{64})$/);
+  if (m) { localStorage.setItem("df_token", m[1]); history.replaceState(null, "", location.pathname); }
+}
 route();
