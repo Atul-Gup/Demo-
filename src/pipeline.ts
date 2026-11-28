@@ -13,7 +13,8 @@ import { findVoice } from "./voices.js";
 import { renderDraft, type ZoomMode } from "./render.js";
 
 /** Everything the web app (and CLI) call. All paths live under projects/<project>/. */
-export type Log = (msg: string) => void;
+/** `pct` (0-100) marks a customer-visible stage; messages without it are technical details kept in the job log only. */
+export type Log = (msg: string, pct?: number) => void;
 
 // On Railway, DATA_DIR points at the mounted volume (e.g. /data).
 export const PROJECTS_DIR = process.env.DATA_DIR ? join(process.env.DATA_DIR, "projects") : "projects";
@@ -28,13 +29,14 @@ export function videoDurationMs(file: string): number {
 
 /** Normalize any uploaded video to constant 30 fps H.264 MP4 (fixes variable frame rate recordings). */
 export function ingest(inputFile: string, outputFile: string, log: Log) {
-  log("Normalizing recording (constant 30 fps, H.264)");
+  log("Preparing your video", 20);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", inputFile, "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", outputFile]);
 }
 
 export async function compileKnowledge(project: string, log: Log): Promise<string> {
   const dir = join(projectPath(project), "knowledge");
   mkdirSync(dir, { recursive: true });
+  log("Reading your product documents", 30);
   const docs = await loadKnowledge(dir);
   for (const d of docs) log(`knowledge: ${d.kind} ${d.source}${d.text ? ` (${d.text.length} chars)` : ""}`);
   const text = docs.filter((d) => d.text).map((d) => `# SOURCE: ${d.source}\n${d.text}`).join("\n\n");
@@ -48,7 +50,7 @@ export async function analyzeRecording(project: string, rec: string, log: Log) {
   const out = outPath(project, rec);
   mkdirSync(out, { recursive: true });
 
-  log("Detecting the product viewport (crop)");
+  log("Finding the product screen in your recording", 8);
   const settingsFile = join(proj, "recordings", `${rec}.json`);
   const settings = existsSync(settingsFile) ? readJson<Record<string, unknown>>(settingsFile) : {};
   if (!settings.crop || settings.crop_source !== "manual") {
@@ -64,12 +66,13 @@ export async function analyzeRecording(project: string, rec: string, log: Log) {
     writeJson(settingsFile, settings);
   }
 
-  log("Sampling frames");
+  log("Capturing key moments", 25);
   const frames = sampleFrames(video, join(out, "frames"), 0.5);
-  log(`Understanding ${frames.length} frames with Claude`);
+  log("Understanding what happens on screen", 40);
   const { steps, usage } = await labelFrames(frames);
   writeJson(join(out, "observed_steps.json"), { steps });
   log(`Found ${steps.length} steps (${usage.input_tokens} in / ${usage.output_tokens} out tokens)`);
+  log("Analysis complete", 100);
 }
 
 export interface ScriptOptions {
@@ -93,12 +96,12 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   const feedback = opts.feedback?.trim();
   if (prev && !feedback) throw new Error("Describe what you want changed.");
   if (prev) { opts = { ...opts, type: prev.options?.type ?? opts.type, targetSeconds: prev.options?.targetSeconds ?? opts.targetSeconds, tone: prev.options?.tone ?? opts.tone }; }
-  log("Reading knowledge");
+  log("Reading your product knowledge", 10);
   const knowledge = await compileKnowledge(project, log);
   const brand = readJson<{ name: string; tagline?: string }>(join(proj, "brand.json"));
   const steps = readJson(join(out, "observed_steps.json"));
   const dur = videoDurationMs(join(proj, "recordings", `${rec}.mp4`));
-  log("Writing the script with Claude");
+  log(feedback ? "Rewriting the script with your changes" : "Writing the script", 35);
   const { storyboard, usage } = await writeStoryboard({
     brand, knowledge, observedSteps: steps, videoDurationMs: dur,
     type: opts.type, targetSeconds: opts.targetSeconds, tone: opts.tone, language: "English",
@@ -108,6 +111,7 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   const { feedback: _f, ...saveOpts } = opts;
   writeJson(sbFile, { ...storyboard, validation: problems, approved: false, options: saveOpts, videoDurationMs: dur, attempts: attempts + 1, maxAttempts: MAX_SCRIPT_ATTEMPTS, lastRequest: feedback ?? null });
   log(`Script ready (${usage.input_tokens} in / ${usage.output_tokens} out tokens). Review it before voice.`);
+  log("Script ready", 100);
 }
 
 export interface EditedScene { id: string; narration: string; title?: string }
@@ -142,7 +146,9 @@ export async function voiceLines(project: string, rec: string, voiceId: string, 
   const manifestFile = join(dir, "manifest.json");
   const manifest: Record<string, string> = existsSync(manifestFile) ? readJson(manifestFile) : {};
   const scenes = [];
+  let n = 0;
   for (const sc of sb.scenes) {
+    log(`Recording the voice-over (${++n} of ${sb.scenes.length})`, 5 + Math.round((35 * (n - 1)) / sb.scenes.length));
     const file = join(dir, `${sc.id}.wav`);
     const h = hash(sc.narration + voice.speaker);
     if (manifest[sc.id] === h && existsSync(file)) log(`${sc.id}: unchanged, reusing audio`);
@@ -160,9 +166,12 @@ export async function voiceLines(project: string, rec: string, voiceId: string, 
 
 export async function renderVideo(project: string, rec: string, voiceId: string, zoom: ZoomMode, log: Log) {
   const speaker = await voiceLines(project, rec, voiceId, log);
-  log("Rendering the video");
-  const out = renderDraft({ projectDir: projectPath(project), rec, speaker, zoom, outDir: outPath(project, rec) });
-  log("Render complete");
+  log("Voice-over ready", 40);
+  const out = await renderDraft({
+    projectDir: projectPath(project), rec, speaker, zoom, outDir: outPath(project, rec),
+    onProgress: (i, total) => log(i < total ? `Building the video (scene ${i + 1} of ${total})` : "Joining scenes into the final video", 40 + Math.round((55 * i) / total)),
+  });
+  log("Your video is ready", 100);
   return out;
 }
 

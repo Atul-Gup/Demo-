@@ -40,7 +40,7 @@ if (cmd === "autocrop" && video) {
     });
 } else if (cmd === "render" && video) {
   // video arg = project dir; rest[0] = recording; rest[1] = speaker
-  const out = renderDraft({ projectDir: video, rec: rest[0], speaker: rest[1] ?? "shubh", zoom: rest[2] as "off" | "push" | undefined });
+  const out = await renderDraft({ projectDir: video, rec: rest[0], speaker: rest[1] ?? "shubh", zoom: rest[2] as "off" | "push" | undefined });
   console.log("wrote", out);
 } else if (cmd === "voices") {
   for (const v of VOICES) console.log(`${v.id.padEnd(18)} ${v.label.padEnd(10)} ${v.languages.join(",")}`);

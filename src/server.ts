@@ -99,15 +99,15 @@ async function saveBody(req: Request, dest: string) {
 }
 
 // ---------- jobs (one heavy job at a time: the laptop is small) ----------
-interface Job { id: string; title: string; status: "queued" | "running" | "done" | "error"; log: string[]; error?: string; result?: unknown }
+interface Job { id: string; title: string; status: "queued" | "running" | "done" | "error"; log: string[]; stage?: string; pct: number; error?: string; result?: unknown }
 const jobs = new Map<string, Job>();
 let chain: Promise<unknown> = Promise.resolve();
-function startJob(title: string, fn: (log: (m: string) => void) => Promise<unknown>): Job {
-  const job: Job = { id: Math.random().toString(36).slice(2, 10), title, status: "queued", log: [] };
+function startJob(title: string, fn: (log: (m: string, pct?: number) => void) => Promise<unknown>): Job {
+  const job: Job = { id: Math.random().toString(36).slice(2, 10), title, status: "queued", log: [], pct: 0 };
   jobs.set(job.id, job);
   chain = chain.then(async () => {
     job.status = "running";
-    try { job.result = await fn((m) => job.log.push(m)); job.status = "done"; }
+    try { job.result = await fn((m, pct) => { job.log.push(m); if (pct !== undefined) { job.stage = m; job.pct = Math.max(job.pct, pct); } }); job.pct = 100; job.status = "done"; }
     catch (e) { job.status = "error"; job.error = e instanceof Error ? e.message : String(e); }
   });
   return job;
@@ -116,7 +116,8 @@ function startJob(title: string, fn: (log: (m: string) => void) => Promise<unkno
 // ---------- projects ----------
 const defaultBrand = (name: string) => ({
   name, tagline: "", website: "", logo: "", fontFile: "", font: "", template: "gradient-window",
-  colors: { primary: "#000000", secondary: "#FFFFFF", background: "#FFFFFF", accent: "#FFCC2F" },
+  // Product palette until the customer sets their own brand kit.
+  colors: { primary: "#0B1228", secondary: "#FFB020", background: "#FFFFFF", accent: "#3D5AFE" },
 });
 
 app.get("/api/voices", (c) => c.json(VOICES));

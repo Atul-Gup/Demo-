@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -30,14 +30,14 @@ interface Brand {
 }
 
 const hex = (c: string) => c.replace("#", "");
-const ff = (args: string[], cwd: string) => {
-  try {
-    execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd, stdio: ["ignore", "inherit", "pipe"] });
-  } catch (e) {
-    const err = (e as { stderr?: Buffer }).stderr?.toString().trim().slice(-1500);
-    throw new Error(`ffmpeg failed: ${err || (e as Error).message.slice(0, 300)}`);
-  }
-};
+// Async so the server keeps answering progress polls while a render runs.
+const ff = (args: string[], cwd: string) =>
+  new Promise<void>((ok, fail) => {
+    execFile("ffmpeg", ["-v", "error", "-y", ...args], { cwd, maxBuffer: 1 << 24 }, (e, _out, stderr) => {
+      if (e) fail(new Error(`ffmpeg failed: ${String(stderr || e.message).trim().slice(-1500)}`));
+      else ok();
+    });
+  });
 
 /** ffmpeg filter that trims empty margins around a logo (transparent or near-white), or "null" if unsure. */
 function trimFilter(logo: string): string {
@@ -118,7 +118,9 @@ function planFootage(sc: Scene, all: Scene[], videoMs: number, segDur: number) {
 
 export type ZoomMode = "off" | "push";
 
-export function renderDraft(opts: { projectDir: string; rec: string; speaker: string; zoom?: ZoomMode; outDir?: string }): string {
+export interface Background { mode: "brand" | "solid" | "image"; color?: string; image?: string }
+
+export async function renderDraft(opts: { projectDir: string; rec: string; speaker: string; zoom?: ZoomMode; outDir?: string; onProgress?: (done: number, total: number) => void }): Promise<string> {
   const { projectDir, rec, speaker } = opts;
   const outBase = opts.outDir ? resolve(opts.outDir) : resolve("output", rec);
   const work = join(outBase, "render_work");
@@ -133,10 +135,12 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
   const metaPath = resolve(projectDir, "recordings", `${rec}.json`);
   let cropArr: number[] | null = null;
   let metaZoom: ZoomMode | undefined;
+  let bgSpec: Background = { mode: "brand" };
   try {
     const meta = JSON.parse(readFileSync(metaPath, "utf8"));
     cropArr = meta.crop ?? null;
     metaZoom = meta.zoom;
+    if (meta.background?.mode) bgSpec = meta.background;
   } catch { /* no recording settings file */ }
   // Customer setting. Default: screen stays fixed, no motion.
   const zoom: ZoomMode = opts.zoom ?? metaZoom ?? "off";
@@ -167,13 +171,23 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
   const dots = `(lt(mod(X,28),2)*lt(mod(Y,28),2)*14)`;
   const ring = `(lt(abs(hypot(X-1190,Y-30)-300),1.6)*38)`;
   const chan = (base: number, accent: number) => `${base}+(${accent}-${base})*${glow}+${dots}+${ring}`;
-  ff(["-f", "lavfi", "-i", `color=c=black:s=${W}x${H}:d=1,format=rgb24,geq=r='${chan(12, ar)}':g='${chan(12, ag)}':b='${chan(14, ab)}'`, "-frames:v", "1", "bg.png"], work);
+  const bgImage = bgSpec.mode === "image" && bgSpec.image ? resolve(projectDir, bgSpec.image) : "";
+  if (bgSpec.mode === "solid" && /^#[0-9a-fA-F]{6}$/.test(bgSpec.color ?? "")) {
+    await ff(["-f", "lavfi", "-i", `color=c=0x${hex(bgSpec.color!)}:s=${W}x${H}:d=1`, "-frames:v", "1", "bg.png"], work);
+  } else if (bgImage && existsSync(bgImage)) {
+    await ff(["-i", bgImage, "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},eq=brightness=-0.1`, "-frames:v", "1", "bg.png"], work);
+  } else {
+    // Default: the brand gradient (customer colours, or the product's own palette when no brand kit is set).
+    await ff(["-f", "lavfi", "-i", `color=c=black:s=${W}x${H}:d=1,format=rgb24,geq=r='${chan(12, ar)}':g='${chan(12, ag)}':b='${chan(14, ab)}'`, "-frames:v", "1", "bg.png"], work);
+  }
 
   // Footage must not start before the recorder widget has gone: first usable second.
   const segs: string[] = [];
   const enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", String(FPS), "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "1"];
 
+  let done = 0;
   for (const sc of sb.scenes) {
+    opts.onProgress?.(done++, sb.scenes.length);
     const segDur = sc.audio.duration_ms / 1000 + TAIL;
     const seg = `seg_${sc.id}.mp4`;
     const audio = resolve(sc.audio.file);
@@ -193,7 +207,7 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
         `[bg][win]overlay=${WIN_X}:${WIN_Y}:shortest=1,drawbox=x=${WIN_X - 3}:y=${WIN_Y - 3}:w=${WIN_W + 6}:h=${WIN_H + 6}:color=0x${hex(c.accent)}:t=4,${titleF},${caps}[v]`,
         `[2:a]apad=pad_dur=${TAIL}[a]`,
       ].join(";");
-      ff(["-ss", p.start.toFixed(3), "-t", (p.footage + 0.2).toFixed(3), "-i", source, "-loop", "1", "-framerate", String(FPS), "-i", "bg.png", "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
+      await ff(["-ss", p.start.toFixed(3), "-t", (p.footage + 0.2).toFixed(3), "-i", source, "-loop", "1", "-framerate", String(FPS), "-i", "bg.png", "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
       console.log(`${sc.id}: src ${p.start.toFixed(1)}s +${p.footage.toFixed(1)}s speed ${p.speed.toFixed(2)}x hold ${p.hold.toFixed(1)}s -> ${segDur.toFixed(1)}s`);
     } else {
       const title = sc.kind === "intro" ? sb.headline.split(/ with | - /)[0].replace(/[\s,;:]+$/, "") : sc.title ?? "Book a Demo";
@@ -222,7 +236,7 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
         `[2:a]apad=pad_dur=${TAIL}[a]`,
       ].join(";");
       const logoIn = logo ? ["-loop", "1", "-framerate", String(FPS), "-i", logo] : ["-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.1"];
-      ff(["-f", "lavfi", "-i", `color=c=black:s=16x16:d=0.1`, ...logoIn, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
+      await ff(["-f", "lavfi", "-i", `color=c=black:s=16x16:d=0.1`, ...logoIn, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
       console.log(`${sc.id}: ${sc.kind} card ${segDur.toFixed(1)}s`);
     }
     segs.push(seg);
@@ -230,6 +244,7 @@ export function renderDraft(opts: { projectDir: string; rec: string; speaker: st
 
   writeFileSync(join(work, "list.txt"), segs.map((s) => `file '${s}'`).join("\n"));
   const out = join(outBase, `draft_${speaker}.mp4`);
-  ff(["-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", out], work);
+  opts.onProgress?.(sb.scenes.length, sb.scenes.length);
+  await ff(["-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", out], work);
   return out;
 }

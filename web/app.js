@@ -38,12 +38,18 @@ function upload(url, file, onProgress) {
 }
 
 async function waitJob(job, panel) {
+  const draw = (pct, text, err) => {
+    if (!panel) return;
+    panel.hidden = false; panel.classList.toggle("err", !!err);
+    panel.innerHTML = `<div class="prog-top"><span>${esc(text)}</span><b>${err ? "" : Math.round(pct) + "%"}</b></div><div class="progress"><i style="width:${Math.max(3, pct)}%"></i></div>`;
+  };
+  draw(0, "Starting…");
   for (;;) {
     const j = await api("/jobs/" + job.id);
-    if (panel) { panel.hidden = false; panel.classList.toggle("err", j.status === "error"); panel.textContent = [j.title + " — " + j.status, ...j.log, j.error ? "ERROR: " + j.error : ""].filter(Boolean).join("\n"); panel.scrollTop = panel.scrollHeight; }
-    if (j.status === "done") return j;
-    if (j.status === "error") throw new Error(j.error);
-    await sleep(1000);
+    if (j.status === "done") { draw(100, "Done"); return j; }
+    if (j.status === "error") { draw(0, "Something went wrong", true); throw new Error(j.error); }
+    draw(j.pct || 0, j.status === "queued" ? "Waiting for another task to finish…" : j.stage || "Working…");
+    await sleep(800);
   }
 }
 const activity = () => '<div class="activity" hidden></div>';
@@ -282,9 +288,9 @@ async function stepUpload(id, rec, P, R, el) {
     toast("Crop saved.");
   };
   $("#an").onclick = async (ev) => {
-    busy(ev.currentTarget, true, "Analyzing…");
+    const btn = ev.currentTarget; busy(btn, true, "Analyzing…");
     try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/analyze`), $(".activity", el)); reopen(id, rec, "upload"); }
-    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+    catch (e) { toast(e.message, true); busy(btn, false); }
   };
   $("#next").onclick = () => reopen(id, rec, "script");
 }
@@ -308,9 +314,9 @@ function scriptChooser(id, rec, el) {
     type = c.dataset.k; $$(".choice", el).forEach((x) => x.classList.toggle("on", x === c)); $("#s-len").value = types[type][2]; $("#s-gen").disabled = false;
   }));
   $("#s-gen").onclick = async (ev) => {
-    busy(ev.currentTarget, true, "Writing the script…");
+    const btn = ev.currentTarget; busy(btn, true, "Writing the script…");
     try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type, targetSeconds: Number($("#s-len").value), tone: $("#s-tone").value }), $(".activity", el)); reopen(id, rec, "script"); }
-    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+    catch (e) { toast(e.message, true); busy(btn, false); }
   };
 }
 
@@ -335,14 +341,14 @@ function scriptReview(id, rec, sb, el) {
     const feedback = $("#fb").value.trim();
     if (!feedback) return toast("Describe what you want changed first.", true);
     if (!confirm(`This uses one of your ${max - 1} change requests (${left} left). Rewrite the script?`)) return;
-    busy(ev.currentTarget, true, "Rewriting…");
+    const btn = ev.currentTarget; busy(btn, true, "Rewriting…");
     try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { feedback }), $(".activity", el)); reopen(id, rec, "script"); }
-    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+    catch (e) { toast(e.message, true); busy(btn, false); }
   };
   $("#ok").onclick = async (ev) => {
-    busy(ev.currentTarget, true, "Approving…");
+    const btn = ev.currentTarget; busy(btn, true, "Approving…");
     try { if (!sb.approved) await post(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard/approve`); reopen(id, rec, "storyboard"); }
-    catch (e) { toast(e.message, true); busy(ev.currentTarget, false); }
+    catch (e) { toast(e.message, true); busy(btn, false); }
   };
 }
 
@@ -372,36 +378,69 @@ async function stepRender(id, rec, P, R, el) {
   const sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`);
   const saved = localStorage.getItem("voice") || "sarvam:shubh";
   const zoomSaved = (R.settings && R.settings.zoom) || "off";
-  el.innerHTML = `<div class="card"><h2>Voice and video</h2><div class="grid g3">
-    <div><label>Voice</label><select id="v">${voices.map((v) => `<option value="${v.id}" ${v.id === saved ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><div class="row" style="margin-top:8px"><button id="vp">▶ Preview</button><span id="vmsg" class="sub tight small"></span></div></div>
+  const bgSaved = (R.settings && R.settings.background) || { mode: "brand" };
+  const vcard = (v) => `<label class="vcard"><input type="radio" name="voice" value="${v.id}" ${v.id === saved ? "checked" : ""}>
+    <span class="vbody"><span class="vtop"><b>${esc(v.label)}</b>${v.gender ? `<span class="pill">${v.gender === "male" ? "Male" : "Female"}</span>` : ""}${v.tone ? `<span class="pill soft">${esc(v.tone)}</span>` : ""}</span>
+    <span class="vuse">${v.useCases ? esc(v.useCases) : "Not profiled yet. Press play to hear it."}</span></span>
+    <button type="button" class="vplay" data-v="${v.id}" aria-label="Preview ${esc(v.label)}">▶</button></label>`;
+  const main = voices.filter((v) => v.profiled), more = voices.filter((v) => !v.profiled);
+  el.innerHTML = `<div class="card"><h2>Voice</h2><p class="sub">Pick who narrates your video. Press ▶ to hear a voice reading your first line.</p>
+    <div class="vlist">${main.map(vcard).join("")}</div>
+    <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div>
+    <div class="card"><h2>Look of the video</h2><div class="grid g3">
+    <div><label>Background</label><select id="bgm"><option value="brand">Brand gradient (default)</option><option value="solid">Solid colour</option><option value="image">My own image</option></select>
+      <div id="bgx" style="margin-top:10px"></div></div>
     <div><label>Screen movement</label><select id="z"><option value="off" ${zoomSaved === "off" ? "selected" : ""}>Fixed screen (no zoom)</option><option value="push" ${zoomSaved === "push" ? "selected" : ""}>Slow push-in</option><option disabled>Follow clicks (coming soon)</option></select></div>
     <div><label>Language</label><select disabled><option>English (India)</option></select></div></div>
-    <div class="row" style="margin-top:20px"><button class="primary" id="go">Render video</button><span class="sub tight small">Rendering usually takes under a minute.</span></div>${activity()}</div>
+    <p class="sub small" style="margin-top:12px">The default background uses your brand colours. Without a brand kit it uses the DemoForge palette.</p>
+    <div class="row" style="margin-top:12px"><button class="primary" id="go">Render video</button><span class="sub tight small">Rendering usually takes about a minute.</span></div>${activity()}</div>
     <div id="out"></div>`;
-  $("#vp").onclick = async (ev) => {
-    const btn = ev.currentTarget; btn.disabled = true; $("#vmsg").textContent = "Generating…";
-    try {
-      const first = sb.scenes.find((s) => s.narration) || { narration: "Hello." };
-      const r = await api("/voice-preview", { method: "POST", body: JSON.stringify({ text: first.narration, voice: $("#v").value }) });
-      const a = new Audio(URL.createObjectURL(await r.blob())); a.play(); $("#vmsg").textContent = "";
-    } catch (e) { $("#vmsg").textContent = ""; toast(e.message, true); }
-    btn.disabled = false;
+  const chosen = () => (el.querySelector('input[name="voice"]:checked') || {}).value || saved;
+  el.querySelectorAll(".vplay").forEach((b) => {
+    b.onclick = async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      el.querySelector(`input[value="${b.dataset.v}"]`).checked = true; localStorage.setItem("voice", b.dataset.v);
+      b.disabled = true; const t = b.textContent; b.innerHTML = '<span class="spin"></span>';
+      try {
+        const first = sb.scenes.find((s) => s.narration) || { narration: "Hello." };
+        const r = await api("/voice-preview", { method: "POST", body: JSON.stringify({ text: first.narration, voice: b.dataset.v }) });
+        new Audio(URL.createObjectURL(await r.blob())).play();
+      } catch (e) { toast(e.message, true); }
+      b.disabled = false; b.textContent = t;
+    };
+  });
+  el.querySelectorAll('input[name="voice"]').forEach((i) => (i.onchange = () => localStorage.setItem("voice", i.value)));
+  // Background choice: brand gradient, solid colour or the customer's own image.
+  let bgImage = bgSaved.image || "";
+  $("#bgm").value = bgSaved.mode;
+  const bgDraw = () => {
+    const m = $("#bgm").value;
+    $("#bgx").innerHTML = m === "solid" ? `<input type="color" id="bgc" value="${esc(bgSaved.color || "#0B1228")}" style="height:40px;width:100%">`
+      : m === "image" ? `<input type="file" id="bgf" accept="image/*"><div class="sub small tight" id="bgn">${bgImage ? "Image saved." : "Choose a 16:9 image for best results."}</div>` : "";
   };
-  $("#v").onchange = () => localStorage.setItem("voice", $("#v").value);
+  $("#bgm").onchange = bgDraw; bgDraw();
   const showOut = (P2) => {
     const r2 = P2.recordings.find((r) => r.name === rec);
     $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f) => `<div style="margin-bottom:18px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:10px"><span class="sub tight small">${esc(f)}</span><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">⬇ Download</a></div></div>`).join("")}</div>` : "";
   };
   showOut(P);
   $("#go").onclick = async (ev) => {
-    busy(ev.currentTarget, true, "Rendering…");
+    const btn = ev.currentTarget; busy(btn, true, "Rendering…");
     try {
-      await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { zoom: $("#z").value });
-      await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/render`, { voice: $("#v").value, zoom: $("#z").value }), $(".activity", el));
+      const mode = $("#bgm").value, background = { mode };
+      if (mode === "solid") background.color = $("#bgc").value;
+      if (mode === "image") {
+        const f = $("#bgf") && $("#bgf").files[0];
+        if (f) bgImage = (await upload(`/api/projects/${enc(id)}/assets/${enc("bg-" + rec + (f.name.match(/\.[^.]+$/) || [".png"])[0])}`, f)).path;
+        if (!bgImage) throw new Error("Choose a background image, or pick another background.");
+        background.image = bgImage;
+      }
+      await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { zoom: $("#z").value, background });
+      await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/render`, { voice: chosen(), zoom: $("#z").value }), $(".activity", el));
       showOut(await api("/projects/" + enc(id)));
       toast("Your video is ready.");
     } catch (e) { toast(e.message, true); }
-    busy(ev.currentTarget, false);
+    busy(btn, false);
   };
 }
 
