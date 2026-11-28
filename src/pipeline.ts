@@ -1,0 +1,157 @@
+import "dotenv/config";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sampleFrames } from "./sample.js";
+import { labelFrames } from "./label.js";
+import { loadKnowledge } from "./knowledge.js";
+import { writeStoryboard, validate, type Storyboard } from "./script.js";
+import { autoCrop } from "./autocrop.js";
+import { audioMs, sarvamTts } from "./voice.js";
+import { findVoice } from "./voices.js";
+import { renderDraft, type ZoomMode } from "./render.js";
+
+/** Everything the web app (and CLI) call. All paths live under projects/<project>/. */
+export type Log = (msg: string) => void;
+
+// On Railway, DATA_DIR points at the mounted volume (e.g. /data).
+export const PROJECTS_DIR = process.env.DATA_DIR ? join(process.env.DATA_DIR, "projects") : "projects";
+export const projectPath = (p: string) => join(PROJECTS_DIR, p);
+export const outPath = (p: string, rec: string) => join(projectPath(p), "output", rec);
+const readJson = <T>(f: string): T => JSON.parse(readFileSync(f, "utf8")) as T;
+const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
+
+export function videoDurationMs(file: string): number {
+  return Math.round(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString()) * 1000);
+}
+
+/** Normalize any uploaded video to constant 30 fps H.264 MP4 (fixes variable frame rate recordings). */
+export function ingest(inputFile: string, outputFile: string, log: Log) {
+  log("Normalizing recording (constant 30 fps, H.264)");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", inputFile, "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", outputFile]);
+}
+
+export async function compileKnowledge(project: string, log: Log): Promise<string> {
+  const dir = join(projectPath(project), "knowledge");
+  mkdirSync(dir, { recursive: true });
+  const docs = await loadKnowledge(dir);
+  for (const d of docs) log(`knowledge: ${d.kind} ${d.source}${d.text ? ` (${d.text.length} chars)` : ""}`);
+  const text = docs.filter((d) => d.text).map((d) => `# SOURCE: ${d.source}\n${d.text}`).join("\n\n");
+  writeFileSync(join(projectPath(project), "knowledge.compiled.md"), text);
+  return text;
+}
+
+export async function analyzeRecording(project: string, rec: string, log: Log) {
+  const proj = projectPath(project);
+  const video = join(proj, "recordings", `${rec}.mp4`);
+  const out = outPath(project, rec);
+  mkdirSync(out, { recursive: true });
+
+  log("Detecting the product viewport (crop)");
+  const settingsFile = join(proj, "recordings", `${rec}.json`);
+  const settings = existsSync(settingsFile) ? readJson<Record<string, unknown>>(settingsFile) : {};
+  if (!settings.crop || settings.crop_source !== "manual") {
+    try {
+      const c = await autoCrop(video, join(out, "crop_work"));
+      settings.crop = c.crop;
+      settings.crop_source = "auto";
+      settings.crop_notes = c.notes;
+      log(`crop ${JSON.stringify(c.crop)}`);
+    } catch (e) {
+      log(`auto-crop failed, using full frame: ${e instanceof Error ? e.message : e}`);
+    }
+    writeJson(settingsFile, settings);
+  }
+
+  log("Sampling frames");
+  const frames = sampleFrames(video, join(out, "frames"), 0.5);
+  log(`Understanding ${frames.length} frames with Claude`);
+  const { steps, usage } = await labelFrames(frames);
+  writeJson(join(out, "observed_steps.json"), { steps });
+  log(`Found ${steps.length} steps (${usage.input_tokens} in / ${usage.output_tokens} out tokens)`);
+}
+
+export interface ScriptOptions {
+  targetSeconds: number;
+  tone: string;
+  type: "marketing_demo" | "tutorial";
+}
+
+export async function generateScript(project: string, rec: string, opts: ScriptOptions, log: Log) {
+  const proj = projectPath(project);
+  const out = outPath(project, rec);
+  log("Reading knowledge");
+  const knowledge = await compileKnowledge(project, log);
+  const brand = readJson<{ name: string; tagline?: string }>(join(proj, "brand.json"));
+  const steps = readJson(join(out, "observed_steps.json"));
+  const dur = videoDurationMs(join(proj, "recordings", `${rec}.mp4`));
+  log("Writing the script with Claude");
+  const { storyboard, usage } = await writeStoryboard({
+    brand, knowledge, observedSteps: steps, videoDurationMs: dur,
+    type: opts.type, targetSeconds: opts.targetSeconds, tone: opts.tone, language: "English",
+  });
+  const problems = validate(storyboard, dur, opts.targetSeconds);
+  writeJson(join(out, "storyboard.json"), { ...storyboard, validation: problems, approved: false, options: opts, videoDurationMs: dur });
+  log(`Script ready (${usage.input_tokens} in / ${usage.output_tokens} out tokens). Review it before voice.`);
+}
+
+export interface EditedScene { id: string; narration: string; title?: string }
+
+/** Save the user's edits and mark the script approved. */
+export function approveScript(project: string, rec: string, edits: EditedScene[]) {
+  const f = join(outPath(project, rec), "storyboard.json");
+  const sb = readJson<Storyboard & { approved?: boolean; edited?: string[] }>(f);
+  const edited: string[] = [];
+  for (const e of edits) {
+    const sc = sb.scenes.find((s) => s.id === e.id);
+    if (!sc) continue;
+    if (e.narration.trim() && e.narration.trim() !== sc.narration.trim()) { sc.narration = e.narration.trim(); sc.grounded = sc.grounded; edited.push(e.id); }
+    if (e.title !== undefined && e.title !== sc.title) { sc.title = e.title; edited.push(e.id); }
+  }
+  sb.approved = true;
+  sb.edited = [...new Set([...(sb.edited ?? []), ...edited])];
+  writeJson(f, sb);
+  return { edited };
+}
+
+const hash = (s: string) => createHash("sha1").update(s).digest("hex").slice(0, 12);
+
+/** Voice every scene. Only lines whose text or voice changed are sent to the provider again. */
+export async function voiceLines(project: string, rec: string, voiceId: string, log: Log) {
+  const out = outPath(project, rec);
+  const sb = readJson<Storyboard & { approved?: boolean }>(join(out, "storyboard.json"));
+  if (!sb.approved) throw new Error("Approve the script before generating the voice.");
+  const voice = findVoice(voiceId);
+  const dir = join(out, `audio_${voice.speaker}`);
+  mkdirSync(dir, { recursive: true });
+  const manifestFile = join(dir, "manifest.json");
+  const manifest: Record<string, string> = existsSync(manifestFile) ? readJson(manifestFile) : {};
+  const scenes = [];
+  for (const sc of sb.scenes) {
+    const file = join(dir, `${sc.id}.wav`);
+    const h = hash(sc.narration + voice.speaker);
+    if (manifest[sc.id] === h && existsSync(file)) log(`${sc.id}: unchanged, reusing audio`);
+    else {
+      log(`${sc.id}: generating voice`);
+      writeFileSync(file, await sarvamTts(sc.narration, { speaker: voice.speaker, language: "en-IN" }));
+      manifest[sc.id] = h;
+    }
+    scenes.push({ ...sc, audio: { file, duration_ms: audioMs(file), speaker: voice.speaker } });
+  }
+  writeJson(manifestFile, manifest);
+  writeJson(join(out, `storyboard.voiced.${voice.speaker}.json`), { ...sb, scenes });
+  return voice.speaker;
+}
+
+export async function renderVideo(project: string, rec: string, voiceId: string, zoom: ZoomMode, log: Log) {
+  const speaker = await voiceLines(project, rec, voiceId, log);
+  log("Rendering the video");
+  const out = renderDraft({ projectDir: projectPath(project), rec, speaker, zoom, outDir: outPath(project, rec) });
+  log("Render complete");
+  return out;
+}
+
+export async function voicePreview(text: string, voiceId: string): Promise<Buffer> {
+  return sarvamTts(text, { speaker: findVoice(voiceId).speaker, language: "en-IN" });
+}

@@ -1,0 +1,103 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+
+export const MODEL_SCRIPT = "claude-sonnet-5-5";
+
+const Scene = z.object({
+  id: z.string(),
+  kind: z.enum(["intro", "step", "outro"]),
+  title: z.string().optional(),
+  source_range_ms: z.tuple([z.number(), z.number()]).optional(),
+  narration: z.string(),
+  callout: z.string().optional(),
+  grounded: z.boolean(),
+  basis: z.array(z.string()),
+});
+export const StoryboardSchema = z.object({
+  headline: z.string(),
+  scenes: z.array(Scene),
+  flags: z.array(z.string()),
+});
+export type Storyboard = z.infer<typeof StoryboardSchema>;
+
+export interface ScriptInput {
+  brand: { name: string; tagline?: string };
+  knowledge: string;
+  observedSteps: unknown;
+  videoDurationMs: number;
+  type: "marketing_demo" | "tutorial";
+  targetSeconds: number;
+  tone: string;
+  language: string;
+}
+
+const SYSTEM = `You write narration and storyboards for branded software product demo videos.
+You receive: the product's knowledge base, the observed steps from the customer's screen recording (with timestamps), the brand tone, and a target length.
+
+Rules:
+1. GROUNDING. Every factual claim must come from the knowledge base or be visible in the observed steps. Never invent features, numbers, customers or benefits. If a scene shows something the knowledge base does not cover, describe only what is visible and set "grounded": false so a human reviews it.
+2. Use the product's exact terminology from the knowledge base and from on-screen text.
+3. Marketing demo = lead with the outcome for the viewer, show 3-5 key moments, skip anything slow or incidental, end with a call to action. Do not walk through every click.
+4. Cut non-product content: screen-recorder widgets, loading, idle cursor wandering, overlays. Choose source_range_ms only from the product being used, inside the video duration. Ranges must be in time order and must not overlap.
+5. Pace: about 2.5 spoken words per second. Each step scene's narration must fit its source range once sped up at most 2x, so narration seconds <= range seconds * 2 and ideally close to the range length.
+6. Total narration plus intro/outro should land within 15% of the target length.
+7. Write for the ear: short sentences, no jargon not in the knowledge base, no emojis, no hype words the brand would not use.
+8. "basis" lists where each scene's claims come from, e.g. "knowledge:Demo Opening.pptx", "knowledge:https://www.godiwo.com", "screen:observed step o3".
+9. "flags" lists anything the human must check (ungrounded claims, uncertain on-screen text, gaps in the knowledge).
+Reply with JSON only, matching: {"headline":string,"scenes":[{"id","kind":"intro|step|outro","title"?,"source_range_ms"?:[start,end],"narration","callout"?,"grounded":boolean,"basis":[string]}],"flags":[string]}
+Intro and outro scenes have no source_range_ms.`;
+
+export async function writeStoryboard(input: ScriptInput): Promise<{ storyboard: Storyboard; usage: Anthropic.Usage }> {
+  const client = new Anthropic();
+  const user = `BRAND: ${input.brand.name}${input.brand.tagline ? ` - "${input.brand.tagline}"` : ""}
+TYPE: ${input.type}
+TARGET LENGTH: ${input.targetSeconds}s
+TONE: ${input.tone}
+LANGUAGE: ${input.language}
+VIDEO DURATION: ${input.videoDurationMs} ms
+
+KNOWLEDGE BASE:
+${input.knowledge}
+
+OBSERVED STEPS (from the recording):
+${JSON.stringify(input.observedSteps, null, 1)}
+
+Return the JSON now.`;
+  const res = await client.messages.create({
+    model: MODEL_SCRIPT,
+    max_tokens: 4000,
+    system: SYSTEM,
+    messages: [{ role: "user", content: user }],
+  });
+  const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  return { storyboard: StoryboardSchema.parse(JSON.parse(json)), usage: res.usage };
+}
+
+/** Deterministic checks that do not rely on the model. */
+export function validate(sb: Storyboard, videoDurationMs: number, targetSeconds: number): string[] {
+  const problems: string[] = [];
+  let prevEnd = -1;
+  let spoken = 0;
+  for (const s of sb.scenes) {
+    const words = s.narration.trim().split(/\s+/).length;
+    const narrSec = words / 2.5;
+    spoken += narrSec;
+    if (s.kind === "step") {
+      if (!s.source_range_ms) {
+        problems.push(`${s.id}: step has no source range`);
+        continue;
+      }
+      const [a, b] = s.source_range_ms;
+      if (a < 0 || b > videoDurationMs || a >= b) problems.push(`${s.id}: range ${a}-${b} outside video or invalid`);
+      if (a < prevEnd) problems.push(`${s.id}: range overlaps or is out of order`);
+      prevEnd = b;
+      const rangeSec = (b - a) / 1000;
+      if (narrSec > rangeSec * 2) problems.push(`${s.id}: narration ~${narrSec.toFixed(1)}s cannot fit ${rangeSec.toFixed(1)}s of footage even at 2x`);
+    }
+  }
+  if (Math.abs(spoken - targetSeconds) > targetSeconds * 0.3) {
+    problems.push(`total narration ~${spoken.toFixed(0)}s vs target ${targetSeconds}s`);
+  }
+  return problems;
+}

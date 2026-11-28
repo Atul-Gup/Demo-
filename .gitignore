@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules/
+bench/
+output/
+projects/
+.claude/
+*.log

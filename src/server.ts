@@ -1,0 +1,294 @@
+import "dotenv/config";
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { execFileSync } from "node:child_process";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { extname, join, resolve, sep } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import {
+  PROJECTS_DIR, analyzeRecording, approveScript, compileKnowledge, generateScript, ingest, outPath, projectPath,
+  renderVideo, voicePreview, type ScriptOptions,
+} from "./pipeline.js";
+import { VOICES } from "./voices.js";
+
+const app = new Hono();
+const PORT = Number(process.env.PORT ?? 4173);
+const HOST = process.env.HOST ?? "127.0.0.1"; // Railway: HOST=0.0.0.0
+const WEB = resolve("web");
+
+// ---------- CORS (Vercel front end) and password gate ----------
+// ALLOWED_ORIGINS: comma-separated, e.g. https://demoforge.vercel.app. Unset = same-origin only (local use).
+const ORIGINS = (process.env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+app.use("*", async (c, next) => {
+  const origin = c.req.header("origin");
+  const ok = !!origin && ORIGINS.includes(origin);
+  if (c.req.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: ok ? { "access-control-allow-origin": origin!, "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,PUT,OPTIONS", "access-control-max-age": "86400", vary: "origin" } : {},
+    });
+  }
+  await next();
+  if (ok) { c.res.headers.set("access-control-allow-origin", origin!); c.res.headers.append("vary", "origin"); }
+});
+
+// APP_PASSWORD unset = open (local use). Set = every /api and /files call needs a token from /api/login.
+const APP_PASSWORD = process.env.APP_PASSWORD ?? "";
+const makeToken = () => createHmac("sha256", process.env.AUTH_SECRET ?? APP_PASSWORD).update("demoforge-session").digest("hex");
+const tokenOk = (t: string | undefined | null) => {
+  if (!t) return false;
+  const a = Buffer.from(t), b = Buffer.from(makeToken());
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+app.get("/health", (c) => c.text("ok"));
+app.post("/api/login", async (c) => {
+  if (!APP_PASSWORD) return c.json({ token: "", open: true });
+  const { password } = await c.req.json<{ password?: string }>().catch(() => ({ password: "" }));
+  const a = Buffer.from(password ?? ""), b = Buffer.from(APP_PASSWORD);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return c.json({ error: "Wrong password" }, 401);
+  return c.json({ token: makeToken() });
+});
+app.use("*", async (c, next) => {
+  const p = c.req.path;
+  if (!APP_PASSWORD || !(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login") return next();
+  const bearer = c.req.header("authorization")?.replace(/^Bearer /, "");
+  if (tokenOk(bearer) || tokenOk(c.req.query("token"))) return next();
+  return c.json({ error: "Login required" }, 401);
+});
+
+// ---------- helpers ----------
+const safe = (s: string) => {
+  if (!s || s.includes("..") || !/^[\w .\-()]+$/.test(s)) throw new HttpError(400, `Invalid name: ${s}`);
+  return s;
+};
+class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+const readJson = <T>(f: string, fallback?: T): T => (existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as T) : (fallback as T));
+const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".mp4": "video/mp4", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".webp": "image/webp", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".json": "application/json",
+};
+
+function sendFile(file: string, range?: string | null): Response {
+  if (!existsSync(file) || !statSync(file).isFile()) return new Response("Not found", { status: 404 });
+  const size = statSync(file).size;
+  const type = MIME[extname(file).toLowerCase()] ?? "application/octet-stream";
+  if (range) {
+    const m = /bytes=(\d*)-(\d*)/.exec(range);
+    if (m) {
+      const start = m[1] ? Number(m[1]) : 0;
+      const end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      return new Response(Readable.toWeb(createReadStream(file, { start, end })) as unknown as ReadableStream, {
+        status: 206,
+        headers: { "content-type": type, "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": String(end - start + 1) },
+      });
+    }
+  }
+  return new Response(Readable.toWeb(createReadStream(file)) as unknown as ReadableStream, {
+    headers: { "content-type": type, "content-length": String(size), "accept-ranges": "bytes", "cache-control": "no-cache" },
+  });
+}
+
+async function saveBody(req: Request, dest: string) {
+  if (!req.body) throw new HttpError(400, "Empty upload");
+  mkdirSync(resolve(dest, ".."), { recursive: true });
+  await pipeline(Readable.fromWeb(req.body as never), createWriteStream(dest));
+}
+
+// ---------- jobs (one heavy job at a time: the laptop is small) ----------
+interface Job { id: string; title: string; status: "queued" | "running" | "done" | "error"; log: string[]; error?: string; result?: unknown }
+const jobs = new Map<string, Job>();
+let chain: Promise<unknown> = Promise.resolve();
+function startJob(title: string, fn: (log: (m: string) => void) => Promise<unknown>): Job {
+  const job: Job = { id: Math.random().toString(36).slice(2, 10), title, status: "queued", log: [] };
+  jobs.set(job.id, job);
+  chain = chain.then(async () => {
+    job.status = "running";
+    try { job.result = await fn((m) => job.log.push(m)); job.status = "done"; }
+    catch (e) { job.status = "error"; job.error = e instanceof Error ? e.message : String(e); }
+  });
+  return job;
+}
+
+// ---------- projects ----------
+const defaultBrand = (name: string) => ({
+  name, tagline: "", website: "", logo: "", fontFile: "", font: "", template: "gradient-window",
+  colors: { primary: "#000000", secondary: "#FFFFFF", background: "#FFFFFF", accent: "#FFCC2F" },
+});
+
+app.get("/api/voices", (c) => c.json(VOICES));
+
+app.get("/api/projects", (c) => {
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  const list = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
+    const brand = readJson<{ name?: string; logo?: string }>(join(PROJECTS_DIR, d.name, "brand.json"), {});
+    const recs = existsSync(join(PROJECTS_DIR, d.name, "recordings")) ? readdirSync(join(PROJECTS_DIR, d.name, "recordings")).filter((f) => f.endsWith(".mp4")).length : 0;
+    return { id: d.name, name: brand.name ?? d.name, logo: brand.logo ? `/files/${d.name}/${brand.logo}` : null, recordings: recs };
+  });
+  return c.json(list);
+});
+
+app.post("/api/projects", async (c) => {
+  const { name } = await c.req.json<{ name: string }>();
+  const id = safe(name.trim());
+  const dir = projectPath(id);
+  if (existsSync(dir)) throw new HttpError(409, "A project with that name already exists");
+  for (const d of ["assets", "knowledge", "recordings", "output"]) mkdirSync(join(dir, d), { recursive: true });
+  writeJson(join(dir, "brand.json"), defaultBrand(id));
+  return c.json({ id });
+});
+
+app.get("/api/projects/:p", (c) => {
+  const p = safe(c.req.param("p"));
+  const dir = projectPath(p);
+  if (!existsSync(dir)) throw new HttpError(404, "Project not found");
+  const brand = readJson<Record<string, unknown>>(join(dir, "brand.json"), {});
+  const kdir = join(dir, "knowledge");
+  const knowledge = existsSync(kdir) ? readdirSync(kdir).filter((f) => f !== "sources.json").map((f) => ({ name: f, size: statSync(join(kdir, f)).size })) : [];
+  const sources = readJson<{ urls?: string[]; notes?: string[] }>(join(kdir, "sources.json"), { urls: [], notes: [] });
+  const rdir = join(dir, "recordings");
+  const recordings = (existsSync(rdir) ? readdirSync(rdir) : []).filter((f) => f.endsWith(".mp4")).map((f) => {
+    const rec = f.replace(/\.mp4$/, "");
+    const out = outPath(p, rec);
+    const sb = readJson<{ approved?: boolean }>(join(out, "storyboard.json"), {});
+    const renders = existsSync(out) ? readdirSync(out).filter((x) => /^draft_.*\.mp4$/.test(x)) : [];
+    return {
+      name: rec,
+      analyzed: existsSync(join(out, "observed_steps.json")),
+      hasScript: existsSync(join(out, "storyboard.json")),
+      approved: !!sb.approved,
+      renders,
+      settings: readJson(join(rdir, `${rec}.json`), {}),
+    };
+  });
+  return c.json({ id: p, brand, knowledge, sources, recordings });
+});
+
+app.put("/api/projects/:p/brand", async (c) => {
+  const p = safe(c.req.param("p"));
+  const cur = readJson<Record<string, unknown>>(join(projectPath(p), "brand.json"), {});
+  writeJson(join(projectPath(p), "brand.json"), { ...cur, ...(await c.req.json()) });
+  return c.json({ ok: true });
+});
+
+// Brand assets (logo, font file)
+app.put("/api/projects/:p/assets/:file", async (c) => {
+  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  await saveBody(c.req.raw, join(projectPath(p), "assets", file));
+  return c.json({ path: `assets/${file}` });
+});
+
+// Knowledge files and sources
+app.put("/api/projects/:p/knowledge/:file", async (c) => {
+  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  await saveBody(c.req.raw, join(projectPath(p), "knowledge", file));
+  return c.json({ ok: true });
+});
+app.delete("/api/projects/:p/knowledge/:file", (c) => {
+  rmSync(join(projectPath(safe(c.req.param("p"))), "knowledge", safe(c.req.param("file"))), { force: true });
+  return c.json({ ok: true });
+});
+app.put("/api/projects/:p/sources", async (c) => {
+  const p = safe(c.req.param("p"));
+  mkdirSync(join(projectPath(p), "knowledge"), { recursive: true });
+  writeJson(join(projectPath(p), "knowledge", "sources.json"), await c.req.json());
+  return c.json({ ok: true });
+});
+app.post("/api/projects/:p/knowledge/compile", (c) => {
+  const p = safe(c.req.param("p"));
+  return c.json(startJob("Read knowledge", async (log) => { const t = await compileKnowledge(p, log); return { chars: t.length }; }));
+});
+
+// Recordings
+app.put("/api/projects/:p/recordings/:file", async (c) => {
+  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const rec = file.replace(/\.[^.]+$/, "");
+  const tmp = join(projectPath(p), "recordings", `_upload_${file}`);
+  await saveBody(c.req.raw, tmp);
+  const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
+  return c.json(startJob(`Prepare ${rec}`, async (log) => { ingest(tmp, dest, log); rmSync(tmp, { force: true }); return { rec }; }));
+});
+app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
+  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  return c.json(startJob(`Analyze ${rec}`, (log) => analyzeRecording(p, rec, log)));
+});
+app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
+  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const t = Math.max(0, Number(c.req.query("t") ?? 5));
+  const jpg = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000 });
+  return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } });
+});
+app.get("/api/projects/:p/recordings/:rec/info", (c) => {
+  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const [w, h, d] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=,", join(projectPath(p), "recordings", `${rec}.mp4`)])
+    .toString().trim().split(/[,\r\n]+/).map(Number);
+  return c.json({ width: w, height: h, duration: d });
+});
+app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
+  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const f = join(projectPath(p), "recordings", `${rec}.json`);
+  writeJson(f, { ...readJson<Record<string, unknown>>(f, {}), ...(await c.req.json()) });
+  return c.json({ ok: true });
+});
+
+// Script
+app.post("/api/projects/:p/recordings/:rec/script", async (c) => {
+  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const opts = await c.req.json<ScriptOptions>();
+  return c.json(startJob(`Write script for ${rec}`, (log) => generateScript(p, rec, opts, log)));
+});
+app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
+  const f = join(outPath(safe(c.req.param("p")), safe(c.req.param("rec"))), "storyboard.json");
+  if (!existsSync(f)) throw new HttpError(404, "No script yet");
+  return c.json(readJson(f));
+});
+app.put("/api/projects/:p/recordings/:rec/storyboard", async (c) => {
+  const body = await c.req.json<{ scenes: { id: string; narration: string; title?: string }[] }>();
+  return c.json(approveScript(safe(c.req.param("p")), safe(c.req.param("rec")), body.scenes));
+});
+
+// Voice and render
+app.post("/api/voice-preview", async (c) => {
+  const { text, voice } = await c.req.json<{ text: string; voice: string }>();
+  const buf = await voicePreview(text.slice(0, 300), voice);
+  return new Response(new Uint8Array(buf), { headers: { "content-type": "audio/wav" } });
+});
+app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
+  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
+  const brand = readJson<{ logo?: string }>(join(projectPath(p), "brand.json"), {});
+  if (!brand.logo || !existsSync(join(projectPath(p), brand.logo))) throw new HttpError(400, "Upload a logo in Brand before rendering.");
+  return c.json(startJob(`Render ${rec}`, async (log) => { await renderVideo(p, rec, voice, zoom, log); return { ok: true }; }));
+});
+
+app.get("/api/jobs/:id", (c) => {
+  const j = jobs.get(c.req.param("id"));
+  if (!j) throw new HttpError(404, "Unknown job");
+  return c.json(j);
+});
+
+// ---------- files and UI ----------
+app.get("/files/:p/*", (c) => {
+  const p = safe(c.req.param("p"));
+  const rel = decodeURIComponent(c.req.path.replace(`/files/${encodeURIComponent(p)}/`, "").replace(`/files/${p}/`, ""));
+  const root = resolve(projectPath(p));
+  const full = resolve(root, rel);
+  const first = rel.split(/[\\/]/)[0];
+  if (!full.startsWith(root + sep) || !["assets", "output", "recordings"].includes(first)) return new Response("Forbidden", { status: 403 });
+  return sendFile(full, c.req.header("range"));
+});
+app.get("/", () => sendFile(join(WEB, "index.html")));
+app.get("/web/:f", (c) => sendFile(join(WEB, safe(c.req.param("f")))));
+for (const f of ["style.css", "app.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
+
+app.onError((e, c) => {
+  const status = e instanceof HttpError ? e.status : 500;
+  if (status === 500) console.error(e);
+  return c.json({ error: e.message }, status as 400);
+});
+
+if (HOST !== "127.0.0.1" && !APP_PASSWORD) { console.error("Refusing to listen on a public address without APP_PASSWORD."); process.exit(1); }
+serve({ fetch: app.fetch, port: PORT, hostname: HOST }, () => console.log(`Demo platform running at http://${HOST}:${PORT}`));
