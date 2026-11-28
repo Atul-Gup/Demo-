@@ -68,7 +68,7 @@ const readJson = <T>(f: string, fallback?: T): T => (existsSync(f) ? (JSON.parse
 const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".mp4": "video/mp4", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
   ".webp": "image/webp", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".json": "application/json",
 };
 
@@ -163,9 +163,48 @@ app.get("/api/projects/:p", (c) => {
       approved: !!sb.approved,
       renders,
       settings: readJson(join(rdir, `${rec}.json`), {}),
+      createdAt: statSync(join(rdir, f)).mtimeMs,
     };
-  });
-  return c.json({ id: p, brand, knowledge, sources, recordings });
+  }).sort((a, b) => b.createdAt - a.createdAt); // newest first
+  // Screen takes saved but not yet turned into a video.
+  const ddir = join(dir, "drafts");
+  const drafts = (existsSync(ddir) ? readdirSync(ddir) : []).filter((f) => f.endsWith(".webm")).map((f) => {
+    const meta = readJson<{ total?: number; start?: number; end?: number }>(join(ddir, f.replace(/\.webm$/, ".json")), {});
+    return { file: f, name: f.replace(/\.webm$/, ""), size: statSync(join(ddir, f)).size, createdAt: statSync(join(ddir, f)).mtimeMs, ...meta };
+  }).sort((a, b) => b.createdAt - a.createdAt);
+  return c.json({ id: p, brand, knowledge, sources, recordings, drafts });
+});
+
+// Drafts: a finished screen take is saved here the moment recording stops, so it is never lost.
+app.put("/api/projects/:p/drafts/:file", async (c) => {
+  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  if (!file.endsWith(".webm")) throw new HttpError(400, "Drafts are .webm takes");
+  const dest = join(projectPath(p), "drafts", file);
+  await saveBody(c.req.raw, dest);
+  const num = (k: string) => (Number.isFinite(Number(c.req.query(k))) && c.req.query(k) ? Number(c.req.query(k)) : undefined);
+  writeJson(dest.replace(/\.webm$/, ".json"), { total: num("total"), start: num("start"), end: num("end") });
+  return c.json({ file });
+});
+app.delete("/api/projects/:p/drafts/:file", (c) => {
+  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  rmSync(join(projectPath(p), "drafts", file), { force: true });
+  rmSync(join(projectPath(p), "drafts", file.replace(/\.webm$/, ".json")), { force: true });
+  return c.json({ ok: true });
+});
+// Turn a draft into a video: trim, normalise, then it appears in the project's video list.
+app.post("/api/projects/:p/drafts/:file/use", async (c) => {
+  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const { name, start, end } = await c.req.json<{ name?: string; start?: number; end?: number }>();
+  const rec = safe((name ?? file.replace(/\.webm$/, "")).trim());
+  const src = join(projectPath(p), "drafts", file);
+  if (!existsSync(src)) throw new HttpError(404, "Draft not found");
+  const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
+  mkdirSync(join(projectPath(p), "recordings"), { recursive: true });
+  return c.json(startJob(`Prepare ${rec}`, async (log) => {
+    ingest(src, dest, log, { start, end });
+    rmSync(src, { force: true }); rmSync(src.replace(/\.webm$/, ".json"), { force: true });
+    return { rec };
+  }));
 });
 
 app.put("/api/projects/:p/brand", async (c) => {
@@ -279,7 +318,7 @@ app.get("/files/:p/*", (c) => {
   const root = resolve(projectPath(p));
   const full = resolve(root, rel);
   const first = rel.split(/[\\/]/)[0];
-  if (!full.startsWith(root + sep) || !["assets", "output", "recordings"].includes(first)) return new Response("Forbidden", { status: 403 });
+  if (!full.startsWith(root + sep) || !["assets", "output", "recordings", "drafts"].includes(first)) return new Response("Forbidden", { status: 403 });
   return sendFile(full, c.req.header("range"));
 });
 app.get("/", () => sendFile(join(WEB, "index.html")));

@@ -80,7 +80,7 @@ async function route() {
   bare(false);
   try {
     if (!parts.length) return await viewProjects();
-    if (parts[0] === "p" && parts[1] && parts[2] === "new") return await viewNew(parts[1]);
+    if (parts[0] === "p" && parts[1] && parts[2] === "new") return await viewNew(parts[1], parts[3]);
     if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await viewRecording(parts[1], parts[3], parts[4] || "upload");
     if (parts[0] === "p" && parts[1]) return await viewProject(parts[1], parts[2]);
   } catch (e) {
@@ -127,7 +127,7 @@ async function viewProjects() {
 // ---------------- project workspace ----------------
 async function viewProject(id, tab) {
   const P = await api("/projects/" + enc(id));
-  tab = ({ recordings: "videos" }[tab]) || tab || (P.recordings.length ? "videos" : "brand");
+  tab = ({ recordings: "videos" }[tab]) || tab || ((P.recordings.length || (P.drafts || []).length) ? "videos" : "brand");
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id }]); setNav(id, tab, P.brand.name);
   const tabs = [["brand", "Brand kit"], ["knowledge", "Knowledge"], ["videos", "Videos"]];
   root.innerHTML = `<div class="pagehead"><div><h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Set up your brand kit and product knowledge (both optional), then create a video.")}</p></div>
@@ -200,9 +200,13 @@ function paneKnowledge(id, P, el) {
 
 function paneVideos(id, P, el) {
   const pill = (ok, t) => `<span class="pill ${ok ? "ok" : ""}">${ok ? "✓ " : ""}${t}</span>`;
-  el.innerHTML = P.recordings.length
-    ? `<div class="card tablecard"><table class="list"><thead><tr><th>Video</th><th>Progress</th><th></th></tr></thead><tbody>${P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "storyboard" : r.analyzed ? "script" : "upload"}">Open</a></td></tr>`).join("")}</tbody></table></div>`
-    : `<div class="empty"><h2>No videos yet</h2><p class="sub">Upload a screen recording to get started.</p><a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>`;
+  const when = (ms) => new Date(ms).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const drafts = P.drafts || [];
+  const draftRows = drafts.map((d) => `<tr><td><b>${esc(d.name)}</b><div class="sub tight small">Saved ${when(d.createdAt)}${d.total ? " · " + fmtTime(d.total) : ""}</div></td><td><span class="pill warn">Draft</span> <span class="sub small">Not prepared yet</span></td><td style="text-align:right"><a class="btn primary" href="#/p/${enc(id)}/new/${enc(d.file)}">Continue</a></td></tr>`);
+  const recRows = P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="sub tight small">${when(r.createdAt)}</div></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "storyboard" : r.analyzed ? "script" : "upload"}">Open</a></td></tr>`);
+  el.innerHTML = draftRows.length + recRows.length
+    ? `<div class="card tablecard"><table class="list"><thead><tr><th>Video (newest first)</th><th>Progress</th><th></th></tr></thead><tbody>${[...draftRows, ...recRows].join("")}</tbody></table></div>`
+    : `<div class="empty"><h2>No videos yet</h2><p class="sub">Record your screen or upload a recording to get started.</p><a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>`;
 }
 
 // ---------------- the 4-step video flow ----------------
@@ -214,21 +218,20 @@ function stepper(id, rec, step, R) {
 }
 
 // Step 1 (new video): upload, then prepare and analyze automatically.
-async function viewNew(id) {
+async function viewNew(id, draftFile) {
   const P = await api("/projects/" + enc(id));
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id, href: `#/p/${enc(id)}/videos` }, { t: "New video" }]); setNav(id, "videos", P.brand.name);
   root.innerHTML = `<div class="pagehead"><div><h1>New video</h1><p class="sub">Upload a screen recording of your product. We prepare it and analyze it for you.</p></div></div>${stepper(id, null, "upload")}
     <div class="card"><h2>Add your screen recording</h2><div id="rec" class="recbox"></div><div class="or" id="ror"><span>or</span></div><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div>
     <div id="rstat" hidden><div class="row spread" style="margin-top:16px"><b id="rlabel">Uploading…</b><span class="sub tight small" id="rpct"></span></div><div class="progress"><i id="rbar"></i></div></div>${activity()}</div>`;
-  const go = async (file, trim) => {
-    if (!file) return;
-    const rec = file.name.replace(/\.[^.]+$/, "");
+  // begin(): starts the preparation job for this video (upload a file, or turn a saved draft into a video).
+  const go = async (rec, begin) => {
+    if (!rec) return;
     if (P.recordings.some((r) => r.name.toLowerCase() === rec.toLowerCase()) && !confirm(`A video named "${rec}" already exists in this project. Replace it?`)) return;
     $("#rdrop").hidden = true; $("#rec").hidden = true; $("#ror").hidden = true; $("#rstat").hidden = false;
     const label = $("#rlabel"), bar = $("#rbar"), act = $(".activity");
     try {
-      const q = trim ? `?ss=${trim.start}&to=${trim.end}` : "";
-      const job = await upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}${q}`, file, (p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
+      const job = await begin((p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
       label.textContent = "Preparing the video…"; $("#rpct").textContent = ""; bar.style.width = "40%";
       const done = await waitJob(job, act);
       const name = (done.result && done.result.rec) || rec;
@@ -238,12 +241,16 @@ async function viewNew(id) {
       location.hash = `#/p/${enc(id)}/r/${enc(name)}/script`;
     } catch (e) { toast(e.message, true); $("#rdrop").hidden = false; $("#rec").hidden = false; $("#ror").hidden = false; $("#rstat").hidden = true; }
   };
-  recorder($("#rec"), (file, trim) => go(file, trim));
-  $("#rfile").onchange = (e) => go(e.target.files[0]);
+  const useDraft = (d, name, trim) => go(name, () => post(`/projects/${enc(id)}/drafts/${enc(d.file)}/use`, { name, start: trim.start, end: trim.end }));
+  const upFile = (file) => file && go(file.name.replace(/\.[^.]+$/, ""), (prog) => upload(`/api/projects/${enc(id)}/recordings/${enc(file.name)}`, file, prog));
+  const saved = draftFile && P.drafts.find((x) => x.file === draftFile);
+  if (saved) { $("#ror").hidden = true; draftReview($("#rec"), id, saved, useDraft); }
+  else recorder($("#rec"), id, useDraft);
+  $("#rfile").onchange = (e) => upFile(e.target.files[0]);
   const d = $("#rdrop");
   d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); };
   d.ondragleave = () => d.classList.remove("over");
-  d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); go(e.dataTransfer.files[0]); };
+  d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); upFile(e.dataTransfer.files[0]); };
 }
 
 async function viewRecording(id, rec, step) {

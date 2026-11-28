@@ -1,8 +1,32 @@
-// In-browser screen recorder. The browser shows its own picker and "sharing" bar;
-// nothing is uploaded until the customer approves the take.
-// Uses helpers from app.js ($, esc, toast), which loads first.
-function recorder(box, onUse) {
-  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+// In-browser screen recorder. The moment recording stops, the take is saved to the project as a
+// draft, so it is never lost. The customer then trims it and turns it into a video (or discards it).
+// Uses helpers from app.js ($, esc, toast, upload, api, media, enc), which loads first.
+const fmtTime = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+/** Review a saved draft: preview, rename, trim, then use or discard. `src` overrides the server URL (used right after recording). */
+function draftReview(box, id, d, onUse, src) {
+  const url = src || media(`/files/${enc(id)}/drafts/${enc(d.file)}`);
+  const total = d.total || 0;
+  box.innerHTML = `<div class="recreview"><div class="pill ok" style="margin-bottom:10px">✓ Saved as a draft in this project</div><video controls src="${url}"></video>
+    <div class="grid g3" style="margin-top:12px"><div><label>Video name</label><input type="text" id="rname" value="${esc(d.name)}"></div>
+    <div><label>Start at (seconds)</label><input type="number" id="rs" min="0" step="0.1" value="${d.start ?? 0}"></div>
+    <div><label>End at (seconds)</label><input type="number" id="re" min="1" step="0.1" value="${d.end ?? total ?? ""}"></div></div>
+    <p class="sub small tight">${total ? `Total length ${fmtTime(total)}. ` : ""}Start and end skip the time spent on this page. Change them if needed.</p>
+    <div class="row" style="margin-top:12px"><button class="primary" id="ruse">Use this recording</button><a class="btn" href="#/p/${enc(id)}/videos">Keep as draft and leave</a><button id="rdel" class="link">Discard</button></div></div>`;
+  $("#ruse", box).onclick = () => {
+    const name = $("#rname", box).value.trim().replace(/[^\w .\-()]+/g, " ").replace(/\s+/g, " ").trim() || d.name;
+    const a = Number($("#rs", box).value) || 0, b = Number($("#re", box).value) || total || 0;
+    if (b && b <= a) return toast("End time must be after the start time.", true);
+    onUse(d, name, { start: a, end: b || undefined });
+  };
+  $("#rdel", box).onclick = async () => {
+    if (!confirm("Discard this recording? It cannot be recovered.")) return;
+    try { await api(`/projects/${enc(id)}/drafts/${enc(d.file)}`, { method: "DELETE" }); } catch (e) { return toast(e.message, true); }
+    location.hash = `#/p/${enc(id)}/videos`; if (location.hash === `#/p/${enc(id)}/videos`) route();
+  };
+}
+
+function recorder(box, id, onUse) {
   const supported = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
 
   const idle = (note) => {
@@ -34,17 +58,25 @@ function recorder(box, onUse) {
     document.addEventListener("visibilitychange", vis);
     const oldTitle = document.title;
     const tick = setInterval(() => {
-      const t = fmt(now()); document.title = "● Rec " + t;
+      const t = fmtTime(now()); document.title = "● Rec " + t;
       const el = $("#rtime", box); if (el) el.textContent = t;
     }, 500);
 
-    rec.onstop = () => {
+    rec.onstop = async () => {
       clearInterval(tick); document.removeEventListener("visibilitychange", vis); document.title = oldTitle;
       stream.getTracks().forEach((t) => t.stop());
-      const total = now();
+      const total = Math.round(now() * 10) / 10;
       const s0 = hiddenAt !== null ? Math.min(total - 1, hiddenAt + 1) : 0;
       const e0 = backAt !== null ? Math.max(s0 + 1, backAt - 0.5) : total;
-      review(new Blob(chunks, { type: mime }), Math.round(s0 * 10) / 10, Math.round(e0 * 10) / 10, total);
+      const blob = new Blob(chunks, { type: mime });
+      const d = new Date(), pad = (n) => String(n).padStart(2, "0");
+      const name = `Recording ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+      const draft = { file: name + ".webm", name, total, start: Math.round(s0 * 10) / 10, end: Math.round(e0 * 10) / 10 };
+      box.innerHTML = `<div class="reclive"><b>Saving your recording…</b><div class="progress"><i id="dbar"></i></div></div>`;
+      try {
+        await upload(`/api/projects/${enc(id)}/drafts/${enc(draft.file)}?total=${draft.total}&start=${draft.start}&end=${draft.end}`, blob, (p) => { $("#dbar", box).style.width = p + "%"; });
+      } catch (e) { toast("Could not save the recording: " + e.message, true); return idle(); }
+      draftReview(box, id, draft, onUse, URL.createObjectURL(blob));
     };
     stream.getVideoTracks()[0].onended = () => { if (rec.state !== "inactive") rec.stop(); };
     rec.start(1000);
@@ -53,25 +85,6 @@ function recorder(box, onUse) {
       <p class="sub small tight">Switch to the tab or window you are showing and walk through your product at a normal pace. Come back here and press Stop when you are done, or use the browser's "Stop sharing" button.</p>
       <button id="rstop" class="primary">Stop recording</button></div>`;
     $("#rstop", box).onclick = () => { if (rec.state !== "inactive") rec.stop(); };
-  }
-
-  function review(blob, s0, e0, total) {
-    const url = URL.createObjectURL(blob);
-    const d = new Date(), pad = (n) => String(n).padStart(2, "0");
-    const name = `Recording ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}`;
-    box.innerHTML = `<div class="recreview"><video controls src="${url}"></video>
-      <div class="grid g3" style="margin-top:12px"><div><label>Video name</label><input type="text" id="rname" value="${esc(name)}"></div>
-      <div><label>Start at (seconds)</label><input type="number" id="rs" min="0" step="0.1" value="${s0}"></div>
-      <div><label>End at (seconds)</label><input type="number" id="re" min="1" step="0.1" value="${e0}"></div></div>
-      <p class="sub small tight">Total length ${fmt(total)}. Start and end are pre-filled to skip the time spent on this page. Change them if needed.</p>
-      <div class="row" style="margin-top:12px"><button class="primary" id="ruse">Use this recording</button><button id="rredo">Record again</button></div></div>`;
-    $("#rredo", box).onclick = () => { URL.revokeObjectURL(url); idle(); };
-    $("#ruse", box).onclick = () => {
-      const n = $("#rname", box).value.trim().replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ") || name;
-      const a = Number($("#rs", box).value) || 0, b = Number($("#re", box).value) || total;
-      if (b <= a) return toast("End time must be after the start time.", true);
-      onUse(new File([blob], n + ".webm", { type: blob.type }), { start: a, end: b });
-    };
   }
 
   idle();
