@@ -34,8 +34,10 @@ const hex = (c: string) => c.replace("#", "");
 const ff = (args: string[], cwd: string) =>
   new Promise<void>((ok, fail) => {
     execFile("ffmpeg", ["-v", "error", "-y", ...args], { cwd, maxBuffer: 1 << 24 }, (e, _out, stderr) => {
-      if (e) fail(new Error(`ffmpeg failed: ${String(stderr || e.message).trim().slice(-1500)}`));
-      else ok();
+      if (e) {
+        const why = e.signal ? `stopped by ${e.signal}${e.signal === "SIGKILL" ? " (the server most likely ran out of memory)" : ""}` : `exit code ${e.code}`;
+        fail(new Error(`ffmpeg failed, ${why}: ${String(stderr || "no message from ffmpeg").trim().slice(-1500)}`));
+      } else ok();
     });
   });
 
@@ -131,7 +133,16 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   const videoMs = Math.round(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", source]).toString()) * 1000);
   const logoPath = brand.logo ? resolve(projectDir, brand.logo) : "";
   const logo = logoPath && existsSync(logoPath) ? logoPath : "";
-  const logoTrim = logo ? trimFilter(logo) : "null";
+  let logoFile = logo;
+  if (logo) {
+    // Customers upload logos of any size (a 3545x1642 PNG is common). Decoding that for every frame of every card
+    // can use hundreds of MB, so trim and shrink it once to twice the size it is shown at (520x170).
+    try {
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", logo, "-vf", `${trimFilter(logo)},scale=1040:340:force_original_aspect_ratio=decrease`, "-frames:v", "1", join(work, "logo_small.png")]);
+      logoFile = join(work, "logo_small.png");
+    } catch (e) { console.warn("WARNING: could not shrink the logo, using the original:", (e as Error).message.slice(0, 200)); }
+  }
+  const logoTrim = logo && logoFile === logo ? trimFilter(logo) : "null";
   const metaPath = resolve(projectDir, "recordings", `${rec}.json`);
   let cropArr: number[] | null = null;
   let metaZoom: ZoomMode | undefined;
@@ -235,7 +246,7 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
         `${top}lutyuv=y='if(gt(val,230),235,val)',drawbox=x=(iw-160)/2:y=330:w=160:h=10:color=0x${hex(c.accent)}:t=fill,${titleDraw},drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_s.txt:fontsize=30:fontcolor=0x555555:x=(w-text_w)/2:y=${subY},fade=t=in:st=0:d=0.3[v]`,
         `[2:a]apad=pad_dur=${TAIL}[a]`,
       ].join(";");
-      const logoIn = logo ? ["-loop", "1", "-framerate", String(FPS), "-i", logo] : ["-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.1"];
+      const logoIn = logo ? ["-loop", "1", "-framerate", String(FPS), "-t", segDur.toFixed(3), "-i", logoFile] : ["-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.1"];
       await ff(["-f", "lavfi", "-i", `color=c=black:s=16x16:d=0.1`, ...logoIn, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
       console.log(`${sc.id}: ${sc.kind} card ${segDur.toFixed(1)}s`);
     }
