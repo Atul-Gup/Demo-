@@ -1,3 +1,4 @@
+import { trackTts } from "./usage.js";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,6 +25,7 @@ export async function sarvamTts(text: string, opts: VoiceOptions): Promise<Buffe
   });
   if (!res.ok) throw new Error(`Sarvam TTS HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const j = (await res.json()) as { audios: string[] };
+  trackTts("sarvam-bulbul-v3", text.length);
   return Buffer.from(j.audios.join(""), "base64");
 }
 

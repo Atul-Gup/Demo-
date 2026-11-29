@@ -1,3 +1,4 @@
+import { trackLlm } from "./usage.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -131,6 +132,7 @@ export async function autoCrop(video: string, workDir: string): Promise<CropResu
   let est: z.infer<typeof Est> | null = null;
   for (let attempt = 0; attempt < 3 && !est; attempt++) {
     const res = await client.messages.create({ model: "claude-haiku-5-5", max_tokens: 800, messages: [{ role: "user", content }] });
+    trackLlm("claude-haiku-5-5", res.usage);
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     try {
       est = Est.parse(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1).replace(/,\s*([}\]])/g, "$1")));

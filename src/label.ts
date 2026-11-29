@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { SampledFrame } from "./sample.js";
+import { trackLlm } from "./usage.js";
 
 export const MODEL_VISION = "claude-haiku-5-5";
 
@@ -47,6 +48,7 @@ export async function labelFrames(frames: SampledFrame[]): Promise<LabelResult> 
     system: SYSTEM,
     messages: [{ role: "user", content }],
   });
+  trackLlm(MODEL_VISION, res.usage);
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   const parsed = ResultSchema.parse(JSON.parse(json));

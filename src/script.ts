@@ -1,3 +1,4 @@
+import { trackLlm } from "./usage.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
@@ -90,6 +91,7 @@ Write the revised script. Keep scene ids and footage ranges where the request do
       system: SYSTEM,
       messages: [{ role: "user", content: attempt === 1 ? user : `${user}\n\nYour previous reply was not valid JSON (${String(lastErr).slice(0, 120)}). Return strictly valid JSON only: escape every double quote inside strings, no trailing commas, no comments.` }],
     });
+    trackLlm(MODEL_SCRIPT, res.usage);
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1).replace(/,\s*([}\]])/g, "$1");
     try {

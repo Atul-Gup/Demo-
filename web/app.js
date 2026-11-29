@@ -659,7 +659,7 @@ async function stepRender(id, rec, P, R, el) {
     </div></div>
     <aside class="split-side"><div class="card"><h2>Render</h2><p class="sub small">Rendering usually takes about a minute.</p>
     <button class="primary wide" id="go">Render video</button>${activity()}</div>
-    <div id="out"></div></aside></div>`;
+    <div id="out"></div><div id="cost"></div></aside></div>`;
   const chosen = () => (el.querySelector('input[name="voice"]:checked') || {}).value || saved;
   el.querySelectorAll(".vplay").forEach((b) => {
     b.onclick = async (ev) => {
@@ -699,6 +699,17 @@ async function stepRender(id, rec, P, R, el) {
     const an = $("#another"); if (an) an.onclick = () => { $("#vpick").hidden = false; $("#vtoggle").textContent = "Done"; $("#vpick").scrollIntoView({ behavior: "smooth", block: "start" }); };
   };
   showOut(P);
+  // Owner only: what this video cost to make (Claude tokens and voice characters, priced from the published rates).
+  (async () => {
+    if (!(await getMe()).admin) return;
+    const u = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/usage`).catch(() => null);
+    if (!u || !u.calls) { $("#cost").innerHTML = '<div class="card"><h2>Cost of this video</h2><p class="sub small">Nothing recorded yet. Costs appear after you analyze, write the script and render.</p></div>'; return; }
+    const n = (x) => Math.round(x).toLocaleString(), inr = (x) => "₹" + x.toFixed(2);
+    const rows = Object.entries(u.steps).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.input || v.output ? `${n(v.input)} in / ${n(v.output)} out` : v.chars ? `${n(v.chars)} characters` : ""}</td><td style="text-align:right">${inr(v.inr + v.usd * u.usdInr)}</td></tr>`).join("");
+    $("#cost").innerHTML = `<div class="card"><h2>Cost of this video</h2><p class="sub small tight">Only you can see this. Everything done for this video so far, including retries.</p>
+      <table class="list"><thead><tr><th>Step</th><th>Usage</th><th style="text-align:right">Cost</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="2"><b>Total</b></td><td style="text-align:right"><b>${inr(u.totalInr)}</b> <span class="sub small">($${u.totalUsd.toFixed(3)})</span></td></tr></tfoot></table>
+      <p class="sub small" style="margin-top:8px">Claude: $${u.usd.toFixed(4)}. Voice (Sarvam): ${inr(u.inr)}. At ₹${u.usdInr} per $1. Not included: hosting, and voice previews.</p></div>`;
+  })();
   $("#go").onclick = async (ev) => {
     const btn = ev.currentTarget; busy(btn, true, "Rendering…");
     try {

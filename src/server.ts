@@ -12,6 +12,7 @@ import {
   renderVideo, voicePreview, type ScriptOptions,
 } from "./pipeline.js";
 import { VOICES } from "./voices.js";
+import { summarize, withLedger } from "./usage.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 4173);
@@ -133,6 +134,7 @@ const safe = (s: string) => {
   return s;
 };
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+const ledger = (p: string, rec: string) => join(outPath(p, rec), "usage.json");
 const SHARES_FILE = join(PROJECTS_DIR, ".shares.json");
 const readJson = <T>(f: string, fallback?: T): T => (existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as T) : (fallback as T));
 const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
@@ -337,7 +339,7 @@ app.put("/api/projects/:p/recordings/:file", async (c) => {
 });
 app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
-  return c.json(startJob(`Analyze ${rec}`, (log) => analyzeRecording(p, rec, log)));
+  return c.json(startJob(`Analyze ${rec}`, (log) => withLedger(ledger(p, rec), "Analyze the video", () => analyzeRecording(p, rec, log))));
 });
 app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
@@ -347,6 +349,11 @@ app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
   const vf = [c.req.query("crop") && set.crop?.length === 4 ? `crop=${set.crop[2]}:${set.crop[3]}:${set.crop[0]}:${set.crop[1]}` : "", c.req.query("w") ? `scale=${Math.min(1280, Math.max(160, Number(c.req.query("w")) || 640))}:-2` : ""].filter(Boolean).join(",");
   const jpg = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), ...(vf ? ["-vf", vf] : []), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000 });
   return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } });
+});
+// What this video cost us to make (owner only): every Claude call and every voice request, priced from the published rates.
+app.get("/api/projects/:p/recordings/:rec/usage", (c) => {
+  if (uidFor(c) !== "admin") throw new HttpError(403, "Not allowed");
+  return c.json(summarize(ledger(proj(c), safe(c.req.param("rec")))));
 });
 app.get("/api/projects/:p/recordings/:rec/info", (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
@@ -365,7 +372,7 @@ app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/script", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const opts = await c.req.json<ScriptOptions>();
-  return c.json(startJob(`Write script for ${rec}`, (log) => generateScript(p, rec, opts, log)));
+  return c.json(startJob(`Write script for ${rec}`, (log) => withLedger(ledger(p, rec), opts.feedback?.trim() ? "Rewrite the script" : "Write the script", () => generateScript(p, rec, opts, log))));
 });
 app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
   const f = join(outPath(proj(c), safe(c.req.param("rec"))), "storyboard.json");
@@ -384,7 +391,7 @@ app.post("/api/voice-preview", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
-  return c.json(startJob(`Render ${rec}`, async (log) => { await renderVideo(p, rec, voice, zoom, log); return { ok: true }; }));
+  return c.json(startJob(`Render ${rec}`, async (log) => { await withLedger(ledger(p, rec), "Voice and render", () => renderVideo(p, rec, voice, zoom, log)); return { ok: true }; }));
 });
 
 app.get("/api/jobs/:id", (c) => {
