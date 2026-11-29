@@ -398,3 +398,19 @@ input[type=file][hidden] { display: none; }
 .sbody .tag { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primary-600); margin: 0 0 4px; }
 .wsteps li { align-content: start; }
 [hidden] { display: none !important; }
+
+/* ---- Phone menu, request access, voice summary, share link ---- */
+.menubtn { display: none; margin-left: auto; padding: 8px 14px; font-size: 18px; line-height: 1; }
+@media (max-width: 860px) {
+  .menubtn { display: inline-flex; }
+  .side { flex-wrap: wrap; }
+  body.menu-open .nav, body.menu-open .side-foot { display: flex; width: 100%; }
+  body.menu-open .nav { padding: 16px 0 8px; flex: none; }
+  body.menu-open .side-foot { justify-content: flex-start; border-top: 1px solid var(--line); margin-top: 8px; }
+}
+.reqline { margin: 16px 0 0; }
+#reqbox { margin-top: 16px; }
+.vsum { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.sharebox { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sharebox input { flex: 1; min-width: 200px; padding: 8px 12px; font-size: 13px; }
+.card .g3 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

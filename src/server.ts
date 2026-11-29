@@ -3,7 +3,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { execFileSync } from "node:child_process";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { extname, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -27,7 +27,7 @@ app.use("*", async (c, next) => {
   if (c.req.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: ok ? { "access-control-allow-origin": origin!, "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,PUT,OPTIONS", "access-control-max-age": "86400", vary: "origin" } : {},
+      headers: ok ? { "access-control-allow-origin": origin!, "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-max-age": "86400", vary: "origin" } : {},
     });
   }
   await next();
@@ -58,6 +58,8 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY ?? "";
 const AUTH_ON = !!APP_PASSWORD || !!SUPABASE_URL;
 // Private beta: only these emails may use the app. Empty list = nobody signs in with Supabase (closed by default).
 const ALLOWED_EMAILS = new Set((process.env.ALLOWED_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
+// The owner's own sign-in: these emails act as admin (see every project and the access requests).
+const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
 const userCache = new Map<string, { uid: string; ok: boolean; exp: number }>();
 /** Returns the user id, "" when the person is signed in but not invited, or null when the token is bad. */
 async function supabaseUser(t: string): Promise<string | null> {
@@ -68,22 +70,30 @@ async function supabaseUser(t: string): Promise<string | null> {
     if (!r.ok) return null;
     const u = (await r.json()) as { id?: string; email?: string };
     if (!u.id) return null;
-    const ok = !!u.email && ALLOWED_EMAILS.has(u.email.toLowerCase());
+    const em = (u.email ?? "").toLowerCase();
+    const isAdmin = !!em && ADMIN_EMAILS.has(em);
+    const ok = isAdmin || (!!em && ALLOWED_EMAILS.has(em));
+    const uid = isAdmin ? "admin" : u.id;
     if (userCache.size > 500) userCache.clear();
-    userCache.set(t, { uid: u.id, ok, exp: Date.now() + 60_000 });
-    return ok ? u.id : "";
-  } catch { return null; }
+    userCache.set(t, { uid, ok, exp: Date.now() + 60_000 });
+    return ok ? uid : "";
+  } catch (e) { console.error("supabase check failed:", (e as Error).message); return null; }
 }
 /** Who is calling: "admin" (the shared password, or local use) or a Supabase user id. */
 const uidOf = new WeakMap<Request, string>();
 const ownerFile = (p: string) => join(projectPath(p), "owner.json");
 const ownerOf = (p: string) => readJson<{ uid?: string }>(ownerFile(p), {}).uid ?? "admin";
 const canSee = (uid: string, p: string) => uid === "admin" || ownerOf(p) === uid;
+// Each customer's projects live under their own prefix, so two customers can both have a project called "Acme".
+// The admin works with the raw folder names and sees everyone's.
+const pfxOf = (uid: string) => (uid === "admin" ? "" : uid.replace(/-/g, "").slice(0, 12) + "__");
+const uidFor = (c: { req: { raw: Request } }) => uidOf.get(c.req.raw) ?? "admin";
+const proj = (c: { req: { raw: Request; param: (k: string) => string } }) => pfxOf(uidFor(c)) + safe(c.req.param("p"));
 
 app.get("/api/auth-config", (c) => c.json({ password: !!APP_PASSWORD, supabase: SUPABASE_URL ? { url: SUPABASE_URL, key: SUPABASE_KEY } : null }));
 app.use("*", async (c, next) => {
   const p = c.req.path;
-  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config") return next();
+  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access") return next();
   if (!AUTH_ON) { uidOf.set(c.req.raw, "admin"); return next(); }
   const t = c.req.header("authorization")?.replace(/^Bearer /, "") || c.req.query("token") || "";
   let uid: string | null = null;
@@ -96,7 +106,8 @@ app.use("*", async (c, next) => {
   const seg = p.startsWith("/api/projects/") ? p.split("/")[3] : p.startsWith("/files/") ? p.split("/")[2] : "";
   if (seg) {
     let name = seg; try { name = decodeURIComponent(seg); } catch {}
-    if (existsSync(projectPath(name)) && !canSee(uid, name)) return c.json({ error: "Project not found" }, 404);
+    const internal = pfxOf(uid) + name;
+    if (existsSync(projectPath(internal)) && !canSee(uid, internal)) return c.json({ error: "Project not found" }, 404);
   }
   return next();
 });
@@ -109,6 +120,7 @@ const safe = (s: string) => {
   return s;
 };
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+const SHARES_FILE = join(PROJECTS_DIR, ".shares.json");
 const readJson = <T>(f: string, fallback?: T): T => (existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as T) : (fallback as T));
 const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
 const MIME: Record<string, string> = {
@@ -176,28 +188,30 @@ app.get("/api/voices", (c) => c.json(VOICES.map(({ id, label, gender, useCases, 
 
 app.get("/api/projects", (c) => {
   mkdirSync(PROJECTS_DIR, { recursive: true });
-  const uid = uidOf.get(c.req.raw) ?? "admin";
-  const list = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && canSee(uid, d.name)).map((d) => {
+  const uid = uidOf.get(c.req.raw) ?? "admin", pfx = pfxOf(uid);
+  const list = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && canSee(uid, d.name) && d.name.startsWith(pfx)).map((d) => {
     const brand = readJson<{ name?: string; logo?: string }>(join(PROJECTS_DIR, d.name, "brand.json"), {});
     const recs = existsSync(join(PROJECTS_DIR, d.name, "recordings")) ? readdirSync(join(PROJECTS_DIR, d.name, "recordings")).filter((f) => f.endsWith(".mp4")).length : 0;
-    return { id: d.name, name: brand.name ?? d.name, logo: brand.logo ? `/files/${d.name}/${brand.logo}` : null, recordings: recs };
+    const shown = d.name.slice(pfx.length);
+    return { id: shown, name: brand.name ?? shown, logo: brand.logo ? `/files/${shown}/${brand.logo}` : null, recordings: recs };
   });
   return c.json(list);
 });
 
 app.post("/api/projects", async (c) => {
   const body = await c.req.json<{ name?: string }>().catch(() => ({}) as { name?: string });
-  const id = safe(String(body.name ?? "").trim());
+  const shown = safe(String(body.name ?? "").trim());
+  const id = pfxOf(uidFor(c)) + shown;
   const dir = projectPath(id);
   if (existsSync(dir)) throw new HttpError(409, "A project with that name already exists");
   for (const d of ["assets", "knowledge", "recordings", "output"]) mkdirSync(join(dir, d), { recursive: true });
-  writeJson(join(dir, "brand.json"), defaultBrand(id));
+  writeJson(join(dir, "brand.json"), defaultBrand(shown));
   writeJson(ownerFile(id), { uid: uidOf.get(c.req.raw) ?? "admin" });
-  return c.json({ id });
+  return c.json({ id: shown });
 });
 
 app.get("/api/projects/:p", (c) => {
-  const p = safe(c.req.param("p"));
+  const p = proj(c);
   const dir = projectPath(p);
   if (!existsSync(dir)) throw new HttpError(404, "Project not found");
   const brand = readJson<Record<string, unknown>>(join(dir, "brand.json"), {});
@@ -216,6 +230,7 @@ app.get("/api/projects/:p", (c) => {
       hasScript: existsSync(join(out, "storyboard.json")),
       approved: !!sb.approved,
       renders,
+      shares: Object.fromEntries(Object.entries(readJson<Record<string, { p: string; rec: string; file: string }>>(SHARES_FILE, {})).filter(([, v]) => v.p === p && v.rec === rec).map(([t, v]) => [v.file, `/s/${t}`])),
       settings: readJson(join(rdir, `${rec}.json`), {}),
       createdAt: statSync(join(rdir, f)).mtimeMs,
     };
@@ -226,12 +241,12 @@ app.get("/api/projects/:p", (c) => {
     const meta = readJson<{ total?: number; start?: number; end?: number }>(join(ddir, f.replace(/\.webm$/, ".json")), {});
     return { file: f, name: f.replace(/\.webm$/, ""), size: statSync(join(ddir, f)).size, createdAt: statSync(join(ddir, f)).mtimeMs, ...meta };
   }).sort((a, b) => b.createdAt - a.createdAt);
-  return c.json({ id: p, brand, knowledge, sources, recordings, drafts: drafts.map((d) => ({ ...d, expiresAt: d.createdAt + 7 * 24 * 3600 * 1000 })) });
+  return c.json({ id: c.req.param("p"), brand, knowledge, sources, recordings, drafts: drafts.map((d) => ({ ...d, expiresAt: d.createdAt + 7 * 24 * 3600 * 1000 })) });
 });
 
 // Drafts: a finished screen take is saved here the moment recording stops, so it is never lost.
 app.put("/api/projects/:p/drafts/:file", async (c) => {
-  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const p = proj(c), file = safe(c.req.param("file"));
   if (!file.endsWith(".webm")) throw new HttpError(400, "Drafts are .webm takes");
   const dest = join(projectPath(p), "drafts", file);
   await saveBody(c.req.raw, dest);
@@ -240,14 +255,14 @@ app.put("/api/projects/:p/drafts/:file", async (c) => {
   return c.json({ file });
 });
 app.delete("/api/projects/:p/drafts/:file", (c) => {
-  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const p = proj(c), file = safe(c.req.param("file"));
   rmSync(join(projectPath(p), "drafts", file), { force: true });
   rmSync(join(projectPath(p), "drafts", file.replace(/\.webm$/, ".json")), { force: true });
   return c.json({ ok: true });
 });
 // Turn a draft into a video: trim, normalise, then it appears in the project's video list.
 app.post("/api/projects/:p/drafts/:file/use", async (c) => {
-  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const p = proj(c), file = safe(c.req.param("file"));
   const { name, start, end } = await c.req.json<{ name?: string; start?: number; end?: number }>();
   const rec = safe((name ?? file.replace(/\.webm$/, "")).trim());
   const src = join(projectPath(p), "drafts", file);
@@ -262,7 +277,7 @@ app.post("/api/projects/:p/drafts/:file/use", async (c) => {
 });
 
 app.put("/api/projects/:p/brand", async (c) => {
-  const p = safe(c.req.param("p"));
+  const p = proj(c);
   const cur = readJson<Record<string, unknown>>(join(projectPath(p), "brand.json"), {});
   writeJson(join(projectPath(p), "brand.json"), { ...cur, ...(await c.req.json()) });
   return c.json({ ok: true });
@@ -270,35 +285,35 @@ app.put("/api/projects/:p/brand", async (c) => {
 
 // Brand assets (logo, font file)
 app.put("/api/projects/:p/assets/:file", async (c) => {
-  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const p = proj(c), file = safe(c.req.param("file"));
   await saveBody(c.req.raw, join(projectPath(p), "assets", file));
   return c.json({ path: `assets/${file}` });
 });
 
 // Knowledge files and sources
 app.put("/api/projects/:p/knowledge/:file", async (c) => {
-  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const p = proj(c), file = safe(c.req.param("file"));
   await saveBody(c.req.raw, join(projectPath(p), "knowledge", file));
   return c.json({ ok: true });
 });
 app.delete("/api/projects/:p/knowledge/:file", (c) => {
-  rmSync(join(projectPath(safe(c.req.param("p"))), "knowledge", safe(c.req.param("file"))), { force: true });
+  rmSync(join(projectPath(proj(c)), "knowledge", safe(c.req.param("file"))), { force: true });
   return c.json({ ok: true });
 });
 app.put("/api/projects/:p/sources", async (c) => {
-  const p = safe(c.req.param("p"));
+  const p = proj(c);
   mkdirSync(join(projectPath(p), "knowledge"), { recursive: true });
   writeJson(join(projectPath(p), "knowledge", "sources.json"), await c.req.json());
   return c.json({ ok: true });
 });
 app.post("/api/projects/:p/knowledge/compile", (c) => {
-  const p = safe(c.req.param("p"));
+  const p = proj(c);
   return c.json(startJob("Read knowledge", async (log) => { const t = await compileKnowledge(p, log); return { chars: t.length }; }));
 });
 
 // Recordings
 app.put("/api/projects/:p/recordings/:file", async (c) => {
-  const p = safe(c.req.param("p")), file = safe(c.req.param("file"));
+  const p = proj(c), file = safe(c.req.param("file"));
   const rec = file.replace(/\.[^.]+$/, "");
   const tmp = join(projectPath(p), "recordings", `_upload_${file}`);
   await saveBody(c.req.raw, tmp);
@@ -308,11 +323,11 @@ app.put("/api/projects/:p/recordings/:file", async (c) => {
   return c.json(startJob(`Prepare ${rec}`, async (log) => { ingest(tmp, dest, log, trim); rmSync(tmp, { force: true }); return { rec }; }));
 });
 app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
-  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const p = proj(c), rec = safe(c.req.param("rec"));
   return c.json(startJob(`Analyze ${rec}`, (log) => analyzeRecording(p, rec, log)));
 });
 app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
-  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const p = proj(c), rec = safe(c.req.param("rec"));
   const t = Math.max(0, Number(c.req.query("t") ?? 5));
   // ?crop=1 applies the saved product crop (used for storyboard thumbnails); ?w= scales it down.
   const set = readJson<{ crop?: number[] }>(join(projectPath(p), "recordings", `${rec}.json`), {});
@@ -321,13 +336,13 @@ app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
   return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } });
 });
 app.get("/api/projects/:p/recordings/:rec/info", (c) => {
-  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const p = proj(c), rec = safe(c.req.param("rec"));
   const [w, h, d] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=,", join(projectPath(p), "recordings", `${rec}.mp4`)])
     .toString().trim().split(/[,\r\n]+/).map(Number);
   return c.json({ width: w, height: h, duration: d });
 });
 app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
-  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const p = proj(c), rec = safe(c.req.param("rec"));
   const f = join(projectPath(p), "recordings", `${rec}.json`);
   writeJson(f, { ...readJson<Record<string, unknown>>(f, {}), ...(await c.req.json()) });
   return c.json({ ok: true });
@@ -335,17 +350,17 @@ app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
 
 // Script
 app.post("/api/projects/:p/recordings/:rec/script", async (c) => {
-  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const p = proj(c), rec = safe(c.req.param("rec"));
   const opts = await c.req.json<ScriptOptions>();
   return c.json(startJob(`Write script for ${rec}`, (log) => generateScript(p, rec, opts, log)));
 });
 app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
-  const f = join(outPath(safe(c.req.param("p")), safe(c.req.param("rec"))), "storyboard.json");
+  const f = join(outPath(proj(c), safe(c.req.param("rec"))), "storyboard.json");
   if (!existsSync(f)) throw new HttpError(404, "No script yet");
   return c.json(readJson(f));
 });
 // Approve exactly as written. Narration is never edited by hand: changes go through a change request so timing stays matched.
-app.post("/api/projects/:p/recordings/:rec/storyboard/approve", (c) => c.json(approveScript(safe(c.req.param("p")), safe(c.req.param("rec")), [])));
+app.post("/api/projects/:p/recordings/:rec/storyboard/approve", (c) => c.json(approveScript(proj(c), safe(c.req.param("rec")), [])));
 
 // Voice and render
 app.post("/api/voice-preview", async (c) => {
@@ -354,7 +369,7 @@ app.post("/api/voice-preview", async (c) => {
   return new Response(new Uint8Array(buf), { headers: { "content-type": "audio/wav" } });
 });
 app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
-  const p = safe(c.req.param("p")), rec = safe(c.req.param("rec"));
+  const p = proj(c), rec = safe(c.req.param("rec"));
   const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
   return c.json(startJob(`Render ${rec}`, async (log) => { await renderVideo(p, rec, voice, zoom, log); return { ok: true }; }));
 });
@@ -365,10 +380,58 @@ app.get("/api/jobs/:id", (c) => {
   return c.json(j);
 });
 
+// ---------- who am I, access requests, share links ----------
+app.get("/api/me", (c) => c.json({ admin: uidFor(c) === "admin" }));
+
+const REQUESTS_FILE = join(PROJECTS_DIR, ".access-requests.json");
+const reqHits = new Map<string, { n: number; t: number }>();
+app.post("/api/request-access", async (c) => {
+  const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim();
+  const hit = reqHits.get(ip), fresh = !!hit && Date.now() - hit.t < 3600_000;
+  if (fresh && hit!.n >= 5) throw new HttpError(429, "Too many requests. Try again later.");
+  reqHits.set(ip, { n: fresh ? hit!.n + 1 : 1, t: fresh ? hit!.t : Date.now() });
+  const { email } = await c.req.json<{ email?: string }>().catch(() => ({ email: "" }));
+  const em = String(email ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 120) throw new HttpError(400, "Enter a valid email address.");
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  const list = readJson<{ email: string; at: number }[]>(REQUESTS_FILE, []);
+  if (!list.some((r) => r.email === em)) { list.push({ email: em, at: Date.now() }); writeJson(REQUESTS_FILE, list.slice(-500)); console.log("ACCESS REQUEST", em); }
+  return c.json({ ok: true });
+});
+app.get("/api/access-requests", (c) => {
+  if (uidFor(c) !== "admin") throw new HttpError(403, "Not allowed");
+  return c.json(readJson<{ email: string; at: number }[]>(REQUESTS_FILE, []).slice().reverse());
+});
+
+// A share link is an unguessable address that plays one rendered video without signing in. The owner can stop sharing.
+type Shares = Record<string, { p: string; rec: string; file: string }>;
+app.post("/api/projects/:p/recordings/:rec/share", async (c) => {
+  const p = proj(c), rec = safe(c.req.param("rec"));
+  const { file } = await c.req.json<{ file?: string }>().catch(() => ({ file: "" }));
+  if (!file || !/^draft_[\w .\-()]*\.mp4$/.test(file) || !existsSync(join(outPath(p, rec), file))) throw new HttpError(404, "That video was not found. Render it first.");
+  const all = readJson<Shares>(SHARES_FILE, {});
+  let token = Object.keys(all).find((t) => all[t].p === p && all[t].rec === rec && all[t].file === file);
+  if (!token) { token = randomBytes(16).toString("hex"); all[token] = { p, rec, file }; mkdirSync(PROJECTS_DIR, { recursive: true }); writeJson(SHARES_FILE, all); }
+  return c.json({ url: `/s/${token}` });
+});
+app.delete("/api/projects/:p/recordings/:rec/share", (c) => {
+  const p = proj(c), rec = safe(c.req.param("rec")), file = c.req.query("file") ?? "";
+  const all = readJson<Shares>(SHARES_FILE, {});
+  for (const t of Object.keys(all)) if (all[t].p === p && all[t].rec === rec && (!file || all[t].file === file)) delete all[t];
+  writeJson(SHARES_FILE, all);
+  return c.json({ ok: true });
+});
+app.get("/s/:token", (c) => {
+  const t = c.req.param("token");
+  const v = /^[0-9a-f]{32}$/.test(t) ? readJson<Shares>(SHARES_FILE, {})[t] : undefined;
+  if (!v) return new Response("This link is no longer available.", { status: 404 });
+  return sendFile(join(outPath(v.p, v.rec), v.file), c.req.header("range"));
+});
+
 // ---------- files and UI ----------
 app.get("/files/:p/*", (c) => {
-  const p = safe(c.req.param("p"));
-  const rel = decodeURIComponent(c.req.path.replace(`/files/${encodeURIComponent(p)}/`, "").replace(`/files/${p}/`, ""));
+  const p = proj(c), shownP = c.req.param("p");
+  const rel = decodeURIComponent(c.req.path.replace(`/files/${encodeURIComponent(shownP)}/`, "").replace(`/files/${shownP}/`, ""));
   const root = resolve(projectPath(p));
   const full = resolve(root, rel);
   const first = rel.split(/[\\/]/)[0];

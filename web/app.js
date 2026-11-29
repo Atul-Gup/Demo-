@@ -141,6 +141,11 @@ function setNav(id, active, brandName) {
     link(`#/p/${enc(id)}/brand`, "◐", "Brand kit", active === "brand") + link(`#/p/${enc(id)}/knowledge`, "☰", "Knowledge", active === "knowledge") + link(`#/p/${enc(id)}/videos`, "▶", "Videos", active === "videos") : "");
 }
 const bare = (on) => document.body.classList.toggle("bare", on);
+let ME = null;
+const getMe = async () => { const k = getToken() || "local"; if (ME && ME.k === k) return ME.v; const v = await api("/me").catch(() => ({ admin: false })); ME = { k, v }; return v; };
+const adminLink = () => getMe().then((m) => { if (m.admin && $("#nav") && !$('#nav a[href="#/requests"]')) $("#nav").insertAdjacentHTML("beforeend", `<a href="#/requests" class="${location.hash === "#/requests" ? "on" : ""}"><span class="ico">✉</span>Access requests</a>`); });
+$("#menubtn").onclick = () => document.body.classList.toggle("menu-open");
+window.addEventListener("hashchange", () => document.body.classList.remove("menu-open"));
 $("#signout").onclick = () => { clearSession(); route(); };
 
 // ---------------- router ----------------
@@ -149,9 +154,10 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   $("#signout").hidden = !getToken();
   bare(!getToken()); // signed out: hide the app shell until we know whether to show sign-in
-  const shown = async (v) => { await v; bare(false); };
+  const shown = async (v) => { await v; bare(false); adminLink(); };
   try {
     if (!parts.length) return await shown(viewProjects());
+    if (parts[0] === "requests") return await shown(viewRequests());
     if (parts[0] === "p" && parts[1] && parts[2] === "new") return await shown(viewNew(parts[1], parts[3]));
     if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await shown(viewRecording(parts[1], parts[3], parts[4] || "upload"));
     if (parts[0] === "p" && parts[1]) return await shown(viewProject(parts[1], parts[2]));
@@ -177,6 +183,8 @@ async function viewLogin() {
       <label for="em">Email</label><input type="email" id="em" placeholder="you@company.com" autocomplete="email">
       <button class="primary wide" id="magic">Email me a sign-in link</button>
       <p class="small sub" id="msent" style="margin:10px 0 0">No password needed. We email you a link that signs you in.</p>
+      <p class="small sub reqline">Not invited yet? <button type="button" class="link" id="reqtoggle">Request access</button></p>
+      <div id="reqbox" hidden><label for="rq">Your email</label><input type="email" id="rq" placeholder="you@company.com" autocomplete="email"><button type="button" class="wide" id="reqgo">Send request</button><p class="small sub" id="reqmsg" style="margin:12px 0 0"></p></div>
       ${cfg.password ? `<details class="pwalt"><summary>Use the access password instead</summary>${pwForm}</details>` : ""}` : pwForm}</div></section>
     <aside class="auth-art"><div class="auth-art-in"><h2>A studio-narrated demo from one screen recording.</h2>
       <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div></aside></div>`;
@@ -196,6 +204,18 @@ async function viewLogin() {
     };
     $("#magic").onclick = sendLink;
     $("#em").addEventListener("keydown", (e) => { if (e.key === "Enter") sendLink(); });
+    $("#reqtoggle").onclick = () => { const b = $("#reqbox"); b.hidden = !b.hidden; if (!b.hidden) { $("#rq").value = $("#em").value; $("#rq").focus(); } };
+    $("#reqgo").onclick = async () => {
+      const rq = $("#rq"), v = rq.value.trim();
+      if (!check([[rq, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
+      busy($("#reqgo"), true, "Sending…");
+      try {
+        const r = await fetch(API + "/api/request-access", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: v }) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not send the request. Try again.");
+        $("#reqmsg").innerHTML = "<b style=\"color:var(--ok)\">Thanks.</b> We have your request and will email you when your invite is ready.";
+        $("#reqgo").hidden = true;
+      } catch (e) { busy($("#reqgo"), false); fieldError(rq, /fetch|network/i.test(e.message) ? "Could not reach the server. Check your connection and try again." : e.message); }
+    };
     if (!cfg.password) return;
   }
   const go = async () => {
@@ -235,6 +255,15 @@ async function viewProjects() {
     try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/new"; } catch (e) { fieldError(inp, e.message); }
   };
   $("#pname").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#pcreate").click(); });
+}
+
+// ---------------- access requests (admin only) ----------------
+async function viewRequests() {
+  setCrumbs([{ t: "Projects", href: "#/" }, { t: "Access requests" }]); setNav(null);
+  const list = await api("/access-requests");
+  const when = (ms) => new Date(ms).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  root.innerHTML = `<div class="pagehead"><div><h1>Access requests</h1><p class="sub">People who asked for an invite. To let someone in, add their email to the invite list (ALLOWED_EMAILS) on the server.</p></div></div>
+    ${list.length ? `<div class="card tablecard"><table class="list"><thead><tr><th>Email</th><th>Requested</th></tr></thead><tbody>${list.map((r) => `<tr><td><b>${esc(r.email)}</b></td><td>${when(r.at)}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">No requests yet.</div>'}`;
 }
 
 // ---------------- project workspace ----------------
@@ -543,10 +572,12 @@ async function stepRender(id, rec, P, R, el) {
     <span class="vuse">${v.useCases ? esc(v.useCases) : "Press ▶ to hear this voice."}</span></span>
     <button type="button" class="vplay" data-v="${v.id}" aria-label="Preview ${esc(v.label)}">▶</button></label>`;
   const recd = voices.filter((v) => v.recommended), others = voices.filter((v) => v.profiled && !v.recommended), more = voices.filter((v) => !v.profiled);
-  el.innerHTML = `<div class="split"><div class="split-main"><div class="card"><h2>Voice</h2><p class="sub">Pick who narrates your video. Press ▶ to hear a voice reading your first line.</p>
+  const cur = voices.find((v) => v.id === saved) || recd[0] || voices[0];
+  el.innerHTML = `<div class="split"><div class="split-main"><div class="card"><div class="vsum"><div><h2>Voice</h2><p class="sub tight">Narrator: <b id="vname">${esc(cur.label)}</b>${cur.recommended ? " <span class='pill star'>★ Recommended</span>" : ""}</p></div><button type="button" id="vtoggle" aria-expanded="false">Change voice</button></div>
+    <div id="vpick" hidden><p class="sub" style="margin-top:16px">Pick who narrates your video. Press ▶ to hear a voice reading your first line.</p>
     <h3 class="vh">Recommended for product demos</h3><div class="vlist">${recd.map(vcard).join("")}</div>
     <h3 class="vh">Other voices</h3><div class="vlist">${others.map(vcard).join("")}</div>
-    <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div>
+    <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div></div>
     <div class="card"><h2>Look of the video</h2><div class="grid g3">
     <div><label>Background</label><select id="bgm"><option value="brand">Brand gradient (default)</option><option value="solid">Solid colour</option><option value="image">My own image</option></select>
       <div id="bgx" style="margin-top:10px"></div></div>
@@ -561,7 +592,7 @@ async function stepRender(id, rec, P, R, el) {
   el.querySelectorAll(".vplay").forEach((b) => {
     b.onclick = async (ev) => {
       ev.preventDefault(); ev.stopPropagation();
-      el.querySelector(`input[value="${b.dataset.v}"]`).checked = true; localStorage.setItem("voice", b.dataset.v);
+      el.querySelector(`input[value="${b.dataset.v}"]`).checked = true; localStorage.setItem("voice", b.dataset.v); $("#vname").textContent = (voices.find((x) => x.id === b.dataset.v) || {}).label || $("#vname").textContent;
       b.disabled = true; const t = b.textContent; b.innerHTML = '<span class="spin"></span>';
       try {
         const first = sb.scenes.find((s) => s.narration) || { narration: "Hello." };
@@ -571,7 +602,9 @@ async function stepRender(id, rec, P, R, el) {
       b.disabled = false; b.textContent = t;
     };
   });
-  el.querySelectorAll('input[name="voice"]').forEach((i) => (i.onchange = () => localStorage.setItem("voice", i.value)));
+  const syncVoice = () => { const v = voices.find((x) => x.id === chosen()); if (v) $("#vname").textContent = v.label; };
+  el.querySelectorAll('input[name="voice"]').forEach((i) => (i.onchange = () => { localStorage.setItem("voice", i.value); syncVoice(); }));
+  $("#vtoggle").onclick = () => { const p = $("#vpick"); p.hidden = !p.hidden; $("#vtoggle").textContent = p.hidden ? "Change voice" : "Done"; $("#vtoggle").setAttribute("aria-expanded", String(!p.hidden)); syncVoice(); };
   // Background choice: brand gradient, solid colour or the customer's own image.
   let bgImage = bgSaved.image || "";
   $("#bgm").value = bgSaved.mode;
@@ -583,7 +616,15 @@ async function stepRender(id, rec, P, R, el) {
   $("#bgm").onchange = bgDraw; bgDraw();
   const showOut = (P2) => {
     const r2 = P2.recordings.find((r) => r.name === rec);
-    $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f) => `<div style="margin-bottom:18px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:10px"><span class="sub tight small">${esc(f)}</span><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">⬇ Download</a></div></div>`).join("")}</div>` : "";
+    const share = (f) => { const u = (r2.shares || {})[f]; return u
+      ? `<div class="sharebox"><input type="text" readonly value="${esc(new URL(API + u, location.href).href)}" aria-label="Share link"><button type="button" data-copy>Copy link</button><button type="button" class="ghost" data-stop="${esc(f)}">Stop sharing</button></div>`
+      : `<button type="button" data-share="${esc(f)}">🔗 Create share link</button>`; };
+    $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f) => `<div style="margin-bottom:24px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:12px"><span class="sub tight small">${esc(f)}</span><span class="row"><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">⬇ Download</a>${r2.shares && r2.shares[f] ? "" : share(f)}</span></div>${r2.shares && r2.shares[f] ? `<div style="margin-top:12px">${share(f)}<p class="sub tight small" style="margin-top:8px">Anyone with this link can watch the video. Stop sharing to turn it off.</p></div>` : ""}</div>`).join("")}<div class="row" style="border-top:1px solid var(--line);padding-top:16px"><button type="button" id="another">Make another version</button><span class="sub tight small">Try a different voice or background. Earlier versions are kept.</span></div></div>` : "";
+    const refresh = async () => showOut(await api("/projects/" + enc(id)));
+    $$("[data-share]", $("#out")).forEach((b) => (b.onclick = async () => { busy(b, true, "Creating…"); try { await post(`/projects/${enc(id)}/recordings/${enc(rec)}/share`, { file: b.dataset.share }); await refresh(); } catch (e) { toast(e.message, true); busy(b, false); } }));
+    $$("[data-copy]", $("#out")).forEach((b) => (b.onclick = async () => { const i = b.parentElement.querySelector("input"); i.select(); try { await navigator.clipboard.writeText(i.value); toast("Link copied."); } catch { toast("Press Ctrl+C to copy the link."); } }));
+    $$("[data-stop]", $("#out")).forEach((b) => (b.onclick = async () => { if (!confirm("Stop sharing? The link will stop working for everyone who has it.")) return; try { await api(`/projects/${enc(id)}/recordings/${enc(rec)}/share?file=${enc(b.dataset.stop)}`, { method: "DELETE" }); await refresh(); } catch (e) { toast(e.message, true); } }));
+    const an = $("#another"); if (an) an.onclick = () => { $("#vpick").hidden = false; $("#vtoggle").textContent = "Done"; $("#vpick").scrollIntoView({ behavior: "smooth", block: "start" }); };
   };
   showOut(P);
   $("#go").onclick = async (ev) => {
