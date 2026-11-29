@@ -100,7 +100,17 @@ export async function readSite(website: string, projectDir: string): Promise<Sit
         imageColors = dominantColors(p);
       } catch { /* none */ }
     }
-    for (const cand of imgs.slice(0, 2)) { // (the touch icon is often the site builder's own, so it is not used)
+    // Many sites (Wix especially) do not call the logo "logo": take the first small, wide picture near the top of the page.
+    const headerImgs: string[] = [];
+    for (const t of [...html.matchAll(/<img[^>]+>/gi)].map((m) => m[0]).slice(0, 6)) {
+      const srcset = t.match(/\ssrcset=["']([^"']+)["']/i)?.[1] ?? "";
+      let u = (srcset.split(/\s+\d+(?:\.\d+)?x\s*,?\s*/)[0] || t.match(/\ssrc=["']([^"']+)["']/i)?.[1] || "").trim();
+      const wh = u.match(/w_(\d+),h_(\d+)/);
+      if (!u || !wh) continue;
+      const w = +wh[1], h = +wh[2];
+      if (w <= 420 && w / h >= 1.2 && w / h <= 6 && !/\.(jpe?g)(\/|$|\?)/i.test(u)) { headerImgs.push(u.replace(/w_\d+,h_\d+/, `w_${w * 4},h_${h * 4}`).replace(/,enc_avif|,quality_auto/g, "")); }
+    }
+    for (const cand of [...imgs.slice(0, 2), ...headerImgs.slice(0, 2)]) { // (the touch icon is often the site builder's own, so it is not used)
       try {
         const f = await fetchPublic(new URL(cand, page.url).href, 3_000_000, "image/*");
         if (!/image\/(png|jpe?g|webp|gif)/i.test(f.type)) continue;
