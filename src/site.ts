@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { join } from "node:path";
+import { dominantColors } from "./logo.js";
 
 /** Only public web addresses may be fetched. The server must never be pointed at internal addresses. */
 const privateIp = (ip: string) =>
@@ -35,7 +36,7 @@ export async function fetchPublic(u: string, maxBytes = 1_500_000, accept = "tex
 
 // ---------------------------------------------------------------- brand from a website
 
-export interface SiteBrand { url: string; name?: string; tagline?: string; accent?: string; secondary?: string; primary?: string; logo?: string; at: number }
+export interface SiteBrand { v?: number; url: string; name?: string; tagline?: string; accent?: string; secondary?: string; primary?: string; logo?: string; at: number }
 
 const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
 const meta = (html: string, key: string) => {
@@ -57,23 +58,26 @@ const hsl = (h: string) => {
 export async function readSite(website: string, projectDir: string): Promise<SiteBrand | null> {
   const cache = join(projectDir, "site-brand.json");
   try {
-    if (existsSync(cache)) { const c = JSON.parse(readFileSync(cache, "utf8")) as SiteBrand; if (c.url === website && Date.now() - c.at < 24 * 3600_000) return c; }
+    if (existsSync(cache)) { const c = JSON.parse(readFileSync(cache, "utf8")) as SiteBrand; if (c.v === 2 && c.url === website && Date.now() - c.at < 24 * 3600_000) return c; }
   } catch { /* re-read */ }
   try {
     const page = await fetchPublic(website);
     const html = page.body.toString("utf8");
-    const out: SiteBrand = { url: website, at: Date.now() };
+    const out: SiteBrand = { v: 2, url: website, at: Date.now() };
     const title = meta(html, "og:site_name") || dec((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").split(/\s[|\-–—:]\s/)[0] ?? "");
     if (title && title.length <= 40) out.name = title;
     const desc = meta(html, "og:description") || meta(html, "description");
-    if (desc) out.tagline = (desc.match(/^.{20,110}?[.!?](\s|$)/)?.[0] ?? desc.slice(0, 95).replace(/\s+\S*$/, "")).trim();
+    if (desc) out.tagline = (desc.match(/^.{20,110}?[.!?](\s|$)/)?.[0] ?? desc.slice(0, 95).replace(/\s+\S*$/, "")).trim()
+    if (out.tagline) out.tagline = out.tagline.replace(/[\s,;:–—-]+$/, "");
 
     // Colours: the theme colour, then the most used saturated colours in the page and its first two stylesheets.
     let css = html;
     const sheets = [...html.matchAll(/<link[^>]+rel=["']stylesheet["'][^>]*>/gi)].map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1]).filter(Boolean).slice(0, 2) as string[];
     for (const h of sheets) { try { css += "\n" + (await fetchPublic(new URL(h, page.url).href, 600_000, "text/css,*/*")).body.toString("utf8"); } catch { /* skip */ } }
     const count = new Map<string, number>();
-    for (const m of css.matchAll(/#([0-9a-fA-F]{6})\b/g)) { const h = "#" + m[1].toLowerCase(); count.set(h, (count.get(h) ?? 0) + 1); }
+    // Site builders (Wix, Squarespace...) ship their own default colours in every page; those are not the company's.
+    const PLATFORM = new Set(["#116dff", "#3899ec", "#5e97ff", "#07875d", "#fdcd2d", "#ee5951", "#ff4040", "#4eb7f5", "#2b5672", "#00a3ff", "#162d3d", "#7fccf7", "#3b4057"]);
+    for (const m of css.matchAll(/#([0-9a-fA-F]{6})\b/g)) { const h = "#" + m[1].toLowerCase(); if (!PLATFORM.has(h)) count.set(h, (count.get(h) ?? 0) + 1); }
     const theme = meta(html, "theme-color");
     if (/^#[0-9a-f]{6}$/i.test(theme)) count.set(theme.toLowerCase(), (count.get(theme.toLowerCase()) ?? 0) + 50);
     const vivid = [...count.entries()].filter(([h]) => { const c = hsl(h); return c.s >= 0.35 && c.l >= 0.18 && c.l <= 0.75; }).sort((a, b) => b[1] - a[1]);
@@ -84,7 +88,19 @@ export async function readSite(website: string, projectDir: string): Promise<Sit
     // Logo: an image whose address mentions "logo", else the share image, else the touch icon.
     const imgs = [...html.matchAll(/<img[^>]+>/gi)].map((m) => m[0]).filter((t) => /logo/i.test(t)).map((t) => t.match(/\ssrc=["']([^"']+)["']/i)?.[1]).filter(Boolean) as string[];
     const icon = html.match(/<link[^>]+rel=["'][^"']*apple-touch-icon[^"']*["'][^>]*>/i)?.[0].match(/href=["']([^"']+)["']/i)?.[1];
-    for (const cand of [...imgs.slice(0, 2), meta(html, "og:image"), icon].filter(Boolean) as string[]) {
+    // The share picture is usually a hero photo, not a logo: use it only to learn the brand colours.
+    const ogImg = meta(html, "og:image");
+    let imageColors: string[] = [];
+    if (ogImg) {
+      try {
+        const f = await fetchPublic(new URL(ogImg, page.url).href, 3_000_000, "image/*");
+        mkdirSync(join(projectDir, "assets"), { recursive: true });
+        const p = join(projectDir, "assets", "site_image_src");
+        writeFileSync(p, f.body);
+        imageColors = dominantColors(p);
+      } catch { /* none */ }
+    }
+    for (const cand of imgs.slice(0, 2)) { // (the touch icon is often the site builder's own, so it is not used)
       try {
         const f = await fetchPublic(new URL(cand, page.url).href, 3_000_000, "image/*");
         if (!/image\/(png|jpe?g|webp|gif)/i.test(f.type)) continue;
@@ -93,8 +109,16 @@ export async function readSite(website: string, projectDir: string): Promise<Sit
         writeFileSync(raw, f.body);
         execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "image2", "-i", raw, "-frames:v", "1", dst], { stdio: "ignore" });
         out.logo = "assets/site_logo.png";
+        imageColors = [...dominantColors(dst), ...imageColors];
         break;
       } catch { /* next candidate */ }
+    }
+    // Colours seen in the site's own pictures beat the stylesheet (which is often just a site builder's defaults).
+    if (imageColors[0]) {
+      const lum = (h: string) => (rgb(h)[0] * 0.299 + rgb(h)[1] * 0.587 + rgb(h)[2] * 0.114) / 255;
+      out.accent = imageColors[0];
+      out.secondary = imageColors[1] ?? imageColors[0];
+      out.primary = lum(out.accent) > 0.55 ? "#14141C" : hexOf(rgb(out.accent).map((v) => v * 0.22));
     }
     writeFileSync(cache, JSON.stringify(out, null, 1));
     return out;
