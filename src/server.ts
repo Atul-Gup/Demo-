@@ -56,18 +56,22 @@ app.post("/api/login", async (c) => {
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY ?? "";
 const AUTH_ON = !!APP_PASSWORD || !!SUPABASE_URL;
-const userCache = new Map<string, { uid: string; exp: number }>();
+// Private beta: only these emails may use the app. Empty list = nobody signs in with Supabase (closed by default).
+const ALLOWED_EMAILS = new Set((process.env.ALLOWED_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
+const userCache = new Map<string, { uid: string; ok: boolean; exp: number }>();
+/** Returns the user id, "" when the person is signed in but not invited, or null when the token is bad. */
 async function supabaseUser(t: string): Promise<string | null> {
   const hit = userCache.get(t);
-  if (hit && hit.exp > Date.now()) return hit.uid;
+  if (hit && hit.exp > Date.now()) return hit.ok ? hit.uid : "";
   try {
     const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { authorization: "Bearer " + t, apikey: SUPABASE_KEY } });
     if (!r.ok) return null;
-    const u = (await r.json()) as { id?: string };
+    const u = (await r.json()) as { id?: string; email?: string };
     if (!u.id) return null;
+    const ok = !!u.email && ALLOWED_EMAILS.has(u.email.toLowerCase());
     if (userCache.size > 500) userCache.clear();
-    userCache.set(t, { uid: u.id, exp: Date.now() + 60_000 });
-    return u.id;
+    userCache.set(t, { uid: u.id, ok, exp: Date.now() + 60_000 });
+    return ok ? u.id : "";
   } catch { return null; }
 }
 /** Who is calling: "admin" (the shared password, or local use) or a Supabase user id. */
@@ -85,6 +89,7 @@ app.use("*", async (c, next) => {
   let uid: string | null = null;
   if (APP_PASSWORD && tokenOk(t)) uid = "admin";
   else if (SUPABASE_URL && t.split(".").length === 3) uid = await supabaseUser(t);
+  if (uid === "") return c.json({ error: "Demoji is invite-only right now. Your account is not on the list yet.", code: "invite" }, 403);
   if (!uid) return c.json({ error: "Login required" }, 401);
   uidOf.set(c.req.raw, uid);
   // Every project route carries the project name: /api/projects/:p/... or /files/:p/...

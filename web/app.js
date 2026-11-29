@@ -38,7 +38,11 @@ async function api(path, opts = {}) {
   if (r.status === 401 && path !== "/login") { clearSession(); throw new Error("LOGIN"); }
   if (!r.ok) {
     let m = r.statusText;
-    try { m = (await r.json()).error || m; } catch {}
+    try {
+      const j = await r.json();
+      m = j.error || m;
+      if (r.status === 403 && j.code === "invite") { clearSession(); setTimeout(() => toast(m, true), 300); throw new Error("LOGIN"); }
+    } catch (e) { if (e.message === "LOGIN") throw e; }
     throw new Error(m);
   }
   return (r.headers.get("content-type") || "").includes("json") ? r.json() : r;
@@ -144,12 +148,13 @@ window.addEventListener("hashchange", route);
 async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   $("#signout").hidden = !getToken();
-  bare(false);
+  bare(!getToken()); // signed out: hide the app shell until we know whether to show sign-in
+  const shown = async (v) => { await v; bare(false); };
   try {
-    if (!parts.length) return await viewProjects();
-    if (parts[0] === "p" && parts[1] && parts[2] === "new") return await viewNew(parts[1], parts[3]);
-    if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await viewRecording(parts[1], parts[3], parts[4] || "upload");
-    if (parts[0] === "p" && parts[1]) return await viewProject(parts[1], parts[2]);
+    if (!parts.length) return await shown(viewProjects());
+    if (parts[0] === "p" && parts[1] && parts[2] === "new") return await shown(viewNew(parts[1], parts[3]));
+    if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await shown(viewRecording(parts[1], parts[3], parts[4] || "upload"));
+    if (parts[0] === "p" && parts[1]) return await shown(viewProject(parts[1], parts[2]));
   } catch (e) {
     if (e.message === "LOGIN") return viewLogin();
     root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="sub tight">${esc(e.message)}</p></div>`;
@@ -164,15 +169,16 @@ async function viewLogin() {
   const pwForm = `<label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" ${sb ? "" : "autofocus"} autocomplete="current-password">
       <label class="chk"><input type="checkbox" id="showpw"> Show password</label>
       <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p>`;
-  root.innerHTML = `<div class="auth"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
       <h1>${sb ? "Sign in to Demoji" : "Welcome back to Demoji"}</h1><p class="sub">Turn a screen recording into a studio-narrated product demo.</p>
       ${sb ? `<button class="sso wide" id="google" type="button">${GOOGLE_G}<span>Continue with Google</span></button>
       <div class="or"><span>or use your email</span></div>
       <label for="em">Email</label><input type="email" id="em" placeholder="you@company.com" autocomplete="email">
       <button class="primary wide" id="magic">Email me a sign-in link</button>
       <p class="small sub" id="msent" style="margin:10px 0 0">No password needed. We email you a link that signs you in.</p>
-      ${cfg.password ? `<details class="pwalt"><summary>Use the access password instead</summary>${pwForm}</details>` : ""}` : pwForm}</div>
-    <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div>`;
+      ${cfg.password ? `<details class="pwalt"><summary>Use the access password instead</summary>${pwForm}</details>` : ""}` : pwForm}</div></section>
+    <aside class="auth-art"><div class="auth-art-in"><h2>A studio-narrated demo from one screen recording.</h2>
+      <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div></aside></div>`;
   if (sb) {
     const back = location.origin + location.pathname;
     $("#google").onclick = () => { location.href = `${sb.url}/auth/v1/authorize?provider=google&redirect_to=${enc(back)}`; };
@@ -181,8 +187,8 @@ async function viewLogin() {
       if (!check([[em, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
       busy(btn, true, "Sending…");
       try {
-        const r = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${enc(back)}`, { method: "POST", headers: { apikey: sb.key, "content-type": "application/json" }, body: JSON.stringify({ email: v, create_user: true }) });
-        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 429 ? "Too many requests. Wait a minute and try again." : j.msg || j.error_description || "Could not send the link. Try again."); }
+        const r = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${enc(back)}`, { method: "POST", headers: { apikey: sb.key, "content-type": "application/json" }, body: JSON.stringify({ email: v, create_user: false }) });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 429 ? "Too many requests. Wait a minute and try again." : /signup/i.test(j.msg || j.error_description || "") ? "Demoji is invite-only right now. This email is not on the list yet." : j.msg || j.error_description || "Could not send the link. Try again."); }
         $("#msent").innerHTML = `<b style="color:var(--ok, #16a34a)">Check your inbox.</b> We sent a sign-in link to ${esc(v)}. It can take a minute; look in spam too.`;
         busy(btn, false); btn.textContent = "Send the link again";
       } catch (e) { busy(btn, false); fieldError(em, /fetch|network/i.test(e.message) ? "Could not reach the sign-in service. Check your connection and try again." : e.message); }
