@@ -559,6 +559,7 @@ function scriptChooser(id, rec, el, P) {
   el.innerHTML = `${P && !P.knowledge.length && !((P.sources || {}).urls || []).length && !((P.sources || {}).notes || []).length ? `<div class="note" style="margin-bottom:16px">Tip: a script written from your product facts is more accurate. <a href="#/p/${enc(id)}/knowledge">Add product knowledge first</a> (optional).</div>` : ""}<div class="card"><h2>What kind of video is this?</h2><p class="sub">This decides how the script is written. You can't change it later without starting a new video.</p>
     <div class="choices">${Object.entries(types).map(([k, [t, d]]) => `<label class="choice" data-k="${k}"><input type="radio" name="vt" value="${k}"><b>${t}</b><span>${d}</span></label>`).join("")}</div>
     <div class="grid g2" style="margin-top:20px"><div><label>Target length (seconds)</label><input type="number" id="s-len" value="45" min="20" max="300"></div><div><label>Tone</label><input type="text" id="s-tone" value="confident, clear, friendly"></div></div>
+    <div style="margin-top:20px"><label for="s-brief">Your instructions for the script <span class="sub tight small">(optional)</span></label><textarea id="s-brief" rows="4" maxlength="1000" placeholder="For example: Aimed at HR managers. Focus on how fast an offer letter is created. Skip the settings screens. End by inviting viewers to book a demo."></textarea><div class="sub tight small" style="margin-top:4px">Tell us what to focus on, what to leave out and who will watch. We still only state facts from your recording and product knowledge.</div></div>
     <div class="row" style="margin-top:20px"><button class="primary" id="s-gen">Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>${activity()}</div>`;
   $$(".choice", el).forEach((c) => (c.onclick = () => {
     type = c.dataset.k; $$(".choice", el).forEach((x) => x.classList.toggle("on", x === c)); $("#s-len").value = types[type][2]; $$(".ferr", el).forEach((x) => x.remove());
@@ -573,7 +574,7 @@ function scriptChooser(id, rec, el, P) {
     ]);
     if (!type || !ok) { if (!type) ch.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const btn = ev.currentTarget; busy(btn, true, "Writing the script…");
-    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type, targetSeconds: n, tone: tn.value.trim() }), $(".activity", el)); reopen(id, rec, "script"); }
+    try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/script`, { type, targetSeconds: n, tone: tn.value.trim(), brief: $("#s-brief").value.trim() }), $(".activity", el)); reopen(id, rec, "script"); }
     catch (e) { toast(e.message, true); busy(btn, false); }
   };
 }

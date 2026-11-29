@@ -80,6 +80,8 @@ export interface ScriptOptions {
   targetSeconds: number;
   tone: string;
   type: "marketing_demo" | "tutorial";
+  /** The customer's own instructions for the script (what to focus on, skip, audience). Kept for every revision. */
+  brief?: string;
   /** Customer's change request for a revision round. The script text itself is never edited by hand. */
   feedback?: string;
 }
@@ -96,7 +98,7 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   if (attempts >= MAX_SCRIPT_ATTEMPTS) throw new Error("You have used both change requests for this script. Approve it to continue.");
   const feedback = opts.feedback?.trim();
   if (prev && !feedback) throw new Error("Describe what you want changed.");
-  if (prev) { opts = { ...opts, type: prev.options?.type ?? opts.type, targetSeconds: prev.options?.targetSeconds ?? opts.targetSeconds, tone: prev.options?.tone ?? opts.tone }; }
+  if (prev) { opts = { ...opts, type: prev.options?.type ?? opts.type, targetSeconds: prev.options?.targetSeconds ?? opts.targetSeconds, tone: prev.options?.tone ?? opts.tone, brief: prev.options?.brief ?? opts.brief }; }
   log("Reading your product knowledge", 10);
   const knowledge = await compileKnowledge(project, log);
   const brand = readJson<{ name: string; tagline?: string }>(join(proj, "brand.json"));
@@ -105,11 +107,11 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   log(feedback ? "Rewriting the script with your changes" : "Writing the script", 35);
   const { storyboard, usage } = await writeStoryboard({
     brand, knowledge, observedSteps: steps, videoDurationMs: dur,
-    type: opts.type, targetSeconds: opts.targetSeconds, tone: opts.tone, language: "English",
+    type: opts.type, targetSeconds: opts.targetSeconds, tone: opts.tone, brief: opts.brief?.trim().slice(0, 1000) || undefined, language: "English",
     previous: prev ? { headline: prev.headline, scenes: prev.scenes, flags: prev.flags } : undefined, feedback,
   });
   const problems = validate(storyboard, dur, opts.targetSeconds);
-  const { feedback: _f, ...saveOpts } = opts;
+  const { feedback: _f, ...saveOpts } = { ...opts, brief: opts.brief?.trim().slice(0, 1000) || undefined };
   writeJson(sbFile, { ...storyboard, validation: problems, approved: false, options: saveOpts, videoDurationMs: dur, attempts: attempts + 1, maxAttempts: MAX_SCRIPT_ATTEMPTS, lastRequest: feedback ?? null });
   log(`Script ready (${usage.input_tokens} in / ${usage.output_tokens} out tokens). Review it before voice.`);
   log("Script ready", 100);
