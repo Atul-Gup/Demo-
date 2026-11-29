@@ -374,3 +374,27 @@ input[type=file][hidden] { display: none; }
 .card .grid.g2 { margin-top: 24px; }
 .card textarea { min-height: 112px; }
 .card .row[style*="margin-top:18px"] { margin-top: 24px !important; }
+
+/* ---- Review step (script and scenes), make-it-yours, first-run ---- */
+.scenelist { display: grid; gap: 16px; }
+.srow { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.srow:last-child { border-bottom: 0; padding-bottom: 0; }
+.srow .shot { border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.srow .shot .num { width: 24px; height: 24px; top: 8px; left: 8px; font-size: 12px; }
+.srow .shot.card { padding: 8px; } .srow .shot.card .t { font-size: 12px; margin-top: 6px; }
+.srow .shot.card img { max-height: 40%; }
+.sbody .tag { margin: 0 0 4px; }
+.sbody p { margin: 0 0 8px; font-size: 15px; line-height: 1.6; }
+.makeit { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+.makeit > div:first-child { flex: 1; min-width: 260px; }
+.welcome { background: var(--primary-50); border-color: var(--primary-100); }
+.wsteps { list-style: none; counter-reset: w; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.wsteps li { counter-increment: w; display: grid; gap: 2px; padding-left: 40px; position: relative; }
+.wsteps li::before { content: counter(w); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.wsteps li span { color: var(--muted); font-size: 13.5px; }
+.stepper { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 860px) { .srow { grid-template-columns: 1fr; } .wsteps { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .stepper { grid-template-columns: 1fr; } }
+.sbody .tag { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primary-600); margin: 0 0 4px; }
+.wsteps li { align-content: start; }
+[hidden] { display: none !important; }

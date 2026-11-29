@@ -157,6 +157,7 @@ async function route() {
     if (parts[0] === "p" && parts[1]) return await shown(viewProject(parts[1], parts[2]));
   } catch (e) {
     if (e.message === "LOGIN") return viewLogin();
+    bare(false);
     root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="sub tight">${esc(e.message)}</p></div>`;
   }
 }
@@ -215,13 +216,15 @@ async function viewProjects() {
   setCrumbs([{ t: "Projects" }]); setNav(null);
   const list = await api("/projects");
   const q0 = "";
-  const card = (p) => `<a class="proj" href="#/p/${enc(p.id)}/${p.recordings ? "videos" : "brand"}"><div class="logo-box">${p.logo ? `<img src="${media(p.logo)}" alt="">` : `<div class="avatar">${esc((p.name || "?")[0].toUpperCase())}</div>`}<span class="chip ${p.recordings ? "ok" : ""}">${p.recordings ? "Has videos" : "New"}</span></div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub tight small">${p.recordings} video${p.recordings === 1 ? "" : "s"}</span></div></a>`;
-  root.innerHTML = `<div class="pagehead"><div><h1>Projects <span class="pill info">${list.length} active</span></h1><p class="sub">One project per product. It holds the brand kit, product knowledge and your videos.</p></div>
-    <input id="psearch" type="text" placeholder="Search projects…" style="max-width:260px"></div>
-    <div class="card row" id="createbox"><input id="pname" type="text" placeholder="New project name, for example Acme" style="max-width:340px"><button class="primary" id="pcreate">Create project</button></div>
+  const card = (p) => `<a class="proj" href="#/p/${enc(p.id)}/${p.recordings ? "videos" : "new"}"><div class="logo-box">${p.logo ? `<img src="${media(p.logo)}" alt="">` : `<div class="avatar">${esc((p.name || "?")[0].toUpperCase())}</div>`}<span class="chip ${p.recordings ? "ok" : ""}">${p.recordings ? "Has videos" : "New"}</span></div><div class="meta"><b>${esc(p.name)}</b><br><span class="sub tight small">${p.recordings} video${p.recordings === 1 ? "" : "s"}</span></div></a>`;
+  root.innerHTML = `<div class="pagehead"><div><h1>Projects${list.length ? ` <span class="pill info">${list.length} active</span>` : ""}</h1><p class="sub">One project per product. It holds the brand kit, product knowledge and your videos.</p></div>
+    <input id="psearch" type="text" placeholder="Search projects…" style="max-width:260px" ${list.length ? "" : "hidden"}></div>
+    ${list.length ? "" : `<div class="card welcome"><h2>Make your first demo video</h2><p class="sub small">Three steps, about ten minutes. You approve every word before it is voiced.</p>
+      <ol class="wsteps"><li><b>Name a project</b><span>One project per product.</span></li><li><b>Add a screen recording</b><span>Record here or upload a file.</span></li><li><b>Approve the script, pick a voice</b><span>Then download your video.</span></li></ol></div>`}
+    <div class="card row" id="createbox"><input id="pname" type="text" placeholder="${list.length ? "New project name, for example Acme" : "Project name, for example Acme"}" style="max-width:340px"><button class="primary" id="pcreate">${list.length ? "Create project" : "Start"}</button></div>
     <div class="projects" id="plist"></div>`;
-  const draw = (q) => { const l = list.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())); $("#plist").innerHTML = l.map(card).join("") || '<div class="empty" style="grid-column:1/-1">' + (list.length ? "No projects match your search." : "No projects yet. Create your first one above.") + "</div>"; };
-  draw(""); $("#psearch").oninput = (e) => draw(e.target.value);
+  const draw = (q) => { const l = list.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())); $("#plist").innerHTML = l.map(card).join("") || '<div class="empty" style="grid-column:1/-1">' + (list.length ? "No projects match your search." : "") + "</div>"; };
+  draw(""); if (!list.length) $("#plist").hidden = true; $("#psearch").oninput = (e) => draw(e.target.value);
   const np = $("#newproj"); if (np) np.onclick = (e) => { e.preventDefault(); $("#pname").focus(); };
   $("#pcreate").onclick = async () => {
     const inp = $("#pname"), name = inp.value.trim();
@@ -229,7 +232,7 @@ async function viewProjects() {
     const msg = !name ? "Enter a project name, for example the name of your product." : name.length > 60 ? "That name is too long. Use 60 characters or fewer."
       : !/^[\w .\-()]+$/.test(name) || name.includes("..") ? "Use only letters, numbers, spaces, dots, dashes and brackets." : dup ? "A project with that name already exists. Choose another name." : "";
     if (!check([[inp, msg]])) return;
-    try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/brand"; } catch (e) { fieldError(inp, e.message); }
+    try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/new"; } catch (e) { fieldError(inp, e.message); }
   };
   $("#pname").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#pcreate").click(); });
 }
@@ -237,10 +240,10 @@ async function viewProjects() {
 // ---------------- project workspace ----------------
 async function viewProject(id, tab) {
   const P = await api("/projects/" + enc(id));
-  tab = ({ recordings: "videos" }[tab]) || tab || ((P.recordings.length || (P.drafts || []).length) ? "videos" : "brand");
+  tab = ({ recordings: "videos" }[tab]) || tab || ((P.recordings.length || (P.drafts || []).length) ? "videos" : "videos");
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id }]); setNav(id, tab, P.brand.name);
   const tabs = [["brand", "Brand kit"], ["knowledge", "Knowledge"], ["videos", "Videos"]];
-  root.innerHTML = `<div class="pagehead"><div><h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Set up your brand kit and product knowledge (both optional), then create a video.")}</p></div>
+  root.innerHTML = `<div class="pagehead"><div><h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Add your brand kit and product knowledge any time (both optional).")}</p></div>
     <a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>
     <div class="tabs">${tabs.map(([k, l]) => `<div class="tab ${k === tab ? "on" : ""}" data-t="${k}">${l}</div>`).join("")}</div><div id="pane"></div>`;
   $$(".tab").forEach((t) => (t.onclick = () => (location.hash = `#/p/${enc(id)}/${t.dataset.t}`)));
@@ -333,17 +336,17 @@ function paneVideos(id, P, el) {
   const when = (ms) => new Date(ms).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const drafts = P.drafts || [];
   const draftRows = drafts.map((d) => `<tr><td><b>${esc(d.name)}</b><div class="sub tight small">Saved ${when(d.createdAt)}${d.total ? " · " + fmtTime(d.total) : ""}</div></td><td><span class="pill warn">Draft</span> <span class="sub small">Deleted in ${Math.max(1, Math.ceil((d.expiresAt - Date.now()) / 86400000))} day(s) unless you use it</span></td><td style="text-align:right"><a class="btn primary" href="#/p/${enc(id)}/new/${enc(d.file)}">Continue</a></td></tr>`);
-  const recRows = P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="sub tight small">${when(r.createdAt)}</div></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "storyboard" : r.analyzed ? "script" : "upload"}">Open</a></td></tr>`);
+  const recRows = P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="sub tight small">${when(r.createdAt)}</div></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "render" : r.analyzed ? "script" : "upload"}">Open</a></td></tr>`);
   el.innerHTML = draftRows.length + recRows.length
     ? `<div class="card tablecard"><table class="list"><thead><tr><th>Video (newest first)</th><th>Progress</th><th></th></tr></thead><tbody>${[...draftRows, ...recRows].join("")}</tbody></table></div>`
     : `<div class="empty"><h2>No videos yet</h2><p class="sub">Record your screen or upload a recording to get started.</p><a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>`;
 }
 
 // ---------------- the 4-step video flow ----------------
-const FLOW = [["upload", "Upload", "Video and analysis"], ["script", "Script", "Choose type, review"], ["storyboard", "Storyboard", "Scenes and screenshots"], ["render", "Render", "Voice and final video"]];
+const FLOW = [["upload", "Upload", "Video and analysis"], ["script", "Review", "Script and scenes"], ["render", "Render", "Voice and final video"]];
 function stepper(id, rec, step, R) {
-  const avail = { upload: true, script: !!R?.analyzed, storyboard: !!R?.approved, render: !!R?.approved };
-  const done = { upload: !!R?.analyzed, script: !!R?.approved, storyboard: !!R?.approved, render: !!R?.renders?.length };
+  const avail = { upload: true, script: !!R?.analyzed, render: !!R?.approved };
+  const done = { upload: !!R?.analyzed, script: !!R?.approved, render: !!R?.renders?.length };
   return `<div class="stepper">${FLOW.map(([k, t, s], i) => `<a class="st ${k === step ? "on" : ""} ${done[k] ? "done" : ""} ${rec && avail[k] ? "" : k === "upload" && !rec ? "" : "locked"}" ${rec && avail[k] ? `href="#/p/${enc(id)}/r/${enc(rec)}/${k}"` : ""}><span class="n">${done[k] ? "✓" : i + 1}</span><span><b>${t}</b><small>${s}</small></span></a>`).join("")}</div>`;
 }
 
@@ -354,12 +357,14 @@ async function viewNew(id, draftFile) {
   root.innerHTML = `<div class="pagehead"><div><h1>New video</h1><p class="sub">Upload a screen recording of your product. We prepare it and analyze it for you.</p></div></div>${stepper(id, null, "upload")}
     <div class="grid g2 twin" id="twin"><div class="card"><span class="pill info">Record</span><h2 style="margin-top:8px">Record your screen</h2><p class="sub small">Capture a browser tab or window right here. Your recording is saved as a draft the moment you stop.</p><div id="rec" class="recbox"></div></div>
     <div class="card"><span class="pill soft">Upload</span><h2 style="margin-top:8px">Upload a video</h2><p class="sub small">Already have a screen recording? Drop it here.</p><div class="drop" id="rdrop"><b>Drop a screen recording here</b> or <label>choose a file<input type="file" id="rfile" accept="video/*" hidden></label><br><small>MP4, MOV or WebM. It is converted to a steady 30 fps MP4 first.</small></div></div></div>
+    <div class="card makeit" id="makeit"><div><h2>Make it yours <span class="pill">Optional</span></h2><p class="sub tight small">Add your logo and colours, and product facts so the script stays accurate. Do the knowledge before the script is written; the brand kit any time before rendering.</p></div>
+      <div class="row"><a class="btn" href="#/p/${enc(id)}/brand">${P.brand.logo ? "✓ " : ""}Brand kit</a><a class="btn" href="#/p/${enc(id)}/knowledge">${P.knowledge.length ? "✓ " : ""}Knowledge${P.knowledge.length ? " (" + P.knowledge.length + ")" : ""}</a></div></div>
     <div class="card" id="rstat" hidden><div class="row spread" style="margin-top:16px"><b id="rlabel">Uploading…</b><span class="sub tight small" id="rpct"></span></div><div class="progress"><i id="rbar"></i></div>${activity()}</div>`;
   // begin(): starts the preparation job for this video (upload a file, or turn a saved draft into a video).
   const go = async (rec, begin) => {
     if (!rec) return;
     if (P.recordings.some((r) => r.name.toLowerCase() === rec.toLowerCase()) && !confirm(`A video named "${rec}" already exists in this project. Replace it?`)) return;
-    $("#twin").hidden = true; $("#rstat").hidden = false;
+    $("#twin").hidden = true; $("#makeit").hidden = true; $("#rstat").hidden = false;
     const label = $("#rlabel"), bar = $("#rbar"), act = $(".activity");
     try {
       const job = await begin((p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
@@ -370,7 +375,7 @@ async function viewNew(id, draftFile) {
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(name)}/analyze`), act);
       bar.style.width = "100%";
       location.hash = `#/p/${enc(id)}/r/${enc(name)}/script`;
-    } catch (e) { toast(e.message, true); $("#twin").hidden = false; $("#rstat").hidden = true; }
+    } catch (e) { toast(e.message, true); $("#twin").hidden = false; $("#makeit").hidden = false; $("#rstat").hidden = true; }
   };
   const useDraft = (d, name, trim) => go(name, () => post(`/projects/${enc(id)}/drafts/${enc(d.file)}/use`, { name, start: trim.start, end: trim.end }));
   const upFile = (file) => {
@@ -394,10 +399,11 @@ async function viewRecording(id, rec, step) {
   const P = await api("/projects/" + enc(id));
   const R = P.recordings.find((r) => r.name === rec);
   if (!R) throw new Error("Video not found");
+  if (step === "storyboard") step = "script"; // old links: the storyboard now lives in the review step
   if (!FLOW.some(([k]) => k === step)) step = "upload";
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id, href: `#/p/${enc(id)}/videos` }, { t: rec }]); setNav(id, "videos", P.brand.name);
   root.innerHTML = `<div class="pagehead"><div><h1>${esc(rec)}</h1><p class="sub">${esc(P.brand.name || id)}</p></div></div>${stepper(id, rec, step, R)}<div id="pane"></div>`;
-  ({ upload: stepUpload, script: stepScript, storyboard: stepStoryboard, render: stepRender }[step])(id, rec, P, R, $("#pane"));
+  ({ upload: stepUpload, script: stepScript, render: stepRender }[step])(id, rec, P, R, $("#pane"));
 }
 const reopen = (id, rec, step) => { const h = `#/p/${enc(id)}/r/${enc(rec)}/${step}`; if (location.hash === h) route(); else location.hash = h; };
 
@@ -452,13 +458,13 @@ async function stepScript(id, rec, P, R, el) {
   if (!R.analyzed) { el.innerHTML = `<div class="empty">Analyze the video first.<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/upload">Go to step 1</a></div>`; return; }
   let sb = null;
   try { sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`); } catch {}
-  return sb ? scriptReview(id, rec, sb, el) : scriptChooser(id, rec, el);
+  return sb ? scriptReview(id, rec, sb, el, P) : scriptChooser(id, rec, el, P);
 }
 
-function scriptChooser(id, rec, el) {
+function scriptChooser(id, rec, el, P) {
   const types = { marketing_demo: ["Marketing demo", "Lead with the outcome. 3 to 5 key moments, ends with a call to action. About 30 to 90 seconds.", 45], tutorial: ["Tutorial", "Walk through the steps in order so a new user can follow along. About 2 to 5 minutes.", 150] };
   let type = "";
-  el.innerHTML = `<div class="card"><h2>What kind of video is this?</h2><p class="sub">This decides how the script is written. You can't change it later without starting a new video.</p>
+  el.innerHTML = `${P && !P.knowledge.length && !((P.sources || {}).urls || []).length && !((P.sources || {}).notes || []).length ? `<div class="note" style="margin-bottom:16px">Tip: a script written from your product facts is more accurate. <a href="#/p/${enc(id)}/knowledge">Add product knowledge first</a> (optional).</div>` : ""}<div class="card"><h2>What kind of video is this?</h2><p class="sub">This decides how the script is written. You can't change it later without starting a new video.</p>
     <div class="choices">${Object.entries(types).map(([k, [t, d]]) => `<label class="choice" data-k="${k}"><input type="radio" name="vt" value="${k}"><b>${t}</b><span>${d}</span></label>`).join("")}</div>
     <div class="grid g2" style="margin-top:20px"><div><label>Target length (seconds)</label><input type="number" id="s-len" value="45" min="20" max="300"></div><div><label>Tone</label><input type="text" id="s-tone" value="confident, clear, friendly"></div></div>
     <div class="row" style="margin-top:20px"><button class="primary" id="s-gen">Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>${activity()}</div>`;
@@ -481,13 +487,13 @@ function scriptChooser(id, rec, el) {
 }
 
 const sceneLabel = (s, sb) => (s.kind === "intro" ? "Opening" : s.kind === "outro" ? "Closing" : s.title || s.id);
-function scriptReview(id, rec, sb, el) {
+function scriptReview(id, rec, sb, el, P) {
   const max = sb.maxAttempts || 3, used = sb.attempts || 1, left = Math.max(0, max - used), words = sb.scenes.reduce((n, s) => n + s.narration.trim().split(/\s+/).length, 0);
   const typeName = (sb.options && sb.options.type) === "tutorial" ? "Tutorial" : "Marketing demo";
   el.innerHTML = `<div class="grid g21" style="align-items:start">
     <div class="card"><div class="row spread" style="margin-bottom:12px"><div><h2 style="margin:0">Your script</h2><div class="sub tight small">${typeName} · about ${Math.round(words / 2.5 + sb.scenes.length * 0.35)} seconds · ${sb.scenes.length} scenes</div></div>${sb.approved ? '<span class="pill ok">✓ Approved</span>' : '<span class="pill warn">Awaiting your approval</span>'}</div>
-      <div class="scriptbox" tabindex="0" aria-label="Script (read only)">${sb.scenes.map((s) => `<span class="tag">${esc(sceneLabel(s, sb))}</span><p>${esc(s.narration)}</p>`).join("")}</div>
-      <p class="sub tight small" style="margin-top:10px">The script can't be edited directly, because every line is timed to match your footage. To change something, describe it on the right and we will rewrite it.</p>
+      <div class="scenelist">${sb.scenes.map((s, i) => `<article class="srow">${sceneShot(id, rec, sb, P, s, i)}<div class="sbody"><span class="tag">${esc(sceneLabel(s, sb))}</span><p>${esc(s.narration)}</p>${s.grounded ? "" : '<span class="pill warn">Check this line</span>'}</div></article>`).join("")}</div>
+      <p class="sub tight small" style="margin-top:16px">The script can't be edited directly, because every line is timed to match your footage. To change something, describe it on the right and we will rewrite it.</p>
       </div>
     <div>
       <div class="card"><div class="row spread"><h2 style="margin:0">Request changes</h2><div class="meter" title="${left} of ${max - 1} changes left">${Array.from({ length: max - 1 }, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div></div>
@@ -495,7 +501,7 @@ function scriptReview(id, rec, sb, el) {
         ${sb.lastRequest ? `<div class="quote" style="margin-bottom:12px"><b>Last request:</b> ${esc(sb.lastRequest)}</div>` : ""}
         <textarea id="fb" rows="6" placeholder="For example: Make the opening shorter, mention certificates, and skip the filter step." ${left ? "" : "disabled"}></textarea>
         <div style="margin-top:12px"><button id="regen" ${left ? "" : "disabled"}>Rewrite the script</button></div>${activity()}</div>
-      <div class="card"><h2>Happy with it?</h2><p class="sub small">Approving locks the script. Next you will see every scene with a screenshot.</p><button class="primary" id="ok" style="width:100%;justify-content:center">${sb.approved ? "Continue to storyboard →" : "Approve script →"}</button></div>
+      <div class="card"><h2>Happy with it?</h2><p class="sub small">Approving locks the script and the scenes. Next you choose a voice and render.</p><button class="primary" id="ok" style="width:100%;justify-content:center">${sb.approved ? "Continue to render →" : "Approve and continue →"}</button></div>
     </div></div>`;
   $("#regen").onclick = async (ev) => {
     const fbEl = $("#fb"), feedback = fbEl.value.trim();
@@ -507,28 +513,20 @@ function scriptReview(id, rec, sb, el) {
   };
   $("#ok").onclick = async (ev) => {
     const btn = ev.currentTarget; busy(btn, true, "Approving…");
-    try { if (!sb.approved) await post(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard/approve`); reopen(id, rec, "storyboard"); }
+    try { if (!sb.approved) await post(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard/approve`); reopen(id, rec, "render"); }
     catch (e) { toast(e.message, true); busy(btn, false); }
   };
 }
 
-// Step 3: every scene, topic by topic, with a screenshot of the footage it uses.
-async function stepStoryboard(id, rec, P, R, el) {
-  if (!R.approved) { el.innerHTML = `<div class="empty">Approve the script first.<br><br><a class="btn primary" href="#/p/${enc(id)}/r/${enc(rec)}/script">Go to script</a></div>`; return; }
-  const sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`);
+// A thumbnail for one scene: a frame of the footage it uses, or the opening and closing card.
+function sceneShot(id, rec, sb, P, s, i) {
   const b = P.brand, logo = b.logo ? media(`/files/${enc(id)}/${b.logo}`) : "";
-  const fmt = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  const shot = (s, i) => {
-    if (s.kind === "step" && s.source_range_ms) {
-      const t = ((s.source_range_ms[0] + s.source_range_ms[1]) / 2000).toFixed(1);
-      return `<div class="shot"><img loading="lazy" alt="Screenshot of ${esc(s.title || "scene")}" src="${media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/frame?t=${t}&crop=1&w=720`)}"><span class="num">${i + 1}</span></div>`;
-    }
-    const title = s.kind === "intro" ? sb.headline : s.title || "Book a demo";
-    return `<div class="shot card"><span class="num">${i + 1}</span>${logo ? `<img src="${logo}" alt="">` : `<div class="t" style="font-size:26px">${esc(b.name || id)}</div>`}<div class="t">${esc(title)}</div></div>`;
-  };
-  el.innerHTML = `<div class="card row spread"><div><h2 style="margin:0">Storyboard</h2><p class="sub tight small">${sb.scenes.length} scenes in order. Each shows the part of your recording it uses and what is said over it.</p></div><div class="row"><a class="btn" href="#/p/${enc(id)}/r/${enc(rec)}/script">← Back to script</a><button class="primary" id="next">Continue to render →</button></div></div>
-    <div class="scenes">${sb.scenes.map((s, i) => `<article class="scene">${shot(s, i)}<div class="body"><div class="meta"><span class="badge ${s.kind}">${s.kind === "step" ? "Scene" : s.kind === "intro" ? "Opening" : "Closing"}</span>${s.source_range_ms ? `<span class="pill">${fmt(s.source_range_ms[0])}–${fmt(s.source_range_ms[1])} of footage</span>` : ""}${s.grounded ? "" : '<span class="pill warn">Check this line</span>'}</div><h3>${esc(sceneLabel(s, sb))}</h3><p class="say">${esc(s.narration)}</p></div></article>`).join("")}</div>`;
-  $("#next").onclick = () => reopen(id, rec, "render");
+  if (s.kind === "step" && s.source_range_ms) {
+    const t = ((s.source_range_ms[0] + s.source_range_ms[1]) / 2000).toFixed(1);
+    return `<div class="shot"><img loading="lazy" alt="Screenshot of ${esc(s.title || "scene")}" src="${media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/frame?t=${t}&crop=1&w=480`)}"><span class="num">${i + 1}</span></div>`;
+  }
+  const title = s.kind === "intro" ? sb.headline : s.title || "Book a demo";
+  return `<div class="shot card"><span class="num">${i + 1}</span>${logo ? `<img src="${logo}" alt="">` : `<div class="t" style="font-size:20px">${esc(b.name || id)}</div>`}<div class="t">${esc(title)}</div></div>`;
 }
 
 // Step 4: voice, movement, render, watch and download.
