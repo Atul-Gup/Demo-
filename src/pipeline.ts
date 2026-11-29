@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sampleFrames } from "./sample.js";
 import { labelFrames } from "./label.js";
@@ -72,6 +72,8 @@ export async function analyzeRecording(project: string, rec: string, log: Log) {
   log("Understanding what happens on screen", 40);
   const { steps, usage } = await labelFrames(frames);
   writeJson(join(out, "observed_steps.json"), { steps });
+  // A new analysis makes any earlier script stale (it was timed to the old steps), so the customer starts the script fresh.
+  rmSync(join(out, "storyboard.json"), { force: true });
   log(`Found ${steps.length} steps (${usage.input_tokens} in / ${usage.output_tokens} out tokens)`);
   log("Analysis complete", 100);
 }

@@ -458,16 +458,22 @@ async function viewNew(id, draftFile) {
     if (P.recordings.some((r) => r.name.toLowerCase() === rec.toLowerCase()) && !confirm(`A video named "${rec}" already exists in this project. Replace it?`)) return;
     $("#twin").hidden = true; $("#makeit").hidden = true; $("#rstat").hidden = false;
     const label = $("#rlabel"), bar = $("#rbar"), act = $(".activity");
+    let uploaded = null;
     try {
       const job = await begin((p) => { bar.style.width = p + "%"; $("#rpct").textContent = p + "%"; });
       label.textContent = "Preparing the video…"; $("#rpct").textContent = ""; bar.style.width = "40%";
       const done = await waitJob(job, act);
-      const name = (done.result && done.result.rec) || rec;
+      const name = (done.result && done.result.rec) || rec; uploaded = name;
       label.textContent = "Analyzing the video…"; bar.style.width = "70%";
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(name)}/analyze`), act);
       bar.style.width = "100%";
       location.hash = `#/p/${enc(id)}/r/${enc(name)}/script`;
-    } catch (e) { toast(e.message, true); $("#twin").hidden = false; $("#makeit").hidden = false; $("#rstat").hidden = true; }
+    } catch (e) {
+      toast(e.message, true);
+      // The video itself is saved. Only the analysis failed, so go to the video page where "Analyze video" tries again.
+      if (uploaded) { toast("Your video is saved. Press Analyze video to try again.", true); location.hash = `#/p/${enc(id)}/r/${enc(uploaded)}/upload`; return; }
+      $("#twin").hidden = false; $("#makeit").hidden = false; $("#rstat").hidden = true;
+    }
   };
   const useDraft = (d, name, trim) => go(name, () => post(`/projects/${enc(id)}/drafts/${enc(d.file)}/use`, { name, start: trim.start, end: trim.end }));
   const upFile = (file) => {
@@ -538,6 +544,7 @@ async function stepUpload(id, rec, P, R, el) {
     toast("Crop saved.");
   };
   $("#an").onclick = async (ev) => {
+    if (R.hasScript && !confirm("Analyzing again starts the script over: your current script and its approval will be removed, because they were written from the old analysis. Videos you already rendered are kept. Continue?")) return;
     const btn = ev.currentTarget; busy(btn, true, "Analyzing…");
     try { await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/analyze`), $(".activity", el)); reopen(id, rec, "upload"); }
     catch (e) { toast(e.message, true); busy(btn, false); }
@@ -560,7 +567,8 @@ function scriptChooser(id, rec, el, P) {
     <div class="choices">${Object.entries(types).map(([k, [t, d]]) => `<label class="choice" data-k="${k}"><input type="radio" name="vt" value="${k}"><b>${t}</b><span>${d}</span></label>`).join("")}</div>
     <div class="grid g2" style="margin-top:20px"><div><label>Target length (seconds)</label><input type="number" id="s-len" value="45" min="20" max="300"></div><div><label>Tone</label><input type="text" id="s-tone" value="confident, clear, friendly"></div></div>
     <div style="margin-top:20px"><label for="s-brief">Your instructions for the script <span class="sub tight small">(optional)</span></label><textarea id="s-brief" rows="4" maxlength="1000" placeholder="For example: Aimed at HR managers. Focus on how fast an offer letter is created. Skip the settings screens. End by inviting viewers to book a demo."></textarea><div class="sub tight small" style="margin-top:4px">Tell us what to focus on, what to leave out and who will watch. We still only state facts from your recording and product knowledge.</div></div>
-    <div class="row" style="margin-top:20px"><button class="primary" id="s-gen">Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>${activity()}</div>`;
+    <div class="row" style="margin-top:20px"><button class="primary" id="s-gen">Write the script</button><span class="sub tight small">You will be able to review it and request up to two changes.</span></div>
+    <p class="sub tight small" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">Does the script look like it misunderstood your recording? <a href="#/p/${enc(id)}/r/${enc(rec)}/upload">Analyze the video again</a>, or adjust the product area first.</p>${activity()}</div>`;
   $$(".choice", el).forEach((c) => (c.onclick = () => {
     type = c.dataset.k; $$(".choice", el).forEach((x) => x.classList.toggle("on", x === c)); $("#s-len").value = types[type][2]; $$(".ferr", el).forEach((x) => x.remove());
   }));
