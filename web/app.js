@@ -158,6 +158,7 @@ async function route() {
   try {
     if (!parts.length) return await shown(viewProjects());
     if (parts[0] === "requests") return await shown(viewRequests());
+    if (parts[0] === "signin") return await viewLogin(true);
     if (parts[0] === "p" && parts[1] && parts[2] === "new") return await shown(viewNew(parts[1], parts[3]));
     if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await shown(viewRecording(parts[1], parts[3], parts[4] || "upload"));
     if (parts[0] === "p" && parts[1]) return await shown(viewProject(parts[1], parts[2]));
@@ -170,7 +171,35 @@ async function route() {
 
 const GOOGLE_G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.5 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
 
-async function viewLogin() {
+// While the product is invite-only (window.DEMO_INVITE_ONLY in config.js), visitors see this page instead of sign-in.
+// The sign-in page is untouched and still reachable at #/signin for people on the invite list.
+function viewInvite() {
+  bare(true); setCrumbs([]);
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+      <span class="pill info invite-pill">Invite only</span>
+      <h1>Demoji is invite-only for now</h1><p class="sub">We are letting in a small group of teams first. Leave your email and we will send you an invite when your turn comes.</p>
+      <label for="rq">Your email</label><input type="email" id="rq" placeholder="you@company.com" autocomplete="email" autofocus>
+      <button type="button" class="primary wide" id="reqgo">Request an invite</button>
+      <p class="small sub" id="reqmsg" style="margin:16px 0 0">No spam. We only use your email to send your invite.</p></div></section>
+    <aside class="auth-art"><div class="auth-art-in"><h2>A studio-narrated demo from one screen recording.</h2>
+      <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div></aside></div>`;
+  const send = async () => {
+    const rq = $("#rq"), v = rq.value.trim();
+    if (!check([[rq, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
+    busy($("#reqgo"), true, "Sending…");
+    try {
+      const r = await fetch(API + "/api/request-access", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: v }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not send the request. Try again.");
+      $("#reqmsg").innerHTML = "<b style=\"color:var(--ok)\">Thanks.</b> You are on the list. We will email you when your invite is ready.";
+      $("#reqgo").hidden = true; rq.disabled = true;
+    } catch (e) { busy($("#reqgo"), false); fieldError(rq, /fetch|network/i.test(e.message) ? "Could not reach the server. Check your connection and try again." : e.message); }
+  };
+  $("#reqgo").onclick = send;
+  $("#rq").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+}
+
+async function viewLogin(direct) {
+  if (window.DEMO_INVITE_ONLY && !direct) return viewInvite();
   bare(true); setCrumbs([]);
   const cfg = await getAuthCfg(), sb = cfg.supabase;
   const pwForm = `<label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" ${sb ? "" : "autofocus"} autocomplete="current-password">

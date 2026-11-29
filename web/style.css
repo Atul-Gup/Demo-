@@ -414,3 +414,4 @@ input[type=file][hidden] { display: none; }
 .sharebox { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sharebox input { flex: 1; min-width: 200px; padding: 8px 12px; font-size: 13px; }
 .card .g3 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.invite-pill { margin-bottom: 16px; font-size: 13px; padding: 4px 12px; }
