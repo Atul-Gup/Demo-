@@ -517,7 +517,8 @@ app.onError((e, c) => {
   return c.json({ error: status === 500 ? customerMessage(e) : e.message }, status as 400);
 });
 
-if (HOST !== "127.0.0.1" && !AUTH_ON) { console.error("Refusing to listen on a public address without APP_PASSWORD or SUPABASE_URL."); process.exit(1); }
+// DEV_OPEN=1 is only for the throwaway dev environment: no sign-in, everyone acts as the owner. Never set it in production.
+if (HOST !== "127.0.0.1" && !AUTH_ON && process.env.DEV_OPEN !== "1") { console.error("Refusing to listen on a public address without APP_PASSWORD or SUPABASE_URL."); process.exit(1); }
 // Drafts live for 7 days, then are deleted (checked at start and every hour).
 const DRAFT_TTL_MS = 7 * 24 * 3600 * 1000;
 function purgeDrafts() {
