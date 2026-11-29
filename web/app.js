@@ -292,9 +292,9 @@ function paneKnowledge(id, P, el) {
   const s = P.sources || {};
   el.innerHTML = `<div class="card"><h2>Product knowledge</h2><p class="sub">Optional. The script may only claim what is in these sources or visible on screen. Add any mix of files, links and notes. With nothing here, the script is based on the recording alone.</p>
     <div class="drop" id="kdrop"><b>Drop files here</b> or <label>choose files<input type="file" id="kfiles" multiple hidden></label><br><small>Text, Markdown, PowerPoint, Word, PDF, images</small></div>
-    <div id="klist" style="margin-top:12px">${P.knowledge.map((k) => `<div class="row spread" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(k.name)} <span class="pill">${Math.round(k.size / 1024)} KB</span></span><button class="ghost" data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub tight small" style="padding-top:8px">No files yet.</div>'}</div>
-    <div class="grid g2" style="margin-top:20px"><div><label>Website links (one per line)</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com">${esc((s.urls || []).join("\n"))}</textarea></div>
-    <div><label>Notes: tone, words to use or avoid, rules (one per line)</label><textarea id="k-notes" rows="4">${esc((s.notes || []).join("\n"))}</textarea></div></div>
+    <div id="klist" class="klist">${P.knowledge.map((k) => `<div class="krow"><span>${esc(k.name)} <span class="pill">${Math.round(k.size / 1024)} KB</span></span><button class="ghost" data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub tight small knone">No files added yet.</div>'}</div>
+    <div class="grid g2" style="margin-top:20px"><div><label>Website links</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com&#10;One link per line">${esc((s.urls || []).join("\n"))}</textarea></div>
+    <div><label>Notes for the script</label><textarea id="k-notes" rows="4" placeholder="Tone, words to use or avoid, rules. One per line.">${esc((s.notes || []).join("\n"))}</textarea></div></div>
     <div class="row" style="margin-top:18px"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/videos">Continue to videos →</a></div>${activity()}</div>`;
   const send = async (files) => {
     files = [...files];
