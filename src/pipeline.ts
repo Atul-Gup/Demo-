@@ -38,7 +38,9 @@ export async function compileKnowledge(project: string, log: Log): Promise<strin
   const dir = join(projectPath(project), "knowledge");
   mkdirSync(dir, { recursive: true });
   log("Reading your product documents", 30);
-  const docs = await loadKnowledge(dir);
+  let website = "";
+  try { website = JSON.parse(readFileSync(join(projectPath(project), "brand.json"), "utf8")).website ?? ""; } catch { /* no brand file yet */ }
+  const docs = await loadKnowledge(dir, website);
   for (const d of docs) log(`knowledge: ${d.kind} ${d.source}${d.text ? ` (${d.text.length} chars)` : ""}`);
   const text = docs.filter((d) => d.text).map((d) => `# SOURCE: ${d.source}\n${d.text}`).join("\n\n");
   writeFileSync(join(projectPath(project), "knowledge.compiled.md"), text);

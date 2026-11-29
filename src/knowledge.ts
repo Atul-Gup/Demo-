@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import JSZip from "jszip";
+import { domainsIn, fetchPublic, urlsIn } from "./site.js";
 
 /**
  * Knowledge sources, any mix of:
@@ -43,9 +44,7 @@ async function officeText(file: string, ext: string): Promise<string> {
 }
 
 async function urlText(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { "user-agent": "demo-engine" } });
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
-  const html = await res.text();
+  const html = (await fetchPublic(url)).body.toString("utf8");
   return decode(
     html
       .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ")
@@ -56,7 +55,11 @@ async function urlText(url: string): Promise<string> {
   ).trim();
 }
 
-export async function loadKnowledge(dir: string): Promise<KnowledgeDoc[]> {
+/**
+ * `website` is the company website from the brand kit: it is always read, so the script knows what the company does
+ * even when the customer only uploaded slides. Web addresses written inside the customer's own files are read too (up to 3).
+ */
+export async function loadKnowledge(dir: string, website?: string): Promise<KnowledgeDoc[]> {
   const docs: KnowledgeDoc[] = [];
   for (const name of readdirSync(dir)) {
     const file = join(dir, name);
@@ -78,6 +81,20 @@ export async function loadKnowledge(dir: string): Promise<KnowledgeDoc[]> {
       }
     }
     if (s.notes?.length) docs.push({ source: "notes", kind: "text", text: s.notes.join("\n") });
+  }
+  // Websites that are not listed yet: the brand website first, then addresses found in the customer's own documents.
+  const key = (u: string) => { try { const x = new URL(u); return x.hostname.replace(/^www\./, "") + x.pathname.replace(/\/$/, ""); } catch { return u; } };
+  const listed = new Set(docs.filter((d) => /^https?:/.test(d.source)).map((d) => key(d.source.replace(/ \(.*$/, ""))));
+  const text = docs.map((d) => d.text ?? "").join("\n");
+  const auto = [...(website && /^https?:\/\//i.test(website) ? [website] : []), ...urlsIn(text), ...domainsIn(text)];
+  let added = 0;
+  for (const u of auto) {
+    if (listed.has(key(u)) || (added >= 3 && u !== website)) continue;
+    listed.add(key(u));
+    try {
+      const t = (await urlText(u)).slice(0, 20000);
+      if (t.length > 200) { docs.push({ source: `${u} (website)`, kind: "text", text: t }); if (u !== website) added++; }
+    } catch (e) { console.warn("skipped website:", e instanceof Error ? e.message : e); }
   }
   return docs;
 }

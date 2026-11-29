@@ -13,6 +13,7 @@ import {
 } from "./pipeline.js";
 import { VOICES } from "./voices.js";
 import { summarize, withLedger } from "./usage.js";
+import { BG_STYLES, defaultStyleFor, previewBackground, resolveBrandInfo } from "./backgrounds.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 4173);
@@ -349,6 +350,24 @@ app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
   const vf = [c.req.query("crop") && set.crop?.length === 4 ? `crop=${set.crop[2]}:${set.crop[3]}:${set.crop[0]}:${set.crop[1]}` : "", c.req.query("w") ? `scale=${Math.min(1280, Math.max(160, Number(c.req.query("w")) || 640))}:-2` : ""].filter(Boolean).join(",");
   const jpg = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), ...(vf ? ["-vf", vf] : []), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000 });
   return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } });
+});
+// Background styles to pick from before rendering, with what we know about the customer's brand.
+let bgQueue: Promise<unknown> = Promise.resolve(); // one background is painted at a time (they share a work folder)
+app.get("/api/projects/:p/backgrounds", async (c) => {
+  const p = proj(c), dir = projectPath(p), work = join(dir, "output", ".bg");
+  mkdirSync(work, { recursive: true });
+  const info = await resolveBrandInfo(dir, work);
+  return c.json({
+    styles: BG_STYLES, default: defaultStyleFor(!!info.logo),
+    brand: { name: info.name, tagline: info.tagline, website: info.website, hasLogo: !!info.logo, colors: info.colors, from: info.from },
+  });
+});
+app.get("/api/projects/:p/recordings/:rec/background/:id", async (c) => {
+  const p = proj(c), rec = safe(c.req.param("rec")), id = c.req.param("id");
+  if (!BG_STYLES.some((s) => s.id === id)) throw new HttpError(404, "Unknown background");
+  const run = bgQueue.then(() => previewBackground(projectPath(p), rec, id, join(projectPath(p), "output", ".bg")));
+  bgQueue = run.catch(() => undefined);
+  return new Response(new Uint8Array(await run), { headers: { "content-type": "image/png", "cache-control": "no-cache" } });
 });
 // What this video cost us to make (owner only): every Claude call and every voice request, priced from the published rates.
 app.get("/api/projects/:p/recordings/:rec/usage", (c) => {

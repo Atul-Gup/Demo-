@@ -638,6 +638,11 @@ async function stepRender(id, rec, P, R, el) {
   const saved = (localStorage.getItem("voice") || "voice:shubh").replace(/^sarvam:/, "voice:");
   const zoomSaved = (R.settings && R.settings.zoom) || "off";
   const bgSaved = (R.settings && R.settings.background) || { mode: "brand" };
+  // Ready-made backgrounds (3 carry the company's own branding), previewed with this recording.
+  const BG = await api(`/projects/${enc(id)}/backgrounds`).catch(() => null);
+  const bgSel = BG ? (bgSaved.mode === "style" && BG.styles.some((s) => s.id === bgSaved.id) ? bgSaved.id : R.settings && R.settings.background && bgSaved.mode === "brand" ? "brand" : BG.default) : "";
+  const bgTile = (s) => `<label class="bgtile"><input type="radio" name="bgstyle" value="${s.id}" ${s.id === bgSel ? "checked" : ""}><span class="bgimg"><img alt="${esc(s.name)} background preview" loading="lazy" src="${media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/background/${s.id}`)}"></span><b>${esc(s.name)}</b><span class="sub tight small">${esc(s.blurb)}</span></label>`;
+  const bgBrand = BG ? `<p class="sub small bginfo">Branding we found: <b>${esc(BG.brand.name)}</b>${BG.brand.tagline ? ` · “${esc(BG.brand.tagline.length > 70 ? BG.brand.tagline.slice(0, 70) + "…" : BG.brand.tagline)}”` : ""}${BG.brand.website ? ` · ${esc(BG.brand.website.replace(/^https?:\/\/(www\.)?/, ""))}` : ""}<br>Logo from ${esc(BG.brand.from.logo)}. Colours from ${esc(BG.brand.from.colors)}. <a href="#/p/${enc(id)}/brand">Edit in Brand kit</a></p>` : "";
   const vcard = (v) => `<label class="vcard ${v.recommended ? "rec" : ""}"><input type="radio" name="voice" value="${v.id}" ${v.id === saved ? "checked" : ""}>
     <span class="tick" aria-hidden="true"></span>
     <span class="vbody"><span class="vtop"><b>${esc(v.label)}</b>${v.recommended ? `<span class="pill star">★ Recommended</span>` : ""}${v.gender ? `<span class="pill">${v.gender === "male" ? "Male" : "Female"}</span>` : ""}${v.tone ? `<span class="pill soft">${esc(v.tone)}</span>` : ""}</span>
@@ -650,12 +655,16 @@ async function stepRender(id, rec, P, R, el) {
     <h3 class="vh">Recommended for product demos</h3><div class="vlist">${recd.map(vcard).join("")}</div>
     <h3 class="vh">Other voices</h3><div class="vlist">${others.map(vcard).join("")}</div>
     <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div></div>
-    <div class="card"><h2>Look of the video</h2><div class="grid g3">
-    <div><label>Background</label><select id="bgm"><option value="brand">Brand gradient (default)</option><option value="solid">Solid colour</option><option value="image">My own image</option></select>
-      <div id="bgx" style="margin-top:10px"></div></div>
+    ${BG ? `<div class="card"><h2>Background</h2><p class="sub">Pick a background for your video. The previews show your own recording.</p>${bgBrand}
+      <h3 class="vh">Branded for you</h3><div class="bggrid">${BG.styles.filter((s) => s.group === "brand").map(bgTile).join("")}</div>
+      <h3 class="vh">Other styles</h3><div class="bggrid">${BG.styles.filter((s) => s.group !== "brand").map(bgTile).join("")}</div>
+      <details class="more"><summary>More: a solid colour or your own image</summary><div style="margin-top:12px;max-width:340px"><label for="bgm">Use instead of a style</label><select id="bgm"><option value="style">No, use the style I picked above</option><option value="solid">Solid colour</option><option value="image">My own image</option></select><div id="bgx" style="margin-top:10px"></div></div></details></div>` : ""}
+    <div class="card"><h2>Look of the video</h2><div class="grid ${BG ? "g2" : "g3"}">
+    ${BG ? "" : `<div><label>Background</label><select id="bgm"><option value="brand">Brand gradient (default)</option><option value="solid">Solid colour</option><option value="image">My own image</option></select>
+      <div id="bgx" style="margin-top:10px"></div></div>`}
     <div><label>Screen movement</label><select id="z"><option value="off" ${zoomSaved === "off" ? "selected" : ""}>Fixed screen (no zoom)</option><option value="push" ${zoomSaved === "push" ? "selected" : ""}>Slow push-in</option><option disabled>Follow clicks (coming soon)</option></select></div>
     <div><label>Language</label><select disabled><option>English (India)</option></select></div></div>
-    <p class="sub small" style="margin-top:12px">The default background uses your brand colours. Without a brand kit it uses the Demoji palette.</p>
+    ${BG ? "" : '<p class="sub small" style="margin-top:12px">The default background uses your brand colours. Without a brand kit it uses the Demoji palette.</p>'}
     </div></div>
     <aside class="split-side"><div class="card"><h2>Render</h2><p class="sub small">Rendering usually takes about a minute.</p>
     <button class="primary wide" id="go">Render video</button>${activity()}</div>
@@ -679,7 +688,7 @@ async function stepRender(id, rec, P, R, el) {
   $("#vtoggle").onclick = () => { const p = $("#vpick"); p.hidden = !p.hidden; $("#vtoggle").textContent = p.hidden ? "Change voice" : "Done"; $("#vtoggle").setAttribute("aria-expanded", String(!p.hidden)); syncVoice(); };
   // Background choice: brand gradient, solid colour or the customer's own image.
   let bgImage = bgSaved.image || "";
-  $("#bgm").value = bgSaved.mode;
+  $("#bgm").value = BG ? (["solid", "image"].includes(bgSaved.mode) ? bgSaved.mode : "style") : bgSaved.mode;
   const bgDraw = () => {
     const m = $("#bgm").value;
     $("#bgx").innerHTML = m === "solid" ? `<input type="color" id="bgc" value="${esc(bgSaved.color || "#0B1228")}" style="height:40px;width:100%">`
@@ -714,6 +723,7 @@ async function stepRender(id, rec, P, R, el) {
     const btn = ev.currentTarget; busy(btn, true, "Rendering…");
     try {
       const mode = $("#bgm").value, background = { mode };
+      if (mode === "style") background.id = (el.querySelector('input[name="bgstyle"]:checked') || {}).value || BG.default;
       if (mode === "solid") background.color = $("#bgc").value;
       if (mode === "image") {
         const f = $("#bgf") && $("#bgf").files[0];

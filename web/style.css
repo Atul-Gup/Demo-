@@ -415,3 +415,14 @@ input[type=file][hidden] { display: none; }
 .sharebox input { flex: 1; min-width: 200px; padding: 8px 12px; font-size: 13px; }
 .card .g3 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .invite-pill { margin-bottom: 16px; font-size: 13px; padding: 4px 12px; }
+
+.bggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 8px; }
+.bgtile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .12s, box-shadow .12s; }
+.bgtile:hover { border-color: #C7CBEA; }
+.bgtile input { position: absolute; opacity: 0; pointer-events: none; }
+.bgtile:has(input:checked) { border-color: var(--primary, #4F46E5); box-shadow: 0 0 0 3px #E0E7FF; }
+.bgtile:has(input:focus-visible) { outline: 2px solid var(--primary, #4F46E5); outline-offset: 2px; }
+.bgimg { display: block; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; background: linear-gradient(90deg, #EEF0F6, #F7F8FC, #EEF0F6); }
+.bgimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bgtile b { font-size: 14px; }
+.bginfo { background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }

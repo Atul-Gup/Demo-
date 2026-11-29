@@ -1,6 +1,8 @@
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { isStyleId, layoutFor, makeBackground, resolveBrandInfo } from "./backgrounds.js";
+import { prepareLogo, trimFilter } from "./logo.js";
 
 /**
  * Draft renderer (ffmpeg only). 1280x720, brand gradient background, framed window,
@@ -9,7 +11,6 @@ import { join, resolve } from "node:path";
  * timed by word share, not by real word timestamps.
  */
 const W = 1280, H = 720, FPS = 30;
-const WIN_W = 1120, WIN_X = 80;
 const TAIL = 0.35; // seconds of air after each line
 
 interface Scene {
@@ -40,19 +41,6 @@ const ff = (args: string[], cwd: string) =>
       } else ok();
     });
   });
-
-/** ffmpeg filter that trims empty margins around a logo (transparent or near-white), or "null" if unsure. */
-function trimFilter(logo: string): string {
-  try {
-    const pf = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=pix_fmt", "-of", "csv=p=0", logo]).toString().trim();
-    const pre = /^(rgba|bgra|argb|abgr|yuva|ya|gbrap|pal8)/.test(pf) ? "alphaextract" : "negate";
-    const r = spawnSync("ffmpeg", ["-v", "info", "-i", logo, "-vf", `${pre},cropdetect=limit=24:round=2:reset=1`, "-frames:v", "3", "-f", "null", "-"], { encoding: "utf8" });
-    const all = [...(r.stderr ?? "").matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
-    const m = all[all.length - 1];
-    if (m && Number(m[1]) >= 16 && Number(m[2]) >= 16) return `crop=${m[1]}:${m[2]}:${m[3]}:${m[4]}`;
-  } catch { /* fall through */ }
-  return "null";
-}
 
 function captionChunks(text: string, maxWords = 8): string[] {
   // Break at punctuation first, merge tiny pieces, then split anything still too long evenly.
@@ -120,7 +108,7 @@ function planFootage(sc: Scene, all: Scene[], videoMs: number, segDur: number) {
 
 export type ZoomMode = "off" | "push";
 
-export interface Background { mode: "brand" | "solid" | "image"; color?: string; image?: string }
+export interface Background { mode: "brand" | "solid" | "image" | "style"; id?: string; color?: string; image?: string }
 
 export async function renderDraft(opts: { projectDir: string; rec: string; speaker: string; zoom?: ZoomMode; outDir?: string; onProgress?: (done: number, total: number) => void }): Promise<string> {
   const { projectDir, rec, speaker } = opts;
@@ -133,15 +121,7 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   const videoMs = Math.round(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", source]).toString()) * 1000);
   const logoPath = brand.logo ? resolve(projectDir, brand.logo) : "";
   const logo = logoPath && existsSync(logoPath) ? logoPath : "";
-  let logoFile = logo;
-  if (logo) {
-    // Customers upload logos of any size (a 3545x1642 PNG is common). Decoding that for every frame of every card
-    // can use hundreds of MB, so trim and shrink it once to twice the size it is shown at (520x170).
-    try {
-      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", logo, "-vf", `${trimFilter(logo)},scale=1040:340:force_original_aspect_ratio=decrease`, "-frames:v", "1", join(work, "logo_small.png")]);
-      logoFile = join(work, "logo_small.png");
-    } catch (e) { console.warn("WARNING: could not shrink the logo, using the original:", (e as Error).message.slice(0, 200)); }
-  }
+  const logoFile = logo ? prepareLogo(logo, join(work, "logo_small.png")) : "";
   const logoTrim = logo && logoFile === logo ? trimFilter(logo) : "null";
   const metaPath = resolve(projectDir, "recordings", `${rec}.json`);
   let cropArr: number[] | null = null;
@@ -156,8 +136,11 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   // Customer setting. Default: screen stays fixed, no motion.
   const zoom: ZoomMode = opts.zoom ?? metaZoom ?? "off";
   const srcW = cropArr ? cropArr[2] : 1920, srcH = cropArr ? cropArr[3] : 1080;
-  const WIN_H = Math.round((WIN_W * srcH) / srcW / 2) * 2;
-  const WIN_Y = Math.round((H - WIN_H) / 2);
+  // The chosen background style decides where the screen sits (styles with side or header branding leave room for it).
+  const styleId = bgSpec.mode === "style" && isStyleId(bgSpec.id) ? bgSpec.id : null;
+  const lay = layoutFor(styleId, srcW, srcH);
+  const WIN_W = lay.w, WIN_X = lay.x, WIN_H = lay.h, WIN_Y = lay.y;
+  const inkColor = lay.ink === "dark" ? "0x111827" : "white"; // title colour: dark on light backgrounds
   // crop file is [x,y,w,h]; ffmpeg crop wants w:h:x:y
   const cropF = cropArr ? `crop=${cropArr[2]}:${cropArr[3]}:${cropArr[0]}:${cropArr[1]},` : "";
   // Brand font from the project (exact font from the knowledge), else Arial Bold fallback.
@@ -183,7 +166,9 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   const ring = `(lt(abs(hypot(X-1190,Y-30)-300),1.6)*38)`;
   const chan = (base: number, accent: number) => `${base}+(${accent}-${base})*${glow}+${dots}+${ring}`;
   const bgImage = bgSpec.mode === "image" && bgSpec.image ? resolve(projectDir, bgSpec.image) : "";
-  if (bgSpec.mode === "solid" && /^#[0-9a-fA-F]{6}$/.test(bgSpec.color ?? "")) {
+  if (styleId) {
+    await makeBackground(styleId, await resolveBrandInfo(projectDir, work), join(work, "bg.png"), work);
+  } else if (bgSpec.mode === "solid" && /^#[0-9a-fA-F]{6}$/.test(bgSpec.color ?? "")) {
     await ff(["-f", "lavfi", "-i", `color=c=0x${hex(bgSpec.color!)}:s=${W}x${H}:d=1`, "-frames:v", "1", "bg.png"], work);
   } else if (bgImage && existsSync(bgImage)) {
     await ff(["-i", bgImage, "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},eq=brightness=-0.1`, "-frames:v", "1", "bg.png"], work);
@@ -207,9 +192,9 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
       const frames = Math.round(segDur * FPS);
       const caps = captionFilters(sc.narration, segDur, work, sc.id, H - 70, 34, "white");
       writeFileSync(join(work, `${sc.id}_title.txt`), sc.title ?? "");
-      const titleF = `drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_title.txt:fontsize=40:fontcolor=white:x=(w-text_w)/2:y=40,drawbox=x=(iw-90)/2:y=96:w=90:h=5:color=0x${hex(c.accent)}:t=fill`;
+      const titleF = `drawtext=fontfile=brandfont.ttf:textfile=${sc.id}_title.txt:fontsize=40:fontcolor=${inkColor}:x=(w-text_w)/2:y=40,drawbox=x=(iw-90)/2:y=96:w=90:h=5:color=0x${hex(c.accent)}:t=fill`;
       const winF = zoom === "push"
-        ? `scale=2240:-2,zoompan=z='1+0.05*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${WIN_W}x${WIN_H}:fps=${FPS}`
+        ? `scale=${WIN_W * 2}:-2,zoompan=z='1+0.05*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${WIN_W}x${WIN_H}:fps=${FPS}`
         : `scale=${WIN_W}:${WIN_H}:flags=lanczos`; // fixed screen, no motion
       const hold = p.hold > 0 ? `,tpad=stop_mode=clone:stop_duration=${p.hold.toFixed(3)}` : "";
       const fc = [
