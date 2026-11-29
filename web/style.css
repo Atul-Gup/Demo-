@@ -344,3 +344,19 @@ table.list tr:hover td { background: #F8FAFC; }
 .card .row > input[type=text] { flex: 1; min-width: 220px; }
 .card .row > button { padding-top: 11px; padding-bottom: 11px; }
 input[type=file] { height: 44px; display: flex; align-items: center; }
+
+/* ---- Storyboard ---- */
+.card, .scene, .scriptbox { border-radius: var(--radius); }
+.side-foot { justify-content: flex-end; }
+.scenes { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; align-items: stretch; }
+.scene { box-shadow: var(--shadow); }
+.scene .shot { border-bottom: 1px solid var(--line); background: #F1F5F9; }
+.shot.card { background: #F8FAFC; border-bottom: 1px solid var(--line); }
+.shot .num { top: 12px; left: 12px; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--primary); display: grid; place-items: center; font-size: 13px; box-shadow: 0 0 0 3px #fff; }
+.scene .body { padding: 20px; display: grid; gap: 12px; align-content: start; flex: 1; }
+.scene .body h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+.scene .meta { gap: 8px; }
+.scene .say { background: none; border-radius: 0; border-left: 3px solid var(--primary-100); padding: 2px 0 2px 16px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+.scene .say::before { content: "Narration"; display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.badge { border-radius: 99px; padding: 3px 10px; }
+.shot.card { background: #fff; }
