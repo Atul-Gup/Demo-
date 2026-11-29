@@ -60,7 +60,17 @@ const AUTH_ON = !!APP_PASSWORD || !!SUPABASE_URL;
 const ALLOWED_EMAILS = new Set((process.env.ALLOWED_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
 // The owner's own sign-in: these emails act as admin (see every project and the access requests).
 const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
-const userCache = new Map<string, { uid: string; ok: boolean; exp: number }>();
+type Who = { uid: string; ok: boolean; exp: number; email: string; member: boolean };
+const userCache = new Map<string, Who>();
+// Teams: an account owner can add teammates by email. A teammate signs in with their own login but works inside the owner's account.
+// Stored as { ownerKey: [emails] }, where ownerKey is "admin" for the platform owner or the owner's user id.
+const TEAMS_FILE = join(PROJECTS_DIR, ".teams.json");
+const MAX_TEAM = 10;
+const readTeams = () => readJson<Record<string, string[]>>(TEAMS_FILE, {});
+/** If this email was added by an owner, returns that owner's key. */
+const teamOwnerOf = (em: string) => Object.keys(readTeams()).find((k) => readTeams()[k].includes(em));
+/** Teammates of the platform owner work as "team-admin": they see only projects the admin owns, never other customers'. */
+const wsUid = (ownerKey: string) => (ownerKey === "admin" ? "team-admin" : ownerKey);
 /** Returns the user id, "" when the person is signed in but not invited, or null when the token is bad. */
 async function supabaseUser(t: string): Promise<string | null> {
   const hit = userCache.get(t);
@@ -72,10 +82,12 @@ async function supabaseUser(t: string): Promise<string | null> {
     if (!u.id) return null;
     const em = (u.email ?? "").toLowerCase();
     const isAdmin = !!em && ADMIN_EMAILS.has(em);
-    const ok = isAdmin || (!!em && ALLOWED_EMAILS.has(em));
-    const uid = isAdmin ? "admin" : u.id;
+    const owner = !!em && (isAdmin || ALLOWED_EMAILS.has(em));
+    const tk = owner ? undefined : em ? teamOwnerOf(em) : undefined;
+    const ok = owner || !!tk;
+    const uid = isAdmin ? "admin" : owner ? u.id : tk ? wsUid(tk) : u.id;
     if (userCache.size > 500) userCache.clear();
-    userCache.set(t, { uid, ok, exp: Date.now() + 60_000 });
+    userCache.set(t, { uid, ok, exp: Date.now() + 60_000, email: em, member: !owner && !!tk });
     return ok ? uid : "";
   } catch (e) { console.error("supabase check failed:", (e as Error).message); return null; }
 }
@@ -83,17 +95,18 @@ async function supabaseUser(t: string): Promise<string | null> {
 const uidOf = new WeakMap<Request, string>();
 const ownerFile = (p: string) => join(projectPath(p), "owner.json");
 const ownerOf = (p: string) => readJson<{ uid?: string }>(ownerFile(p), {}).uid ?? "admin";
-const canSee = (uid: string, p: string) => uid === "admin" || ownerOf(p) === uid;
+const canSee = (uid: string, p: string) => uid === "admin" || ownerOf(p) === realUid(uid) || ownerOf(p) === uid;
 // Each customer's projects live under their own prefix, so two customers can both have a project called "Acme".
 // The admin works with the raw folder names and sees everyone's.
-const pfxOf = (uid: string) => (uid === "admin" ? "" : uid.replace(/-/g, "").slice(0, 12) + "__");
+const realUid = (uid: string) => (uid === "team-admin" ? "admin" : uid);
+const pfxOf = (uid: string) => (realUid(uid) === "admin" ? "" : uid.replace(/-/g, "").slice(0, 12) + "__");
 const uidFor = (c: { req: { raw: Request } }) => uidOf.get(c.req.raw) ?? "admin";
 const proj = (c: { req: { raw: Request; param: (k: string) => string } }) => pfxOf(uidFor(c)) + safe(c.req.param("p"));
 
 app.get("/api/auth-config", (c) => c.json({ password: !!APP_PASSWORD, supabase: SUPABASE_URL ? { url: SUPABASE_URL, key: SUPABASE_KEY } : null }));
 app.use("*", async (c, next) => {
   const p = c.req.path;
-  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access") return next();
+  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access" || p === "/api/invited") return next();
   if (!AUTH_ON) { uidOf.set(c.req.raw, "admin"); return next(); }
   const t = c.req.header("authorization")?.replace(/^Bearer /, "") || c.req.query("token") || "";
   let uid: string | null = null;
@@ -206,7 +219,7 @@ app.post("/api/projects", async (c) => {
   if (existsSync(dir)) throw new HttpError(409, "A project with that name already exists");
   for (const d of ["assets", "knowledge", "recordings", "output"]) mkdirSync(join(dir, d), { recursive: true });
   writeJson(join(dir, "brand.json"), defaultBrand(shown));
-  writeJson(ownerFile(id), { uid: uidOf.get(c.req.raw) ?? "admin" });
+  writeJson(ownerFile(id), { uid: realUid(uidOf.get(c.req.raw) ?? "admin") });
   return c.json({ id: shown });
 });
 
@@ -381,7 +394,63 @@ app.get("/api/jobs/:id", (c) => {
 });
 
 // ---------- who am I, access requests, share links ----------
-app.get("/api/me", (c) => c.json({ admin: uidFor(c) === "admin" }));
+const whoAmI = (c: { req: { raw: Request; header: (k: string) => string | undefined; query: (k: string) => string | undefined } }) => {
+  const t = c.req.header("authorization")?.replace(/^Bearer /, "") || c.req.query("token") || "";
+  return userCache.get(t);
+};
+app.get("/api/me", (c) => { const w = whoAmI(c); return c.json({ admin: uidFor(c) === "admin", member: !!w?.member, email: w?.email ?? "" }); });
+
+// Team: the owner of an account adds and removes teammates. Teammates can use the account but cannot manage the team.
+const ownerKeyOf = (c: { req: { raw: Request; header: (k: string) => string | undefined; query: (k: string) => string | undefined } }) => {
+  const w = whoAmI(c);
+  if (w?.member) throw new HttpError(403, "Only the account owner can manage the team.");
+  return uidFor(c);
+};
+app.get("/api/team", (c) => {
+  const w = whoAmI(c);
+  const key = w?.member ? "" : uidFor(c);
+  const owner = w?.member ? Object.keys(readTeams()).find((k) => wsUid(k) === uidFor(c)) : key;
+  return c.json({ member: !!w?.member, you: w?.email ?? "", members: owner ? readTeams()[owner] ?? [] : [], max: MAX_TEAM });
+});
+app.post("/api/team", async (c) => {
+  const key = ownerKeyOf(c), w = whoAmI(c);
+  const { email } = await c.req.json<{ email?: string }>().catch(() => ({ email: "" }));
+  const em = String(email ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 120) throw new HttpError(400, "Enter a valid email address.");
+  if (em === w?.email) throw new HttpError(400, "That is your own email. You are already on the team.");
+  if (ALLOWED_EMAILS.has(em) || ADMIN_EMAILS.has(em)) throw new HttpError(400, "That person already has their own Demoji account.");
+  const teams = readTeams();
+  const other = Object.keys(teams).find((k) => k !== key && teams[k].includes(em));
+  if (other) throw new HttpError(409, "That person is already on another team.");
+  const list = teams[key] ?? [];
+  if (list.includes(em)) return c.json({ members: list });
+  if (list.length >= MAX_TEAM) throw new HttpError(400, `A team can have up to ${MAX_TEAM} people.`);
+  teams[key] = [...list, em];
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  writeJson(TEAMS_FILE, teams);
+  userCache.clear();
+  return c.json({ members: teams[key] });
+});
+app.delete("/api/team", (c) => {
+  const key = ownerKeyOf(c), em = (c.req.query("email") ?? "").trim().toLowerCase();
+  const teams = readTeams();
+  teams[key] = (teams[key] ?? []).filter((x) => x !== em);
+  if (!teams[key].length) delete teams[key];
+  writeJson(TEAMS_FILE, teams);
+  userCache.clear(); // a removed teammate loses access right away
+  return c.json({ members: teams[key] ?? [] });
+});
+// Used by the sign-in page: only people on a team may be sent a first-time sign-in link.
+const invHits = new Map<string, { n: number; t: number }>();
+app.post("/api/invited", async (c) => {
+  const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim();
+  const hit = invHits.get(ip), fresh = !!hit && Date.now() - hit.t < 3600_000;
+  if (fresh && hit!.n >= 20) throw new HttpError(429, "Too many requests. Try again later.");
+  invHits.set(ip, { n: fresh ? hit!.n + 1 : 1, t: fresh ? hit!.t : Date.now() });
+  const { email } = await c.req.json<{ email?: string }>().catch(() => ({ email: "" }));
+  const em = String(email ?? "").trim().toLowerCase();
+  return c.json({ ok: !!em && (ALLOWED_EMAILS.has(em) || ADMIN_EMAILS.has(em) || !!teamOwnerOf(em)) });
+});
 
 const REQUESTS_FILE = join(PROJECTS_DIR, ".access-requests.json");
 const reqHits = new Map<string, { n: number; t: number }>();

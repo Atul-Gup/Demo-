@@ -143,7 +143,12 @@ function setNav(id, active, brandName) {
 const bare = (on) => document.body.classList.toggle("bare", on);
 let ME = null;
 const getMe = async () => { const k = getToken() || "local"; if (ME && ME.k === k) return ME.v; const v = await api("/me").catch(() => ({ admin: false })); ME = { k, v }; return v; };
-const adminLink = () => getMe().then((m) => { if (m.admin && $("#nav") && !$('#nav a[href="#/requests"]')) $("#nav").insertAdjacentHTML("beforeend", `<a href="#/requests" class="${location.hash === "#/requests" ? "on" : ""}"><span class="ico">✉</span>Access requests</a>`); });
+const adminLink = () => getMe().then((m) => {
+  const nav = $("#nav"); if (!nav) return;
+  const on = (h) => (location.hash === h ? "on" : "");
+  if (getToken() && !$('#nav a[href="#/team"]')) nav.insertAdjacentHTML("beforeend", `<a href="#/team" class="${on("#/team")}"><span class="ico">☺</span>Team</a>`);
+  if (m.admin && !$('#nav a[href="#/requests"]')) nav.insertAdjacentHTML("beforeend", `<a href="#/requests" class="${on("#/requests")}"><span class="ico">✉</span>Access requests</a>`);
+});
 $("#menubtn").onclick = () => document.body.classList.toggle("menu-open");
 window.addEventListener("hashchange", () => document.body.classList.remove("menu-open"));
 $("#signout").onclick = () => { clearSession(); route(); };
@@ -158,6 +163,7 @@ async function route() {
   try {
     if (!parts.length) return await shown(viewProjects());
     if (parts[0] === "requests") return await shown(viewRequests());
+    if (parts[0] === "team") return await shown(viewTeam());
     if (parts[0] === "signin") return await viewLogin(true);
     if (parts[0] === "p" && parts[1] && parts[2] === "new") return await shown(viewNew(parts[1], parts[3]));
     if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await shown(viewRecording(parts[1], parts[3], parts[4] || "upload"));
@@ -225,7 +231,8 @@ async function viewLogin(direct) {
       if (!check([[em, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
       busy(btn, true, "Sending…");
       try {
-        const r = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${enc(back)}`, { method: "POST", headers: { apikey: sb.key, "content-type": "application/json" }, body: JSON.stringify({ email: v, create_user: false }) });
+        const inv = await fetch(API + "/api/invited", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: v }) }).then((x) => x.json()).catch(() => ({ ok: false }));
+        const r = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${enc(back)}`, { method: "POST", headers: { apikey: sb.key, "content-type": "application/json" }, body: JSON.stringify({ email: v, create_user: !!inv.ok }) });
         if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 429 ? "Too many requests. Wait a minute and try again." : /signup/i.test(j.msg || j.error_description || "") ? "Demoji is invite-only right now. This email is not on the list yet." : j.msg || j.error_description || "Could not send the link. Try again."); }
         $("#msent").innerHTML = `<b style="color:var(--ok, #16a34a)">Check your inbox.</b> We sent a sign-in link to ${esc(v)}. It can take a minute; look in spam too.`;
         busy(btn, false); btn.textContent = "Send the link again";
@@ -284,6 +291,33 @@ async function viewProjects() {
     try { await post("/projects", { name }); location.hash = "#/p/" + enc(name) + "/new"; } catch (e) { fieldError(inp, e.message); }
   };
   $("#pname").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#pcreate").click(); });
+}
+
+// ---------------- team ----------------
+async function viewTeam() {
+  setCrumbs([{ t: "Projects", href: "#/" }, { t: "Team" }]); setNav(null);
+  const t = await api("/team");
+  const list = (ms) => ms.length ? `<table class="list"><thead><tr><th>Email</th><th></th></tr></thead><tbody>${ms.map((e) => `<tr><td><b>${esc(e)}</b></td><td style="text-align:right">${t.member ? "" : `<button type="button" class="ghost" data-rm="${esc(e)}">Remove</button>`}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No teammates yet.</div>';
+  root.innerHTML = `<div class="pagehead"><div><h1>Team</h1><p class="sub">${t.member ? "You are part of a shared account. You can see and work on every project in it." : "Add teammates to work in this account. They sign in with their own email and see all of your projects, brand kits and videos."}</p></div></div>
+    ${t.member ? "" : `<div class="card"><h2>Add a teammate</h2><p class="sub">Enter their work email. They can then sign in at demoji.app with that email or with Google. You can add up to ${t.max} people.</p>
+      <div class="row"><input type="email" id="tm" placeholder="name@company.com" autocomplete="off" style="flex:1;min-width:200px"><button type="button" class="primary" id="tmgo">Add teammate</button></div></div>`}
+    <div class="card tablecard" id="tl"></div>
+    ${t.member ? "" : '<p class="sub small">Teammates can create and edit projects and videos. Only you can add or remove people.</p>'}`;
+  const draw = (ms) => { $("#tl").innerHTML = list(ms);
+    $$("[data-rm]", $("#tl")).forEach((b) => (b.onclick = async () => { if (!confirm(`Remove ${b.dataset.rm}? They will lose access to this account straight away.`)) return; try { draw((await api("/team?email=" + enc(b.dataset.rm), { method: "DELETE" })).members); toast("Removed."); } catch (e) { toast(e.message, true); } })); };
+  draw(t.members);
+  if (!t.member) {
+    const add = async () => {
+      const i = $("#tm"), v = i.value.trim();
+      if (!check([[i, !v ? "Enter an email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
+      busy($("#tmgo"), true, "Adding…");
+      try { const r = await post("/team", { email: v }); draw(r.members); i.value = ""; toast("Teammate added. Tell them to sign in with that email."); }
+      catch (e) { fieldError(i, e.message); }
+      busy($("#tmgo"), false);
+    };
+    $("#tmgo").onclick = add;
+    $("#tm").addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+  }
 }
 
 // ---------------- access requests (admin only) ----------------
