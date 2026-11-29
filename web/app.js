@@ -344,12 +344,12 @@ async function viewProject(id, tab) {
 
 function paneBrand(id, P, el) {
   const b = P.brand, c = b.colors || {};
-  const colorField = (k, l) => `<div><label>${l}</label><input type="color" data-c="${k}" value="${c[k] || "#000000"}"></div>`;
+  const colorField = (k, l) => `<div><label>${l}</label><input type="color" data-c="${k}" value="${c[k] || (k === "highlight" ? c.accent : "") || "#000000"}"></div>`;
   el.innerHTML = `<div class="card"><h2>Brand kit</h2><p class="sub">Optional. Without a logo we show your brand name on the opening card, and without a font we use a standard one.</p>
     <div class="grid g3"><div><label>Brand name</label><input type="text" id="b-name" value="${esc(b.name)}"></div>
     <div><label>Tagline</label><input type="text" id="b-tag" value="${esc(b.tagline)}"></div>
     <div><label>Website</label><input type="text" id="b-web" value="${esc(b.website)}" placeholder="https://"></div></div>
-    <h3 style="margin-top:20px">Colors</h3><div class="grid g4">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (glow, highlights)")}</div>
+    <h3 style="margin-top:20px">Colors</h3><div class="grid g5">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (frames, bars)")}${colorField("highlight", "Highlight (section pill, subtitles)")}</div>
     <div class="grid g2" style="margin-top:20px">
       <div><h3>Logo</h3>${b.logo ? `<img src="${media(`/files/${enc(id)}/${b.logo}`)}" alt="Current logo" style="max-height:70px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px"><br>` : ""}<input type="file" id="b-logo" accept="image/*" style="margin-top:8px"></div>
       <div><h3>Font</h3><label>Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"><label style="margin-top:10px">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub tight small" style="margin-top:6px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions use a standard bold font."}</div></div>
@@ -637,12 +637,13 @@ async function stepRender(id, rec, P, R, el) {
   const sb = await api(`/projects/${enc(id)}/recordings/${enc(rec)}/storyboard`);
   const saved = (localStorage.getItem("voice") || "voice:shubh").replace(/^sarvam:/, "voice:");
   const zoomSaved = (R.settings && R.settings.zoom) || "off";
-  const bgSaved = (R.settings && R.settings.background) || { mode: "brand" };
-  // Ready-made backgrounds (3 carry the company's own branding), previewed with this recording.
+  const bgSaved = (R.settings && R.settings.background) || { mode: "style" };
+  // Six ready-made templates (opening card, middle scenes, closing card), previewed with this recording.
   const BG = await api(`/projects/${enc(id)}/backgrounds`).catch(() => null);
-  const bgSel = BG ? (bgSaved.mode === "style" && BG.styles.some((s) => s.id === bgSaved.id) ? bgSaved.id : R.settings && R.settings.background && bgSaved.mode === "brand" ? "brand" : BG.default) : "";
-  const bgTile = (s) => `<label class="bgtile"><input type="radio" name="bgstyle" value="${s.id}" ${s.id === bgSel ? "checked" : ""}><span class="bgimg"><img alt="${esc(s.name)} background preview" loading="lazy" src="${media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/background/${s.id}`)}"></span><b>${esc(s.name)}</b><span class="sub tight small">${esc(s.blurb)}</span></label>`;
-  const bgBrand = BG ? `<p class="sub small bginfo">Branding we found: <b>${esc(BG.brand.name)}</b>${BG.brand.tagline ? ` · “${esc(BG.brand.tagline.length > 70 ? BG.brand.tagline.slice(0, 70) + "…" : BG.brand.tagline)}”` : ""}${BG.brand.website ? ` · ${esc(BG.brand.website.replace(/^https?:\/\/(www\.)?/, ""))}` : ""}<br>Logo from ${esc(BG.brand.from.logo)}. Colours from ${esc(BG.brand.from.colors)}. <a href="#/p/${enc(id)}/brand">Edit in Brand kit</a></p>` : "";
+  const bgSel = BG ? (bgSaved.mode === "style" && BG.styles.some((s) => s.id === bgSaved.id) ? bgSaved.id : BG.default) : "clean";
+  const bgUrl = (s, q = "") => media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/background/${s.id}${q}`);
+  const bgTile = (s) => `<label class="bgtile"><input type="radio" name="bgstyle" value="${s.id}" ${s.id === bgSel ? "checked" : ""}><span class="bgimg"><img alt="${esc(s.name)} template preview" loading="lazy" src="${bgUrl(s)}"><img class="bgcard" alt="${esc(s.name)} opening card" loading="lazy" src="${bgUrl(s, "?card=intro")}"></span><b>${esc(s.name)}</b><span class="sub tight small">${esc(s.blurb)}</span></label>`;
+  const bgBrand = BG ? `<p class="sub small bginfo">We will use: <b>${esc(BG.brand.name)}</b>${BG.brand.tagline ? ` · “${esc(BG.brand.tagline.length > 70 ? BG.brand.tagline.slice(0, 70) + "…" : BG.brand.tagline)}”` : ""}${BG.brand.website ? ` · ${esc(BG.brand.website.replace(/^https?:\/\/(www\.)?/, ""))}` : ""}<br>Logo from ${esc(BG.brand.from.logo)}. Colours from ${esc(BG.brand.from.colors)}. <a href="#/p/${enc(id)}/brand">Edit in Brand kit</a></p>` : "";
   const vcard = (v) => `<label class="vcard ${v.recommended ? "rec" : ""}"><input type="radio" name="voice" value="${v.id}" ${v.id === saved ? "checked" : ""}>
     <span class="tick" aria-hidden="true"></span>
     <span class="vbody"><span class="vtop"><b>${esc(v.label)}</b>${v.recommended ? `<span class="pill star">★ Recommended</span>` : ""}${v.gender ? `<span class="pill">${v.gender === "male" ? "Male" : "Female"}</span>` : ""}${v.tone ? `<span class="pill soft">${esc(v.tone)}</span>` : ""}</span>
@@ -655,16 +656,11 @@ async function stepRender(id, rec, P, R, el) {
     <h3 class="vh">Recommended for product demos</h3><div class="vlist">${recd.map(vcard).join("")}</div>
     <h3 class="vh">Other voices</h3><div class="vlist">${others.map(vcard).join("")}</div>
     <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div></div>
-    ${BG ? `<div class="card"><h2>Background</h2><p class="sub">Pick a background for your video. The previews show your own recording.</p>${bgBrand}
-      <h3 class="vh">Branded for you</h3><div class="bggrid">${BG.styles.filter((s) => s.group === "brand").map(bgTile).join("")}</div>
-      <h3 class="vh">Other styles</h3><div class="bggrid">${BG.styles.filter((s) => s.group !== "brand").map(bgTile).join("")}</div>
-      <details class="more"><summary>More: a solid colour or your own image</summary><div style="margin-top:12px;max-width:340px"><label for="bgm">Use instead of a style</label><select id="bgm"><option value="style">No, use the style I picked above</option><option value="solid">Solid colour</option><option value="image">My own image</option></select><div id="bgx" style="margin-top:10px"></div></div></details></div>` : ""}
-    <div class="card"><h2>Look of the video</h2><div class="grid ${BG ? "g2" : "g3"}">
-    ${BG ? "" : `<div><label>Background</label><select id="bgm"><option value="brand">Brand gradient (default)</option><option value="solid">Solid colour</option><option value="image">My own image</option></select>
-      <div id="bgx" style="margin-top:10px"></div></div>`}
+    ${BG ? `<div class="card"><h2>Template</h2><p class="sub">Pick a look for the whole video: opening card, every scene and the closing card. Previews use your own recording. The small card is the opening.</p>${bgBrand}
+      <div class="bggrid">${BG.styles.map(bgTile).join("")}</div></div>` : ""}
+    <div class="card"><h2>Look of the video</h2><div class="grid g2">
     <div><label>Screen movement</label><select id="z"><option value="off" ${zoomSaved === "off" ? "selected" : ""}>Fixed screen (no zoom)</option><option value="push" ${zoomSaved === "push" ? "selected" : ""}>Slow push-in</option><option disabled>Follow clicks (coming soon)</option></select></div>
     <div><label>Language</label><select disabled><option>English (India)</option></select></div></div>
-    ${BG ? "" : '<p class="sub small" style="margin-top:12px">The default background uses your brand colours. Without a brand kit it uses the Demoji palette.</p>'}
     </div></div>
     <aside class="split-side"><div class="card"><h2>Render</h2><p class="sub small">Rendering usually takes about a minute.</p>
     <button class="primary wide" id="go">Render video</button>${activity()}</div>
@@ -686,15 +682,6 @@ async function stepRender(id, rec, P, R, el) {
   const syncVoice = () => { const v = voices.find((x) => x.id === chosen()); if (v) $("#vname").textContent = v.label; };
   el.querySelectorAll('input[name="voice"]').forEach((i) => (i.onchange = () => { localStorage.setItem("voice", i.value); syncVoice(); }));
   $("#vtoggle").onclick = () => { const p = $("#vpick"); p.hidden = !p.hidden; $("#vtoggle").textContent = p.hidden ? "Change voice" : "Done"; $("#vtoggle").setAttribute("aria-expanded", String(!p.hidden)); syncVoice(); };
-  // Background choice: brand gradient, solid colour or the customer's own image.
-  let bgImage = bgSaved.image || "";
-  $("#bgm").value = BG ? (["solid", "image"].includes(bgSaved.mode) ? bgSaved.mode : "style") : bgSaved.mode;
-  const bgDraw = () => {
-    const m = $("#bgm").value;
-    $("#bgx").innerHTML = m === "solid" ? `<input type="color" id="bgc" value="${esc(bgSaved.color || "#0B1228")}" style="height:40px;width:100%">`
-      : m === "image" ? `<input type="file" id="bgf" accept="image/*"><div class="sub small tight" id="bgn">${bgImage ? "Image saved." : "Choose a 16:9 image for best results."}</div>` : "";
-  };
-  $("#bgm").onchange = bgDraw; bgDraw();
   const showOut = (P2) => {
     const r2 = P2.recordings.find((r) => r.name === rec);
     const share = (f) => { const u = (r2.shares || {})[f]; return u
@@ -722,17 +709,7 @@ async function stepRender(id, rec, P, R, el) {
   $("#go").onclick = async (ev) => {
     const btn = ev.currentTarget; busy(btn, true, "Rendering…");
     try {
-      const mode = $("#bgm").value, background = { mode };
-      if (mode === "style") background.id = (el.querySelector('input[name="bgstyle"]:checked') || {}).value || BG.default;
-      if (mode === "solid") background.color = $("#bgc").value;
-      if (mode === "image") {
-        const f = $("#bgf") && $("#bgf").files[0];
-        const bp = f ? fileProblem(f, "image") : bgImage ? "" : "Choose a background image, or pick another background.";
-        if (bp) { busy(btn, false); return fieldError($("#bgf"), bp); }
-        if (f) bgImage = (await upload(`/api/projects/${enc(id)}/assets/${enc("bg-" + rec + (f.name.match(/\.[^.]+$/) || [".png"])[0])}`, f)).path;
-        if (!bgImage) throw new Error("Choose a background image, or pick another background.");
-        background.image = bgImage;
-      }
+      const background = { mode: "style", id: (el.querySelector('input[name="bgstyle"]:checked') || {}).value || "clean" };
       await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { zoom: $("#z").value, background });
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/render`, { voice: chosen(), zoom: $("#z").value }), $(".activity", el));
       showOut(await api("/projects/" + enc(id)));

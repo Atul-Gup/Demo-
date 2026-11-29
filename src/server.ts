@@ -365,7 +365,7 @@ app.get("/api/projects/:p/backgrounds", async (c) => {
 app.get("/api/projects/:p/recordings/:rec/background/:id", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec")), id = c.req.param("id");
   if (!BG_STYLES.some((s) => s.id === id)) throw new HttpError(404, "Unknown background");
-  const run = bgQueue.then(() => previewBackground(projectPath(p), rec, id, join(projectPath(p), "output", ".bg")));
+  const run = bgQueue.then(() => previewBackground(projectPath(p), rec, id, join(projectPath(p), "output", ".bg"), { card: c.req.query("card") === "intro", label: c.req.query("label") || undefined }));
   bgQueue = run.catch(() => undefined);
   return new Response(new Uint8Array(await run), { headers: { "content-type": "image/png", "cache-control": "no-cache" } });
 });
