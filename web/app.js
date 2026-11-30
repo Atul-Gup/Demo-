@@ -42,6 +42,7 @@ async function api(path, opts = {}) {
       const j = await r.json();
       m = j.error || m;
       if (r.status === 403 && j.code === "invite") { clearSession(); setTimeout(() => toast(m, true), 300); throw new Error("LOGIN"); }
+      if (r.status === 402 && j.code === "upgrade") setTimeout(() => { if (confirm(m + "\n\nOpen the Billing page to upgrade?")) location.hash = "#/billing"; }, 50);
     } catch (e) { if (e.message === "LOGIN") throw e; }
     throw new Error(m);
   }
@@ -147,6 +148,7 @@ const adminLink = () => getMe().then((m) => {
   const nav = $("#nav"); if (!nav) return;
   const on = (h) => (location.hash === h ? "on" : "");
   if (getToken() && !$('#nav a[href="#/team"]')) nav.insertAdjacentHTML("beforeend", `<a href="#/team" class="${on("#/team")}"><span class="ico">☺</span>Team</a>`);
+  if (getToken() && !m.admin && !$('#nav a[href="#/billing"]')) nav.insertAdjacentHTML("beforeend", `<a href="#/billing" class="${on("#/billing")}"><span class="ico">$</span>Billing</a>`);
   if (m.admin && !$('#nav a[href="#/requests"]')) nav.insertAdjacentHTML("beforeend", `<a href="#/requests" class="${on("#/requests")}"><span class="ico">✉</span>Access requests</a>`);
 });
 $("#menubtn").onclick = () => document.body.classList.toggle("menu-open");
@@ -164,6 +166,7 @@ async function route() {
     if (!parts.length) return await shown(viewProjects());
     if (parts[0] === "requests") return await shown(viewRequests());
     if (parts[0] === "team") return await shown(viewTeam());
+    if (parts[0] === "billing") return await shown(viewBilling());
     if (parts[0] === "signin") return await viewLogin(true);
     if (parts[0] === "p" && parts[1] && parts[2] === "new") return await shown(viewNew(parts[1], parts[3]));
     if (parts[0] === "p" && parts[1] && parts[2] === "r" && parts[3]) return await shown(viewRecording(parts[1], parts[3], parts[4] || "upload"));
@@ -302,6 +305,54 @@ async function viewProjects() {
 }
 
 // ---------------- team ----------------
+// ---------------- billing ----------------
+const loadCheckout = () => window.Razorpay ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js"; s.onload = res; s.onerror = () => rej(new Error("Could not load the payment window. Check your connection and try again.")); document.head.appendChild(s); });
+async function viewBilling() {
+  setCrumbs([{ t: "Billing" }]); setNav(null);
+  const B = await api("/billing"), me = await getMe();
+  const date = (s) => new Date(s * 1000).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
+  const guess = /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "") ? "INR" : "USD";
+  if (!B.enabled) { root.innerHTML = `<div class="pagehead"><div><h1>Billing</h1><p class="sub">Payments are not switched on yet.</p></div></div>`; return; }
+  const t = B.trial;
+  let body;
+  if (B.subscribed) {
+    const pct = Math.max(0, Math.min(100, Math.round((B.minutesLeft / B.planMinutes) * 100)));
+    body = `<div class="card"><h2>Your plan</h2><p class="sub">${B.planMinutes} minutes of finished video each month.</p>
+      <div style="margin:14px 0"><b style="font-size:28px">${B.minutesLeft}</b> <span class="sub">of ${B.planMinutes} minutes left this period</span>
+      <div style="height:10px;background:var(--line);border-radius:6px;margin-top:8px"><div style="height:10px;width:${pct}%;background:var(--brand,#6366F1);border-radius:6px"></div></div></div>
+      <p class="sub small">${B.cancelAtEnd ? `Your plan is cancelled and stays active until <b>${date(B.renewsAt)}</b>. It will not renew.` : `Renews on <b>${date(B.renewsAt)}</b> (${B.currency}). Unused minutes do not roll over.`}</p>
+      ${B.cancelAtEnd || me.member ? "" : `<button type="button" class="ghost danger" id="cancelsub">Cancel plan</button>`}</div>`;
+  } else {
+    body = `<div class="card"><h2>${t.available ? "You have a free trial video" : "Subscribe to keep making videos"}</h2>
+      <p class="sub">${t.available ? `Your free trial covers ${t.maxRenders} video (up to about ${Math.round(t.maxSec / 60)} minutes). After that you will need a plan.` : "Your free trial is used up."}</p>
+      <div class="plan"><div><b style="font-size:26px" id="price">${B.prices[guess]}</b><span class="sub"> / month</span><p class="sub small tight">${B.planMinutes} minutes of finished video each month. Cancel any time.</p></div>
+      <div><label for="cur">Pay in</label><select id="cur"><option value="INR" ${guess === "INR" ? "selected" : ""}>INR (India)</option><option value="USD" ${guess === "USD" ? "selected" : ""}>USD (international)</option></select></div></div>
+      ${me.member ? `<p class="sub small">Ask the account owner to subscribe.</p>` : `<button class="primary" id="subscribe">Subscribe</button>`}
+      <p class="sub small">By subscribing you accept the <a href="/terms" target="_blank" rel="noopener">Terms</a>, including the refund rule. Payments are processed by Razorpay.</p></div>`;
+  }
+  root.innerHTML = `<div class="pagehead"><div><h1>Billing</h1><p class="sub">Your plan and video minutes.</p></div></div>${body}`;
+  const cur = $("#cur"); if (cur) cur.onchange = () => ($("#price").textContent = B.prices[cur.value]);
+  const sub = $("#subscribe");
+  if (sub) sub.onclick = async () => {
+    busy(sub, true, "Opening…");
+    try {
+      const s = await post("/billing/subscribe", { currency: cur.value });
+      await loadCheckout();
+      new window.Razorpay({
+        key: s.keyId, subscription_id: s.subscriptionId, name: "Demoji", description: `${B.planMinutes} minutes of video per month`, prefill: { email: me.email || "" },
+        handler: async (resp) => { try { await post("/billing/confirm", resp); toast("You are subscribed. Thank you!"); viewBilling(); } catch (e) { toast(e.message, true); viewBilling(); } },
+        modal: { ondismiss: () => busy(sub, false) },
+      }).open();
+    } catch (e) { toast(e.message, true); busy(sub, false); }
+  };
+  const cs = $("#cancelsub");
+  if (cs) cs.onclick = async () => {
+    if (!confirm("Cancel your plan?\n\nIt stays active until the end of the period you paid for and will not renew. Unused minutes are not refunded.")) return;
+    busy(cs, true, "Cancelling…");
+    try { await post("/billing/cancel"); toast("Plan cancelled. It stays active until the period ends."); viewBilling(); } catch (e) { toast(e.message, true); busy(cs, false); }
+  };
+}
+
 async function viewTeam() {
   setCrumbs([{ t: "Projects", href: "#/" }, { t: "Team" }]); setNav(null);
   const t = await api("/team");

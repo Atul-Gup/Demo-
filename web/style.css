@@ -433,3 +433,4 @@ input[type=file][hidden] { display: none; }
 .legal-links{margin-top:10px;font-size:12px;opacity:.7}.legal-links a{color:inherit}
 .accept{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:14px 0 6px;line-height:1.45}.accept input{margin-top:3px}.needs-accept{opacity:.55;cursor:not-allowed}
 .danger{color:#b42318}.danger:hover{background:#fef3f2;border-color:#fda29b}
+.plan{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin:14px 0}

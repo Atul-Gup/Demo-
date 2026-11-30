@@ -13,6 +13,7 @@ import {
 } from "./pipeline.js";
 import { VOICES } from "./voices.js";
 import { summarize, withLedger } from "./usage.js";
+import { BillingError, billingOn, cancelSubscription, checkCanRender, confirmPayment, handleWebhook, initBilling, recordRender, startSubscription, status as billingStatus } from "./billing.js";
 import { BG_STYLES, defaultStyleFor, previewBackground, resolveBrandInfo } from "./backgrounds.js";
 
 const app = new Hono();
@@ -117,7 +118,7 @@ const proj = (c: { req: { raw: Request; param: (k: string) => string } }) => pfx
 app.get("/api/auth-config", (c) => c.json({ password: !!APP_PASSWORD, supabase: SUPABASE_URL ? { url: SUPABASE_URL, key: SUPABASE_KEY } : null }));
 app.use("*", async (c, next) => {
   const p = c.req.path;
-  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access" || p === "/api/invited") return next();
+  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access" || p === "/api/invited" || p === "/api/billing/webhook") return next();
   if (!AUTH_ON) { uidOf.set(c.req.raw, "admin"); return next(); }
   const t = c.req.header("authorization")?.replace(/^Bearer /, "") || c.req.query("token") || "";
   let uid: string | null = null;
@@ -515,7 +516,38 @@ app.post("/api/voice-preview", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
-  return c.json(startJob(c, `Render ${rec}`, async (log) => { await withLedger(ledger(p, rec), "Voice and render", () => renderVideo(p, rec, voice, zoom, log)); return { ok: true }; }, { key: `render:${p}:${rec}`, kind: "render" }));
+  const uid = uidFor(c);
+  if (realUid(uid) !== "admin") checkCanRender(uid); // trial and subscription limits (does nothing until payments are switched on)
+  return c.json(startJob(c, `Render ${rec}`, async (log) => {
+    const out = await withLedger(ledger(p, rec), "Voice and render", () => renderVideo(p, rec, voice, zoom, log));
+    if (realUid(uid) !== "admin" && billingOn()) {
+      try { recordRender(uid, Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", String(out)]).toString())); }
+      catch (e) { console.error("could not measure the finished video", e); recordRender(uid, 60); }
+    }
+    return { ok: true };
+  }, { key: `render:${p}:${rec}`, kind: "render" }));
+});
+
+// ---------- billing (Razorpay) ----------
+initBilling(join(PROJECTS_DIR, ".billing.json"));
+app.get("/api/billing", (c) => c.json(billingStatus(uidFor(c))));
+app.post("/api/billing/subscribe", async (c) => {
+  if (whoAmI(c)?.member) throw new BillingError(403, "Only the account owner can manage billing.");
+  const { currency } = await c.req.json<{ currency?: string }>().catch(() => ({ currency: "" }));
+  return c.json(await startSubscription(uidFor(c), String(currency ?? "")));
+});
+app.post("/api/billing/confirm", async (c) => {
+  if (whoAmI(c)?.member) throw new BillingError(403, "Only the account owner can manage billing.");
+  return c.json(await confirmPayment(uidFor(c), await c.req.json().catch(() => ({}))));
+});
+app.post("/api/billing/cancel", async (c) => {
+  if (whoAmI(c)?.member) throw new BillingError(403, "Only the account owner can manage billing.");
+  return c.json(await cancelSubscription(uidFor(c)));
+});
+// Razorpay calls this itself; it is trusted only if its signature over the raw body checks out.
+app.post("/api/billing/webhook", async (c) => {
+  const ok = handleWebhook(await c.req.text(), c.req.header("x-razorpay-signature") ?? "");
+  return ok ? c.json({ ok: true }) : c.json({ error: "bad signature" }, 400);
 });
 
 app.get("/api/jobs/:id", (c) => {
@@ -664,9 +696,9 @@ app.get("/web/:f", (c) => sendFile(join(WEB, safe(c.req.param("f")))));
 for (const f of ["style.css", "app.js", "recorder.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
 
 app.onError((e, c) => {
-  const status = e instanceof HttpError ? e.status : 500;
+  const status = e instanceof HttpError || e instanceof BillingError ? e.status : 500;
   if (status === 500) console.error(e);
-  return c.json({ error: status === 500 ? customerMessage(e) : e.message }, status as 400);
+  return c.json({ error: status === 500 ? customerMessage(e) : e.message, ...(e instanceof BillingError && e.code ? { code: e.code } : {}) }, status as 400);
 });
 
 // DEV_OPEN=1 is only for the throwaway dev environment: no sign-in, everyone acts as the owner. Never set it in production.

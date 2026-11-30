@@ -47,6 +47,7 @@ const privacy = page("Privacy Policy", `
 <li><b>Cloud hosting and storage</b> - runs the server and stores your projects and videos.</li>
 <li><b>Website delivery service</b> - serves this website.</li>
 <li><b>AI analysis and writing providers</b> - read frames and text from your recording and notes to understand the product and write the script.</li>
+<li><b>Payment provider</b> - processes your subscription payments. We never see or store your full card details.</li>
 <li><b>Voice generation provider</b> - turns the script into narration audio.</li>
 </ul>
 <p>Content is sent to the AI and voice providers only when you ask us to analyse, write or render. Ask us at <a href="mailto:${EMAIL}">${EMAIL}</a> for the current list of providers.</p>
@@ -69,6 +70,10 @@ const terms = page("Terms of Service", `
 <p>You keep ownership of your recordings, brand assets and videos. You give us permission to store and process them, including by the services listed in the <a href="/privacy">Privacy Policy</a>, only to provide Demoji to you. Do not upload content you have no right to use, or anything unlawful, harmful or infringing.</p>
 <h2>Fair use and limits</h2>
 <p>To keep the service reliable and affordable we limit upload sizes, storage per customer and the number of analyses, scripts and renders per day. We may change these limits and may suspend accounts that abuse the service.</p>
+<h2>Plans, billing and refunds</h2>
+<p>New accounts get a free trial of one finished video (up to about two minutes). After that you need a paid plan: 45 minutes of finished video each month, billed monthly in INR or USD through our payment provider. Unused minutes do not roll over. The plan renews automatically until you cancel.</p>
+<p><b>Cancelling:</b> you can cancel any time on the Billing page. Your plan stays active until the end of the period you paid for and does not renew.</p>
+<p><b>Refunds:</b> if you used less than 5 minutes of your plan, you can ask for a full refund of your first payment within 7 days of paying. Otherwise payments are not refundable, including for partly used months. If a payment goes wrong or you were charged in error, contact us and we will fix it. Prices may change for future periods with advance notice.</p>
 <h2>AI-generated output</h2>
 <p>Scripts, narration and videos are produced with AI and can contain mistakes. Review every video before you publish it. You are responsible for how you use it.</p>
 <h2>Availability</h2>
@@ -97,6 +102,8 @@ const faq = page("Frequently asked questions", `
 <p>Yes. Nothing is voiced or rendered until you approve the script.</p>
 <h2>Do I need to install anything?</h2>
 <p>No. Demoji runs in your browser. Screen recording works in desktop browsers; phone browsers cannot record the screen, but you can upload a recording made on your phone.</p>
+<h2>How much does it cost?</h2>
+<p>You get a free trial of one finished video. After that, the plan is 45 minutes of finished video per month: $20 (or the INR price shown on the Billing page). Unused minutes do not roll over, and you can cancel any time. See the <a href="/terms">Terms</a> for the refund rule.</p>
 <h2>Is Demoji free? How do I get in?</h2>
 <p>Demoji is invite-only right now. Use "Request access" on the sign-in page and we will email you when your invite is ready.</p>
 <h2>What are the limits?</h2>
