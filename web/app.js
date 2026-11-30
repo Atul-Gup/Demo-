@@ -213,6 +213,7 @@ async function viewLogin(direct) {
       <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p>`;
   root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
       <h1>${sb ? "Sign in to Demoji" : "Welcome back to Demoji"}</h1><p class="sub">Turn a screen recording into a studio-narrated product demo.</p>
+      <label class="chk accept"><input type="checkbox" id="accept"> <span>I am 18 or older and I accept the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       ${sb ? `<button class="sso wide" id="google" type="button">${GOOGLE_G}<span>Continue with Google</span></button>
       <div class="or"><span>or use your email</span></div>
       <label for="em">Email</label><input type="email" id="em" placeholder="you@company.com" autocomplete="email">
@@ -223,10 +224,16 @@ async function viewLogin(direct) {
       ${cfg.password ? `<details class="pwalt"><summary>Use the access password instead</summary>${pwForm}</details>` : ""}` : pwForm}</div></section>
     <aside class="auth-art"><div class="auth-art-in"><h2>A studio-narrated demo from one screen recording.</h2>
       <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div></aside></div>`;
+  // Sign-in is only allowed after the person accepts the Terms and Privacy Policy.
+  const accepted = () => $("#accept").checked;
+  const needAccept = () => { if (accepted()) return false; const a = $("#accept"); a.focus(); toast("Please accept the Terms and Privacy Policy to continue."); return true; };
+  const syncAccept = () => { for (const id of ["google", "magic", "go"]) { const el = document.getElementById(id); if (el) el.classList.toggle("needs-accept", !accepted()); } };
+  $("#accept").onchange = syncAccept; syncAccept();
   if (sb) {
     const back = location.origin + location.pathname;
-    $("#google").onclick = () => { location.href = `${sb.url}/auth/v1/authorize?provider=google&redirect_to=${enc(back)}`; };
+    $("#google").onclick = () => { if (needAccept()) return; location.href = `${sb.url}/auth/v1/authorize?provider=google&redirect_to=${enc(back)}`; };
     const sendLink = async () => {
+      if (needAccept()) return;
       const em = $("#em"), btn = $("#magic"), v = em.value.trim();
       if (!check([[em, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
       busy(btn, true, "Sending…");
@@ -255,6 +262,7 @@ async function viewLogin(direct) {
     if (!cfg.password) return;
   }
   const go = async () => {
+    if (needAccept()) return;
     const pw = $("#pw"), btn = $("#go");
     if (!check([[pw, pw.value ? "" : "Enter your password."]])) return;
     busy(btn, true, "Signing in…");
