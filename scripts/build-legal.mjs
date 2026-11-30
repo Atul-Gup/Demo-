@@ -1,4 +1,4 @@
-// Builds web/privacy.html, web/terms.html, web/support.html.
+// Builds web/privacy.html, web/terms.html, web/support.html, web/faq.html.
 //   LEGAL_NAME="Acme Ltd" SUPPORT_EMAIL="help@demoji.app" node scripts/build-legal.mjs
 // Without the two values the pages carry visible [PLACEHOLDER] markers and the script exits 1,
 // so a page with placeholders is never deployed by accident (use --allow-placeholders to preview).
@@ -27,7 +27,7 @@ const page = (title, body) => `<!doctype html>
 <div class="top"><a href="/">← Demoji</a></div>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
-<footer><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
+<footer><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
 </main></body></html>
 `;
 
@@ -53,7 +53,7 @@ const privacy = page("Privacy Policy", `
 <h2>Where your data is processed</h2>
 <p>Your data may be stored and processed outside your country, including in the United States and India. We rely on our providers' contractual safeguards for these transfers.</p>
 <h2>How long we keep it</h2>
-<p>Your projects and videos stay until you delete them. You can delete a project in the app, or email us and we will delete your account data.</p>
+<p>Your projects and videos stay until you ask us to delete them. Email us and we will delete your projects, or your whole account, within a reasonable time.</p>
 <h2>Your choices</h2>
 <p>You can ask for a copy of your data, a correction, or deletion at any time by emailing <a href="mailto:${EMAIL}">${EMAIL}</a>. Share links you create are public to anyone who has the link until you turn them off.</p>
 <h2>Security</h2>
@@ -84,12 +84,43 @@ const support = page("Support", `
 <p>Need help with Demoji? Email <a href="mailto:${EMAIL}"><b>${EMAIL}</b></a> and include:</p>
 <ul><li>the email you sign in with</li><li>the project name</li><li>what you expected and what happened (a screenshot helps)</li></ul>
 <h2>Common questions</h2>
-<p><b>My upload was rejected.</b> Recordings up to 300 MB, logos/images up to 15 MB and notes up to 25 MB are accepted, and each account has a storage allowance. Delete old projects to free space.</p>
+<p><b>My upload was rejected.</b> Recordings up to 300 MB, logos/images up to 15 MB and notes up to 25 MB are accepted, and each account has a storage allowance. Email us if you need space freed.</p>
 <p><b>I hit a daily limit.</b> Analyses, scripts and renders are limited per day. The counter resets the next day.</p>
-<p><b>Delete my data.</b> Delete projects in the app, or email us to remove your account data.</p>`);
+<p><b>Delete my data.</b> Email us and we will delete your projects or your account data.</p>`);
+
+const faq = page("Frequently asked questions", `
+<h2>What is Demoji?</h2>
+<p>Demoji turns a screen recording of your product, plus your logo, colours and a few notes, into a polished demo video with a written script and a spoken narration.</p>
+<h2>How does it work?</h2>
+<p>1) Set up your brand kit and add product notes. 2) Record your screen in the app, or upload a recording. 3) Demoji watches the recording and writes a script. 4) You read and edit the script. 5) Demoji adds the narration, your branding and a template, and renders the video.</p>
+<h2>Do I approve the script before it is voiced?</h2>
+<p>Yes. Nothing is voiced or rendered until you approve the script.</p>
+<h2>Do I need to install anything?</h2>
+<p>No. Demoji runs in your browser. Screen recording works in desktop browsers; phone browsers cannot record the screen, but you can upload a recording made on your phone.</p>
+<h2>Is Demoji free? How do I get in?</h2>
+<p>Demoji is invite-only right now. Use "Request access" on the sign-in page and we will email you when your invite is ready.</p>
+<h2>What are the limits?</h2>
+<p>Recordings up to 300 MB, logos and images up to 15 MB, and notes up to 25 MB. Each account has a storage allowance and daily limits on analyses, scripts and renders. If you reach one, you will see a clear message and can try again the next day.</p>
+<h2>How long does a video take?</h2>
+<p>Analysis, script writing and rendering each run in the background and usually take a few minutes. You can leave the page and come back; your project keeps its progress.</p>
+<h2>Can I change how the video looks?</h2>
+<p>Yes. Choose from six templates, set your logo, colours and highlight colour in the brand kit, and pick the narration voice.</p>
+<h2>Is the narration a real person?</h2>
+<p>No. The narration is AI-generated. The script and voice can contain mistakes, so watch the whole video before you publish it.</p>
+<h2>Who can see my videos?</h2>
+<p>Only you and teammates you add. A video can be opened by anyone who has a share link you create, until you turn that link off.</p>
+<h2>Can my team use one account?</h2>
+<p>Yes. You can add teammates by email. They sign in with their own login and see the projects, brand kits and videos in your account.</p>
+<h2>Is my data used to train AI?</h2>
+<p>We do not use your content to train AI models. Parts of your recording and notes are sent to our AI and voice providers only to analyse, write and narrate your video. See the <a href="/privacy">Privacy Policy</a>.</p>
+<h2>How do I delete my data?</h2>
+<p>Email <a href="mailto:${EMAIL}">${EMAIL}</a> and we will delete your projects or your account data.</p>
+<h2>Something went wrong. Who do I contact?</h2>
+<p>Email <a href="mailto:${EMAIL}">${EMAIL}</a> with the project name and what happened. See the <a href="/support">Support page</a>.</p>`);
 
 writeFileSync(join(web, "privacy.html"), privacy);
 writeFileSync(join(web, "terms.html"), terms);
 writeFileSync(join(web, "support.html"), support);
-console.log(`Wrote privacy, terms, support in web/${placeholders ? "  (WITH PLACEHOLDERS)" : ""}`);
+writeFileSync(join(web, "faq.html"), faq);
+console.log(`Wrote privacy, terms, support, faq in web/${placeholders ? "  (WITH PLACEHOLDERS)" : ""}`);
 if (placeholders && !process.argv.includes("--allow-placeholders")) { console.error("Set LEGAL_NAME and SUPPORT_EMAIL before deploying."); process.exit(1); }

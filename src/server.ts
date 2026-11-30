@@ -300,6 +300,34 @@ app.post("/api/projects", async (c) => {
   return c.json({ id: shown });
 });
 
+// Customers can delete their own projects and recordings. Anything still being processed blocks the delete, shares are revoked.
+const busyWith = (needle: string) => { for (const [id, i] of jobInfo) { const j = jobs.get(id); if (i.key?.includes(needle) && j && (j.status === "queued" || j.status === "running")) return true; } return false; };
+function dropShares(p: string, rec?: string) {
+  const all = readJson<Shares>(SHARES_FILE, {});
+  let changed = false;
+  for (const t of Object.keys(all)) if (all[t].p === p && (!rec || all[t].rec === rec)) { delete all[t]; changed = true; }
+  if (changed) writeJson(SHARES_FILE, all);
+}
+app.delete("/api/projects/:p", (c) => {
+  if (whoAmI(c)?.member) throw new HttpError(403, "Only the account owner can delete a project.");
+  const p = proj(c), dir = projectPath(p);
+  if (!existsSync(dir)) throw new HttpError(404, "Project not found");
+  if (busyWith(`:${p}:`)) throw new HttpError(409, "This project is still being processed. Wait for it to finish, then try again.");
+  dropShares(p);
+  rmSync(dir, { recursive: true, force: true });
+  console.log("PROJECT DELETED", p);
+  return c.json({ ok: true });
+});
+app.delete("/api/projects/:p/recordings/:rec", (c) => {
+  const p = proj(c), rec = safe(c.req.param("rec")), rdir = join(projectPath(p), "recordings");
+  if (!existsSync(join(rdir, `${rec}.mp4`))) throw new HttpError(404, "Recording not found");
+  if (busyWith(`:${p}:${rec}`)) throw new HttpError(409, "This recording is still being processed. Wait for it to finish, then try again.");
+  dropShares(p, rec);
+  for (const f of [`${rec}.mp4`, `${rec}.json`]) rmSync(join(rdir, f), { force: true });
+  rmSync(outPath(p, rec), { recursive: true, force: true });
+  console.log("RECORDING DELETED", p, rec);
+  return c.json({ ok: true });
+});
 app.get("/api/projects/:p", (c) => {
   const p = proj(c);
   const dir = projectPath(p);

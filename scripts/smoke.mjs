@@ -21,9 +21,9 @@ await check("site security headers", async () => {
   return !miss.length || "missing " + miss.join(", ");
 });
 await check("site points at the right API", async () => { const t = await (await get(SITE + "/config.js")).text(); return t.includes(API) || "config.js does not mention " + API; });
-await check("privacy, terms and support pages exist", async () => {
+await check("privacy, terms, FAQ and support pages exist", async () => {
   const bad = [];
-  for (const p of ["privacy", "terms", "support"]) { const r = await get(`${SITE}/${p}`); if (r.status !== 200) bad.push(`/${p} ${r.status}`); }
+  for (const p of ["privacy", "terms", "faq", "support"]) { const r = await get(`${SITE}/${p}`); if (r.status !== 200) bad.push(`/${p} ${r.status}`); }
   return !bad.length || bad.join(", ");
 });
 await check("API /health", async () => { const r = await get(API + "/health"); return (r.status === 200 && (await r.text()).trim() === "ok") || `status ${r.status}`; });

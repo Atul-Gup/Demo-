@@ -344,8 +344,16 @@ async function viewProject(id, tab) {
   setCrumbs([{ t: "Projects", href: "#/" }, { t: P.brand.name || id }]); setNav(id, tab, P.brand.name);
   const tabs = [["brand", "Brand kit"], ["knowledge", "Knowledge"], ["videos", "Videos"]];
   root.innerHTML = `<div class="pagehead"><div><h1>${esc(P.brand.name || id)}</h1><p class="sub">${esc(P.brand.tagline || "Add your brand kit and product knowledge any time (both optional).")}</p></div>
-    <a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>
+    <div class="row"><button type="button" class="ghost danger" id="delproj">Remove project</button><a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<div class="tab ${k === tab ? "on" : ""}" data-t="${k}">${l}</div>`).join("")}</div><div id="pane"></div>`;
+  $("#delproj").onclick = async (ev) => {
+    const name = P.brand.name || id, typed = prompt(`Remove the project "${name}"?\n\nThis permanently removes its brand kit, knowledge, recordings, scripts and all videos, and turns off share links. This cannot be undone.\n\nType the project name to confirm:`);
+    if (typed === null) return;
+    if (typed.trim() !== id && typed.trim() !== name) { toast("The name did not match. Nothing was removed.", true); return; }
+    const btn = ev.currentTarget; busy(btn, true, "Removing…");
+    try { await api(`/projects/${enc(id)}`, { method: "DELETE" }); toast("Project removed."); location.hash = "#/"; }
+    catch (e) { toast(e.message, true); busy(btn, false); }
+  };
   $$(".tab").forEach((t) => (t.onclick = () => (location.hash = `#/p/${enc(id)}/${t.dataset.t}`)));
   ({ brand: paneBrand, knowledge: paneKnowledge, videos: paneVideos }[tab] || paneBrand)(id, P, $("#pane"));
 }
@@ -436,10 +444,17 @@ function paneVideos(id, P, el) {
   const when = (ms) => new Date(ms).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const drafts = P.drafts || [];
   const draftRows = drafts.map((d) => `<tr><td><b>${esc(d.name)}</b><div class="sub tight small">Saved ${when(d.createdAt)}${d.total ? " · " + fmtTime(d.total) : ""}</div></td><td><span class="pill warn">Draft</span> <span class="sub small">Deleted in ${Math.max(1, Math.ceil((d.expiresAt - Date.now()) / 86400000))} day(s) unless you use it</span></td><td style="text-align:right"><a class="btn primary" href="#/p/${enc(id)}/new/${enc(d.file)}">Continue</a></td></tr>`);
-  const recRows = P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="sub tight small">${when(r.createdAt)}</div></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "render" : r.analyzed ? "script" : "upload"}">Open</a></td></tr>`);
+  const recRows = P.recordings.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="sub tight small">${when(r.createdAt)}</div></td><td>${pill(r.analyzed, "Analyzed")}${pill(r.hasScript, "Script")}${pill(r.approved, "Approved")}${pill(r.renders.length, r.renders.length ? "Rendered" : "Not rendered")}</td><td style="text-align:right"><a class="btn" href="#/p/${enc(id)}/r/${enc(r.name)}/${r.renders.length ? "render" : r.approved ? "render" : r.analyzed ? "script" : "upload"}">Open</a> <button type="button" class="ghost danger" data-delrec="${esc(r.name)}">Delete</button></td></tr>`);
   el.innerHTML = draftRows.length + recRows.length
     ? `<div class="card tablecard"><table class="list"><thead><tr><th>Video (newest first)</th><th>Progress</th><th></th></tr></thead><tbody>${[...draftRows, ...recRows].join("")}</tbody></table></div>`
     : `<div class="empty"><h2>No videos yet</h2><p class="sub">Record your screen or upload a recording to get started.</p><a class="btn primary" href="#/p/${enc(id)}/new">＋ New video</a></div>`;
+  $$("[data-delrec]", el).forEach((b) => (b.onclick = async () => {
+    const name = b.dataset.delrec;
+    if (!confirm(`Remove "${name}"?\n\nThis permanently removes the recording, its script and every video made from it, and turns off any share links. This cannot be undone.`)) return;
+    busy(b, true, "Removing…");
+    try { await api(`/projects/${enc(id)}/recordings/${enc(name)}`, { method: "DELETE" }); toast("Removed."); route(); }
+    catch (e) { toast(e.message, true); busy(b, false); }
+  }));
 }
 
 // ---------------- the 4-step video flow ----------------
