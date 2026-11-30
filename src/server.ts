@@ -2,10 +2,10 @@ import "dotenv/config";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { execFileSync } from "node:child_process";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { extname, join, resolve, sep } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import {
   PROJECTS_DIR, analyzeRecording, approveScript, compileKnowledge, generateScript, ingest, outPath, projectPath,
@@ -34,6 +34,8 @@ app.use("*", async (c, next) => {
   }
   await next();
   if (ok) { c.res.headers.set("access-control-allow-origin", origin!); c.res.headers.append("vary", "origin"); }
+  c.res.headers.set("x-content-type-options", "nosniff");
+  c.res.headers.set("referrer-policy", "no-referrer");
 });
 
 // APP_PASSWORD unset = open (local use). Set = every /api and /files call needs a token from /api/login.
@@ -44,12 +46,19 @@ const tokenOk = (t: string | undefined | null) => {
   const a = Buffer.from(t), b = Buffer.from(makeToken());
   return a.length === b.length && timingSafeEqual(a, b);
 };
+const loginFails = new Map<string, { n: number; t: number }>();
 app.get("/health", (c) => c.text("ok"));
 app.post("/api/login", async (c) => {
   if (!APP_PASSWORD) return SUPABASE_URL ? c.json({ error: "Wrong password" }, 401) : c.json({ token: "", open: true });
+  const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim(), bad = loginFails.get(ip);
+  if (bad && Date.now() - bad.t < 15 * 60_000 && bad.n >= 10) throw new HttpError(429, "Too many wrong passwords. Try again in 15 minutes.");
   const { password } = await c.req.json<{ password?: string }>().catch(() => ({ password: "" }));
   const a = Buffer.from(password ?? ""), b = Buffer.from(APP_PASSWORD);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return c.json({ error: "Wrong password" }, 401);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    loginFails.set(ip, { n: bad && Date.now() - bad.t < 15 * 60_000 ? bad.n + 1 : 1, t: bad && Date.now() - bad.t < 15 * 60_000 ? bad.t : Date.now() });
+    return c.json({ error: "Wrong password" }, 401);
+  }
+  loginFails.delete(ip);
   return c.json({ token: makeToken() });
 });
 
@@ -165,19 +174,84 @@ function sendFile(file: string, range?: string | null): Response {
   });
 }
 
-async function saveBody(req: Request, dest: string) {
-  if (!req.body) throw new HttpError(400, "That file is empty. Choose a different file.");
-  mkdirSync(resolve(dest, ".."), { recursive: true });
-  await pipeline(Readable.fromWeb(req.body as never), createWriteStream(dest));
+// ---------- limits: file sizes, storage per customer, free space ----------
+const MB = 1024 * 1024;
+const envN = (k: string, d: number) => { const n = Number(process.env[k]); return Number.isFinite(n) && n > 0 ? n : d; };
+const MAX_VIDEO_MB = envN("MAX_VIDEO_MB", 300), MAX_ASSET_MB = envN("MAX_ASSET_MB", 15), MAX_KNOWLEDGE_MB = envN("MAX_KNOWLEDGE_MB", 25);
+const USER_QUOTA_MB = envN("USER_QUOTA_MB", 150); // each customer's projects together (the owner is exempt)
+const MIN_FREE_MB = envN("MIN_FREE_MB", 80); // always keep this much of the disk free
+function dirSize(d: string): number {
+  let n = 0;
+  try { for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? dirSize(join(d, e.name)) : statSync(join(d, e.name)).size; } catch { /* gone */ }
+  return n;
 }
+const usedBy = (uid: string) => { const pfx = pfxOf(uid); return readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name.startsWith(pfx)).reduce((n, e) => n + dirSize(join(PROJECTS_DIR, e.name)), 0); };
+const freeBytes = () => { try { const s = statfsSync(PROJECTS_DIR); return s.bavail * s.bsize; } catch { return Infinity; } };
+/** Saves an upload, refusing files that are too big, a customer who is over their storage, or a nearly full disk. A cut-off upload leaves nothing behind. */
+async function saveBody(c: { req: { raw: Request } }, dest: string, maxMb: number) {
+  const req = c.req.raw;
+  if (!req.body) throw new HttpError(400, "That file is empty. Choose a different file.");
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  const uid = uidOf.get(req) ?? "admin", len = Number(req.headers.get("content-length")) || 0;
+  const tooBig = new HttpError(413, `That file is too large. The limit is ${maxMb} MB.`);
+  const full = new HttpError(413, `Your storage is full (${USER_QUOTA_MB} MB). Delete a video or file you no longer need, then try again.`);
+  const low = new HttpError(503, "We are low on storage right now. Please try again later.");
+  let room = maxMb * MB, why = tooBig;
+  if (realUid(uid) !== "admin") { const left = Math.max(0, USER_QUOTA_MB * MB - usedBy(uid)); if (left < room) { room = left; why = full; } }
+  const free = freeBytes() - MIN_FREE_MB * MB;
+  if (free < room) { room = Math.max(0, free); why = low; }
+  if (room <= 0 || (len && len > room)) throw why;
+  mkdirSync(resolve(dest, ".."), { recursive: true });
+  let n = 0;
+  const counter = new Transform({ transform(chunk, _e, cb) { n += chunk.length; n > room ? cb(why) : cb(null, chunk); } });
+  try { await pipeline(Readable.fromWeb(req.body as never), counter, createWriteStream(dest)); }
+  catch (e) { rmSync(dest, { force: true }); throw e instanceof HttpError ? e : new HttpError(400, "The upload was interrupted. Please try again."); }
+}
+/** Half-finished uploads left by a restart are removed. */
+function sweepTemp() {
+  try {
+    for (const d of readdirSync(PROJECTS_DIR, { withFileTypes: true })) {
+      const rd = join(PROJECTS_DIR, d.name, "recordings");
+      if (!d.isDirectory() || !existsSync(rd)) continue;
+      for (const f of readdirSync(rd)) if (f.startsWith("_upload_") && Date.now() - statSync(join(rd, f)).mtimeMs > 3600_000) rmSync(join(rd, f), { force: true });
+    }
+  } catch { /* nothing to sweep */ }
+}
+sweepTemp();
+// Heavy AI work is capped per customer per day (the owner is exempt) so a bug or a bad actor cannot run up the bill.
+const DAILY: Record<string, { max: number; label: string }> = {
+  analyze: { max: envN("LIMIT_ANALYZE_DAY", 10), label: "video analyses" },
+  script: { max: envN("LIMIT_SCRIPT_DAY", 15), label: "script writes" },
+  render: { max: envN("LIMIT_RENDER_DAY", 6), label: "video renders" },
+};
+const COUNTS_FILE = join(PROJECTS_DIR, ".daily-counts.json");
+function spend(uid: string, kind: string) {
+  if (realUid(uid) === "admin") return;
+  const day = new Date().toISOString().slice(0, 10), k = `${day}|${uid}`;
+  const all = Object.fromEntries(Object.entries(readJson<Record<string, Record<string, number>>>(COUNTS_FILE, {})).filter(([key]) => key.startsWith(day)));
+  const used = all[k]?.[kind] ?? 0;
+  if (used >= DAILY[kind].max) throw new HttpError(429, `You have reached today's limit of ${DAILY[kind].max} ${DAILY[kind].label}. It resets at midnight UTC. Contact us if you need more.`);
+  all[k] = { ...all[k], [kind]: used + 1 };
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  writeJson(COUNTS_FILE, all);
+}
+const previewHits = new Map<string, { n: number; t: number }>();
 
 // ---------- jobs (one heavy job at a time: the laptop is small) ----------
 interface Job { id: string; title: string; status: "queued" | "running" | "done" | "error"; log: string[]; stage?: string; pct: number; error?: string; result?: unknown }
 const jobs = new Map<string, Job>();
+const jobInfo = new Map<string, { uid: string; key?: string; at: number }>(); // who owns a job, what it is for, when it started
+const MAX_QUEUE = envN("MAX_QUEUE", 8);
 let chain: Promise<unknown> = Promise.resolve();
-function startJob(title: string, fn: (log: (m: string, pct?: number) => void) => Promise<unknown>): Job {
+/** key: a second request for the same work while it is still queued or running gets the same job, not a second paid run. */
+function startJob(c: { req: { raw: Request } }, title: string, fn: (log: (m: string, pct?: number) => void) => Promise<unknown>, opts: { key?: string; kind?: string } = {}): Job {
+  const uid = uidOf.get(c.req.raw) ?? "admin";
+  for (const [id, i] of jobInfo) if (Date.now() - i.at > 3600_000 && jobs.get(id)?.status !== "running" && jobs.get(id)?.status !== "queued") { jobs.delete(id); jobInfo.delete(id); }
+  if (opts.key) for (const [id, i] of jobInfo) { const j = jobs.get(id); if (i.key === opts.key && j && (j.status === "queued" || j.status === "running")) return j; }
+  if ([...jobs.values()].filter((j) => j.status === "queued" || j.status === "running").length >= MAX_QUEUE) throw new HttpError(429, "Demoji is busy right now. Please try again in a few minutes.");
+  if (opts.kind) spend(uid, opts.kind);
   const job: Job = { id: Math.random().toString(36).slice(2, 10), title, status: "queued", log: [], pct: 0 };
-  jobs.set(job.id, job);
+  jobs.set(job.id, job); jobInfo.set(job.id, { uid, key: opts.key, at: Date.now() });
   chain = chain.then(async () => {
     job.status = "running";
     try { job.result = await fn((m, pct) => { job.log.push(m); if (pct !== undefined) { job.stage = m; job.pct = Math.max(job.pct, pct); } }); job.pct = 100; job.status = "done"; }
@@ -265,7 +339,7 @@ app.put("/api/projects/:p/drafts/:file", async (c) => {
   const p = proj(c), file = safe(c.req.param("file"));
   if (!file.endsWith(".webm")) throw new HttpError(400, "Drafts are .webm takes");
   const dest = join(projectPath(p), "drafts", file);
-  await saveBody(c.req.raw, dest);
+  await saveBody(c, dest, MAX_VIDEO_MB);
   const num = (k: string) => (Number.isFinite(Number(c.req.query(k))) && c.req.query(k) ? Number(c.req.query(k)) : undefined);
   writeJson(dest.replace(/\.webm$/, ".json"), { total: num("total"), start: num("start"), end: num("end") });
   return c.json({ file });
@@ -285,7 +359,7 @@ app.post("/api/projects/:p/drafts/:file/use", async (c) => {
   if (!existsSync(src)) throw new HttpError(404, "Draft not found");
   const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
   mkdirSync(join(projectPath(p), "recordings"), { recursive: true });
-  return c.json(startJob(`Prepare ${rec}`, async (log) => {
+  return c.json(startJob(c, `Prepare ${rec}`, async (log) => {
     ingest(src, dest, log, { start, end });
     rmSync(src, { force: true }); rmSync(src.replace(/\.webm$/, ".json"), { force: true });
     return { rec };
@@ -302,14 +376,14 @@ app.put("/api/projects/:p/brand", async (c) => {
 // Brand assets (logo, font file)
 app.put("/api/projects/:p/assets/:file", async (c) => {
   const p = proj(c), file = safe(c.req.param("file"));
-  await saveBody(c.req.raw, join(projectPath(p), "assets", file));
+  await saveBody(c, join(projectPath(p), "assets", file), MAX_ASSET_MB);
   return c.json({ path: `assets/${file}` });
 });
 
 // Knowledge files and sources
 app.put("/api/projects/:p/knowledge/:file", async (c) => {
   const p = proj(c), file = safe(c.req.param("file"));
-  await saveBody(c.req.raw, join(projectPath(p), "knowledge", file));
+  await saveBody(c, join(projectPath(p), "knowledge", file), MAX_KNOWLEDGE_MB);
   return c.json({ ok: true });
 });
 app.delete("/api/projects/:p/knowledge/:file", (c) => {
@@ -324,7 +398,7 @@ app.put("/api/projects/:p/sources", async (c) => {
 });
 app.post("/api/projects/:p/knowledge/compile", (c) => {
   const p = proj(c);
-  return c.json(startJob("Read knowledge", async (log) => { const t = await compileKnowledge(p, log); return { chars: t.length }; }));
+  return c.json(startJob(c, "Read knowledge", async (log) => { const t = await compileKnowledge(p, log); return { chars: t.length }; }));
 });
 
 // Recordings
@@ -332,15 +406,15 @@ app.put("/api/projects/:p/recordings/:file", async (c) => {
   const p = proj(c), file = safe(c.req.param("file"));
   const rec = file.replace(/\.[^.]+$/, "");
   const tmp = join(projectPath(p), "recordings", `_upload_${file}`);
-  await saveBody(c.req.raw, tmp);
+  await saveBody(c, tmp, MAX_VIDEO_MB);
   const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
   const ss = Number(c.req.query("ss")), to = Number(c.req.query("to"));
   const trim = { start: Number.isFinite(ss) ? ss : undefined, end: Number.isFinite(to) ? to : undefined };
-  return c.json(startJob(`Prepare ${rec}`, async (log) => { ingest(tmp, dest, log, trim); rmSync(tmp, { force: true }); return { rec }; }));
+  return c.json(startJob(c, `Prepare ${rec}`, async (log) => { try { ingest(tmp, dest, log, trim); } finally { rmSync(tmp, { force: true }); } return { rec }; }));
 });
 app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
-  return c.json(startJob(`Analyze ${rec}`, (log) => withLedger(ledger(p, rec), "Analyze the video", () => analyzeRecording(p, rec, log))));
+  return c.json(startJob(c, `Analyze ${rec}`, (log) => withLedger(ledger(p, rec), "Analyze the video", () => analyzeRecording(p, rec, log)), { key: `analyze:${p}:${rec}`, kind: "analyze" }));
 });
 app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
@@ -391,7 +465,7 @@ app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/script", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const opts = await c.req.json<ScriptOptions>();
-  return c.json(startJob(`Write script for ${rec}`, (log) => withLedger(ledger(p, rec), opts.feedback?.trim() ? "Rewrite the script" : "Write the script", () => generateScript(p, rec, opts, log))));
+  return c.json(startJob(c, `Write script for ${rec}`, (log) => withLedger(ledger(p, rec), opts.feedback?.trim() ? "Rewrite the script" : "Write the script", () => generateScript(p, rec, opts, log)), { key: `script:${p}:${rec}`, kind: "script" }));
 });
 app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
   const f = join(outPath(proj(c), safe(c.req.param("rec"))), "storyboard.json");
@@ -403,6 +477,9 @@ app.post("/api/projects/:p/recordings/:rec/storyboard/approve", (c) => c.json(ap
 
 // Voice and render
 app.post("/api/voice-preview", async (c) => {
+  const who = uidFor(c), hit = previewHits.get(who), fresh = !!hit && Date.now() - hit.t < 3600_000;
+  if (fresh && hit!.n >= 40 && realUid(who) !== "admin") throw new HttpError(429, "That is a lot of voice previews. Try again in an hour.");
+  previewHits.set(who, { n: fresh ? hit!.n + 1 : 1, t: fresh ? hit!.t : Date.now() });
   const { text, voice } = await c.req.json<{ text: string; voice: string }>();
   const buf = await voicePreview(text.slice(0, 300), voice);
   return new Response(new Uint8Array(buf), { headers: { "content-type": "audio/wav" } });
@@ -410,12 +487,12 @@ app.post("/api/voice-preview", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
-  return c.json(startJob(`Render ${rec}`, async (log) => { await withLedger(ledger(p, rec), "Voice and render", () => renderVideo(p, rec, voice, zoom, log)); return { ok: true }; }));
+  return c.json(startJob(c, `Render ${rec}`, async (log) => { await withLedger(ledger(p, rec), "Voice and render", () => renderVideo(p, rec, voice, zoom, log)); return { ok: true }; }, { key: `render:${p}:${rec}`, kind: "render" }));
 });
 
 app.get("/api/jobs/:id", (c) => {
-  const j = jobs.get(c.req.param("id"));
-  if (!j) throw new HttpError(404, "Unknown job");
+  const j = jobs.get(c.req.param("id")), info = jobInfo.get(c.req.param("id"));
+  if (!j || !info || (realUid(uidFor(c)) !== "admin" && info.uid !== uidFor(c))) throw new HttpError(404, "Unknown job");
   return c.json(j);
 });
 
