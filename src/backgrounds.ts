@@ -157,9 +157,10 @@ const hashCode = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + c
 function measure(text: string, size: number, workDir: string): number {
   const f = `m_${Math.abs(hashCode(text + size))}.txt`;
   writeFileSync(join(workDir, f), text);
-  const r = spawnSync("ffmpeg", ["-v", "info", "-f", "lavfi", "-i", "color=c=black:s=1800x200:d=0.2", "-vf", `drawtext=fontfile=bgfont.ttf:textfile=${f}:fontsize=${size}:fontcolor=white:x=20:y=40,cropdetect=limit=24:round=2:reset=1`, "-frames:v", "3", "-f", "null", "-"], { cwd: workDir, encoding: "utf8" });
-  const m = [...(r.stderr ?? "").matchAll(/crop=(\d+):/g)].pop();
-  return m ? Number(m[1]) : Math.round(text.length * size * 0.62);
+  const r = spawnSync("ffmpeg", ["-v", "info", "-f", "lavfi", "-i", "color=c=black:s=1800x200:d=0.2", "-vf", `drawtext=fontfile=bgfont.ttf:textfile=${f}:fontsize=${size}:fontcolor=white:x=20:y=40,cropdetect=limit=18:round=1:reset=1`, "-frames:v", "3", "-f", "null", "-"], { cwd: workDir, encoding: "utf8" });
+  // The text's left and right edges (a higher limit clips the soft edges of the letters).
+  const m = [...(r.stderr ?? "").matchAll(/x1:(\d+) x2:(\d+)/g)].pop();
+  return m && Number(m[2]) > Number(m[1]) && Number(m[2]) < 1790 ? Number(m[2]) - Number(m[1]) + 1 : Math.round(text.length * size * 0.62);
 }
 
 interface Spot { x: number; y: number; w: number; h: number }
@@ -273,11 +274,12 @@ export async function makeCard(id: string, info: BrandInfo, title: string, sub: 
   if (id === "spotlight") { bg = mix(WHITE, p.accent, 0.16); sc = p.ink; }
   const cv = new Canvas(BW, BH, bg);
   if (id === "midnight") { cv.circle(1160, -60, 420, p.accent, 0.14); }
-  if (id === "topbar") { cv.rect(0, 0, BW, 10, p.accent); cv.rect(0, BH - 10, BW, 10, p.ink); }
+  if (id === "topbar") cv.rect(0, 0, BW, 10, p.accent);
   if (id === "spotlight") { cv.circle(640, 360, 330, p.accent, 0.5); cv.circle(1180, 640, 120, mix(p.accent, WHITE, 0.4), 0.7); }
   let spot: Spot | null;
-  const titleSize = title.length > 34 ? 44 : title.length > 22 ? 52 : 60;
-  const lines = wrap(title, centred ? Math.round(1000 / (titleSize * 0.55)) : Math.round(620 / (titleSize * 0.58)), 3);
+  const inCircle = id === "spotlight"; // the title must stay inside the circle (about 560px wide)
+  const titleSize = Math.min(title.length > 34 ? 44 : title.length > 22 ? 52 : 60, inCircle ? 46 : 60);
+  const lines = wrap(title, centred ? Math.round((inCircle ? 540 : 1000) / (titleSize * 0.55)) : Math.round(620 / (titleSize * 0.58)), inCircle ? 4 : 3);
   if (!centred) {
     cv.rect(0, 0, 500, BH, p.ink);
     spot = placeLogo(cv, info.logo, { x: 50, y: 250, w: 400, h: 220, align: "center" }, true);
@@ -294,7 +296,7 @@ export async function makeCard(id: string, info: BrandInfo, title: string, sub: 
     let y = top + logoH + 36;
     lines.forEach((l) => { texts.push(drawText(workDir, l, titleSize, tc, "(w-text_w)/2", y)); y += titleSize + 12; });
     if (id === "midnight") cv.rect(600, y + 2, 80, 4, p.accent);
-    if (sub) texts.push(drawText(workDir, wrap(sub, 70, 1)[0], 28, sc, "(w-text_w)/2", y + (id === "midnight" ? 22 : 8)));
+    if (sub) texts.push(drawText(workDir, wrap(sub, inCircle ? 40 : 70, 1)[0], 28, sc, "(w-text_w)/2", y + (id === "midnight" ? 22 : 8)));
   }
   await finish(cv, spot, info.logo, texts, outFile, workDir, `card_${id}`);
 }

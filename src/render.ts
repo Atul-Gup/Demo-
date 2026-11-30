@@ -61,8 +61,8 @@ function captionChunks(text: string, maxWords = 8): string[] {
   return out;
 }
 
-function captionFilters(text: string, dur: number, work: string, prefix: string, y: number, size: number, color: string): string {
-  const chunks = captionChunks(text);
+function captionFilters(text: string, dur: number, work: string, prefix: string, y: number, size: number, color: string, cx = 640, maxWords = 8): string {
+  const chunks = captionChunks(text, maxWords);
   const total = chunks.reduce((n, c) => n + c.split(/\s+/).length, 0);
   let t = 0;
   return chunks
@@ -70,7 +70,7 @@ function captionFilters(text: string, dur: number, work: string, prefix: string,
       const len = (c.split(/\s+/).length / total) * Math.max(dur - TAIL, 0.5);
       const f = `${prefix}_${i}.txt`;
       writeFileSync(join(work, f), c);
-      const filt = `drawtext=fontfile=brandfont.ttf:textfile=${f}:fontsize=${size}:fontcolor=${color}:box=1:boxcolor=black@0.6:boxborderw=16:x=(w-text_w)/2:y=${y}:enable='between(t,${t.toFixed(2)},${(t + len).toFixed(2)})'`;
+      const filt = `drawtext=fontfile=brandfont.ttf:textfile=${f}:fontsize=${size}:fontcolor=${color}:box=1:boxcolor=black@0.6:boxborderw=16:x=${cx}-text_w/2:y=${y}:enable='between(t,${t.toFixed(2)},${(t + len).toFixed(2)})'`;
       t += len;
       return filt;
     })
@@ -169,7 +169,7 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
     if (sc.kind === "step") {
       const p = planFootage(sc, sb.scenes, videoMs, segDur);
       const frames = Math.round(segDur * FPS);
-      const caps = captionFilters(sc.narration, segDur, work, sc.id, H - 70, 34, "white");
+      const caps = captionFilters(sc.narration, segDur, work, sc.id, H - 70, WIN_W < 1000 ? 28 : 34, "white", WIN_X + WIN_W / 2, WIN_W < 1000 ? 5 : 8); // centred under the screen, so a side panel is never covered
       const lab = planLabel(styleId, info, (sc.title ?? "").replace(/\s+/g, " "), work, sc.id);
       const winF = zoom === "push"
         ? `scale=${WIN_W * 2}:-2,zoompan=z='1+0.05*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${WIN_W}x${WIN_H}:fps=${FPS}`
