@@ -556,6 +556,27 @@ app.post("/api/invited", async (c) => {
 });
 
 const REQUESTS_FILE = join(PROJECTS_DIR, ".access-requests.json");
+// Emails the owner when someone requests access. Needs RESEND_API_KEY and NOTIFY_EMAIL; without them it does nothing.
+// Never blocks or fails the request, and sends at most 30 a day however many requests arrive.
+let notifyDay = "", notifyCount = 0;
+async function notifyAccessRequest(em: string): Promise<void> {
+  const key = process.env.RESEND_API_KEY, to = process.env.NOTIFY_EMAIL;
+  if (!key || !to) return;
+  const day = new Date().toISOString().slice(0, 10);
+  if (day !== notifyDay) { notifyDay = day; notifyCount = 0; }
+  if (notifyCount >= 30) return;
+  notifyCount++;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", signal: AbortSignal.timeout(10_000),
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: process.env.NOTIFY_FROM || "Demoji <onboarding@resend.dev>", to: [to], subject: `Demoji access request: ${em}`, text: `${em} asked for access to Demoji.
+
+Add them to ALLOWED_EMAILS to let them in.` }),
+    });
+    if (!r.ok) console.log("NOTIFY FAILED", r.status);
+  } catch (e) { console.log("NOTIFY FAILED", (e as Error).message); }
+}
 const reqHits = new Map<string, { n: number; t: number }>();
 app.post("/api/request-access", async (c) => {
   const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim();
@@ -567,7 +588,7 @@ app.post("/api/request-access", async (c) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 120) throw new HttpError(400, "Enter a valid email address.");
   mkdirSync(PROJECTS_DIR, { recursive: true });
   const list = readJson<{ email: string; at: number }[]>(REQUESTS_FILE, []);
-  if (!list.some((r) => r.email === em)) { list.push({ email: em, at: Date.now() }); writeJson(REQUESTS_FILE, list.slice(-500)); console.log("ACCESS REQUEST", em); }
+  if (!list.some((r) => r.email === em)) { list.push({ email: em, at: Date.now() }); writeJson(REQUESTS_FILE, list.slice(-500)); console.log("ACCESS REQUEST", em); void notifyAccessRequest(em); }
   return c.json({ ok: true });
 });
 app.get("/api/access-requests", (c) => {
