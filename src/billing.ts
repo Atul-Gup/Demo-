@@ -34,7 +34,7 @@ export function status(uid: string) {
   const a = getAcc(uid), paid = paidActive(a.sub);
   const total = PLAN_MINUTES * 60, left = Math.max(0, total - a.usedSec);
   return {
-    enabled: billingOn(), prices: PRICES, planMinutes: PLAN_MINUTES, keyId: KEY_ID,
+    enabled: billingOn(), prices: PRICES, currencies: (["INR", "USD"] as const).filter((k) => !!PLAN_IDS[k]), planMinutes: PLAN_MINUTES, keyId: KEY_ID,
     subscribed: paid, status: a.sub?.status ?? "none", currency: a.sub?.currency ?? null,
     renewsAt: paid && a.sub ? a.sub.periodEnd : 0, cancelAtEnd: !!a.sub?.cancelAtEnd || a.sub?.status === "cancelled",
     minutesLeft: paid ? Math.round((left / 60) * 10) / 10 : 0, minutesUsed: Math.round((a.usedSec / 60) * 10) / 10,

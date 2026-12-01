@@ -311,7 +311,8 @@ async function viewBilling() {
   setCrumbs([{ t: "Billing" }]); setNav(null);
   const B = await api("/billing"), me = await getMe();
   const date = (s) => new Date(s * 1000).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
-  const guess = /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "") ? "INR" : "USD";
+  const cs0 = B.currencies || [];
+  const guess = cs0.length === 1 ? cs0[0] : /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "") ? "INR" : "USD";
   if (!B.enabled) { root.innerHTML = `<div class="pagehead"><div><h1>Billing</h1><p class="sub">Payments are not switched on yet.</p></div></div>`; return; }
   const t = B.trial;
   let body;
@@ -326,8 +327,8 @@ async function viewBilling() {
     body = `<div class="card"><h2>${t.available ? "You have a free trial video" : "Subscribe to keep making videos"}</h2>
       <p class="sub">${t.available ? `Your free trial covers ${t.maxRenders} video (up to about ${Math.round(t.maxSec / 60)} minutes). After that you will need a plan.` : "Your free trial is used up."}</p>
       <div class="plan"><div><b style="font-size:26px" id="price">${B.prices[guess]}</b><span class="sub"> / month</span><p class="sub small tight">${B.planMinutes} minutes of finished video each month. Cancel any time.</p></div>
-      <div><label for="cur">Pay in</label><select id="cur"><option value="INR" ${guess === "INR" ? "selected" : ""}>INR (India)</option><option value="USD" ${guess === "USD" ? "selected" : ""}>USD (international)</option></select></div></div>
-      ${me.member ? `<p class="sub small">Ask the account owner to subscribe.</p>` : `<button class="primary" id="subscribe">Subscribe</button>`}
+      ${cs0.length > 1 ? `<div><label for="cur">Pay in</label><select id="cur"><option value="INR" ${guess === "INR" ? "selected" : ""}>INR (India)</option><option value="USD" ${guess === "USD" ? "selected" : ""}>USD (international)</option></select></div>` : cs0.length === 1 ? `<input type="hidden" id="cur" value="${cs0[0]}">${cs0[0] === "INR" ? `<p class="sub small tight">Payments are in Indian rupees for now. International payments are coming soon.</p>` : ""}` : ""}</div>
+      ${!cs0.length ? `<p class="sub small">Subscriptions are not available yet. Please check back soon.</p>` : me.member ? `<p class="sub small">Ask the account owner to subscribe.</p>` : `<button class="primary" id="subscribe">Subscribe</button>`}
       <p class="sub small">By subscribing you accept the <a href="/terms" target="_blank" rel="noopener">Terms</a>, including the refund rule. Payments are processed by Razorpay.</p></div>`;
   }
   root.innerHTML = `<div class="pagehead"><div><h1>Billing</h1><p class="sub">Your plan and video minutes.</p></div></div>${body}`;
