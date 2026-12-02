@@ -8,22 +8,26 @@ import { readSite, urlsIn } from "./site.js";
 /**
  * Video templates. Six complete looks the customer picks from before rendering. A template styles every scene:
  * the opening and closing cards, and the middle scenes (background, logo, section label, frame around the screen).
+ * Designed in the Claude Design canvas "Demoji video templates". Colours always come from the customer's brand.
  * Painted without any image library: Node paints the shapes and writes PNGs, ffmpeg adds the logo and text.
  */
 export const BW = 1280, BH = 720;
 
 export interface BgStyle { id: string; name: string; group: "brand" | "style"; blurb: string }
 export const BG_STYLES: BgStyle[] = [
-  { id: "clean", name: "Clean light", group: "style", blurb: "Warm off-white, logo top-left, section pill, screen with a bold shadow" },
-  { id: "midnight", name: "Midnight", group: "style", blurb: "Dark navy, logo on a white badge, accent pill and frame" },
-  { id: "bold", name: "Bold brand colour", group: "style", blurb: "Your accent colour everywhere, thick frame, hard shadow" },
+  { id: "aurora", name: "Aurora", group: "style", blurb: "Dark navy with a soft brand glow, glowing frame and a glass section pill" },
+  { id: "clean", name: "Clean light", group: "style", blurb: "Warm off-white, logo top-left, accent pill, screen with a soft shadow" },
+  { id: "browser", name: "Browser window", group: "style", blurb: "Your screen inside a browser window on a soft brand-tinted background" },
+  { id: "focus", name: "Focus", group: "style", blurb: "Near-black stage, a big screen and the section name as a lower-third" },
   { id: "side", name: "Side panel", group: "style", blurb: "Logo and section name in a left panel, screen on a grey stage" },
-  { id: "topbar", name: "Top bar", group: "style", blurb: "A header bar with logo and section, screen below" },
-  { id: "spotlight", name: "Soft spotlight", group: "style", blurb: "Pale brand tint with round shapes behind a floating screen" },
+  { id: "bold", name: "Bold brand colour", group: "style", blurb: "Your accent colour everywhere, thick dark frame, hard shadow" },
 ];
-export const isStyleId = (id: unknown): id is string => typeof id === "string" && BG_STYLES.some((s) => s.id === id);
+/** Ids saved by earlier versions still render: they map onto the nearest new template. */
+const LEGACY_STYLE: Record<string, string> = { midnight: "aurora", topbar: "browser", spotlight: "focus" };
+export const isStyleId = (id: unknown): id is string => typeof id === "string" && (BG_STYLES.some((s) => s.id === id) || Object.hasOwn(LEGACY_STYLE, id));
 export const DEFAULT_STYLE = "clean";
 export const defaultStyleFor = (_hasBrandLogo: boolean) => DEFAULT_STYLE;
+const canon = (id: string | null | undefined): string => { const k = id ? (Object.hasOwn(LEGACY_STYLE, id) ? LEGACY_STYLE[id] : id) : ""; return BG_STYLES.some((s) => s.id === k) ? k : DEFAULT_STYLE; };
 
 export interface BrandInfo {
   name: string; tagline: string; website: string;
@@ -39,20 +43,21 @@ export interface Layout { x: number; y: number; w: number; h: number; r: number;
 const even = (n: number) => Math.round(n / 2) * 2;
 type Shadow = null | { dx: number; dy: number; blur: number; a: number };
 const GEO: Record<string, { box: [number, number, number, number]; r: number; border: number; shadow: Shadow }> = {
-  clean: { box: [70, 100, 1140, 548], r: 14, border: 4, shadow: { dx: 10, dy: 10, blur: 0, a: 1 } },
-  midnight: { box: [80, 100, 1120, 548], r: 12, border: 3, shadow: null },
-  bold: { box: [70, 100, 1140, 548], r: 8, border: 5, shadow: { dx: 9, dy: 9, blur: 0, a: 1 } },
+  aurora: { box: [140, 112, 1000, 562], r: 14, border: 1, shadow: null },
+  clean: { box: [153, 100, 974, 548], r: 14, border: 1, shadow: { dx: 0, dy: 20, blur: 24, a: 0.22 } },
+  browser: { box: [150, 134, 981, 552], r: 10, border: 0, shadow: null },
+  focus: { box: [90, 28, 1100, 619], r: 10, border: 0, shadow: { dx: 0, dy: 30, blur: 36, a: 0.75 } },
   side: { box: [340, 60, 880, 580], r: 10, border: 1, shadow: null },
-  topbar: { box: [70, 112, 1140, 536], r: 8, border: 1, shadow: null },
-  spotlight: { box: [90, 100, 1100, 548], r: 18, border: 0, shadow: { dx: 0, dy: 14, blur: 22, a: 0.3 } },
+  bold: { box: [153, 100, 974, 548], r: 8, border: 5, shadow: { dx: 9, dy: 9, blur: 0, a: 1 } },
 };
-const geoOf = (id: string | null) => GEO[id && GEO[id] ? id : DEFAULT_STYLE];
+const geoOf = (id: string | null) => GEO[canon(id)];
 /** The screen is fitted, keeping its shape, into the template's box. */
 export function layoutFor(styleId: string | null, srcW: number, srcH: number): Layout {
   const g = geoOf(styleId);
   const [bx, by, bw, bh] = g.box;
   const w = even(Math.min(bw, (bh * srcW) / srcH)), h = even((w * srcH) / srcW);
-  return { x: even(bx + (bw - w) / 2), y: even(by + (bh - h) / 2), w, h, r: g.r, border: g.border };
+  const top = canon(styleId) === "browser"; // the page sits right under the browser's title bar
+  return { x: even(bx + (bw - w) / 2), y: even(top ? by : by + (bh - h) / 2), w, h, r: g.r, border: g.border };
 }
 
 // ---------------------------------------------------------------- painting (RGBA canvas with anti-aliased shapes)
@@ -62,6 +67,7 @@ const parse = (h: string): RGB => { const s = /^#?[0-9a-f]{6}$/i.test(h) ? h.rep
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const lum = (c: RGB) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
 const WHITE: RGB = [255, 255, 255];
+const VIOLET: RGB = [124, 58, 237];
 const hexNo = (c: RGB | string) => (typeof c === "string" ? parse(c) : c).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
 class Canvas {
@@ -98,6 +104,15 @@ class Canvas {
       }
     }
   }
+  /** A soft radial glow: full strength `a` at the centre, fading smoothly to nothing at radius r. */
+  glow(cx: number, cy: number, r: number, c: RGB, a: number) {
+    for (let py = Math.max(0, Math.floor(cy - r)); py < Math.min(this.h, Math.ceil(cy + r)); py++) {
+      for (let px = Math.max(0, Math.floor(cx - r)); px < Math.min(this.w, Math.ceil(cx + r)); px++) {
+        const t = 1 - Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / r;
+        if (t > 0) this.put(px, py, c, a * t * t);
+      }
+    }
+  }
   png(): Buffer {
     const row = this.w * 4, raw = Buffer.alloc(this.h * (row + 1));
     for (let y = 0; y < this.h; y++) { raw[y * (row + 1)] = 0; Buffer.from(this.d.buffer, y * row, row).copy(raw, y * (row + 1) + 1); }
@@ -113,7 +128,7 @@ class Canvas {
 
 // ---------------------------------------------------------------- the colours a template works with
 
-interface Pal { accent: RGB; ink: RGB; hi: RGB; onHi: RGB; onAccent: RGB; hiText: RGB; navy: RGB }
+interface Pal { accent: RGB; ink: RGB; hi: RGB; onHi: RGB; onAccent: RGB; hiText: RGB; navy: RGB; pop: RGB }
 function palette(c: BrandInfo["colors"]): Pal {
   const accent = parse(c.accent), prim = parse(c.primary);
   const ink: RGB = lum(prim) < 0.35 ? prim : [17, 17, 17];
@@ -124,6 +139,7 @@ function palette(c: BrandInfo["colors"]): Pal {
     onAccent: lum(accent) > 0.5 ? [17, 17, 17] : WHITE,
     hiText: lum(hi) > 0.55 ? mix(ink, WHITE, 0.3) : hi, // readable on white: the highlight itself, unless it is a pale colour
     navy: mix([8, 13, 32], ink, 0.35),
+    pop: lum(hi) > 0.35 ? hi : lum(accent) > 0.35 ? accent : [251, 191, 36], // a bright colour that reads on a dark stage
   };
 }
 
@@ -164,12 +180,13 @@ function measure(text: string, size: number, workDir: string): number {
 }
 
 interface Spot { x: number; y: number; w: number; h: number }
-/** Fit the logo into a box (left-aligned or centred) and, if asked, paint a white badge behind it. */
-function placeLogo(cv: Canvas, logo: string, box: { x: number; y: number; w: number; h: number; align: "left" | "center" }, badge: boolean): Spot | null {
+type Align = "left" | "center" | "right";
+/** Fit the logo into a box (left, centred or right aligned) and, if asked, paint a white badge behind it. */
+function placeLogo(cv: Canvas, logo: string, box: { x: number; y: number; w: number; h: number; align: Align }, badge: boolean): Spot | null {
   if (!logo || !existsSync(logo)) return null;
   const [iw, ih] = dimsOf(logo), pad = badge ? 10 : 0;
   const [w, h] = fit(iw, ih, box.w - pad * 2, box.h - pad * 2);
-  const x = Math.round(box.align === "center" ? box.x + (box.w - w) / 2 : box.x + pad), y = Math.round(box.y + (box.h - h) / 2);
+  const x = Math.round(box.align === "center" ? box.x + (box.w - w) / 2 : box.align === "right" ? box.x + box.w - w - pad : box.x + pad), y = Math.round(box.y + (box.h - h) / 2);
   if (badge) cv.rrect(x - pad, y - pad, w + pad * 2, h + pad * 2, 12, WHITE, 1);
   return { x, y, w, h };
 }
@@ -193,67 +210,96 @@ async function finish(cv: Canvas, spot: Spot | null, logo: string, texts: string
 
 // ---------------------------------------------------------------- the six templates: middle-scene background
 
-interface Look { bg: RGB; fg: RGB; logoBox: { x: number; y: number; w: number; h: number; align: "left" | "center" }; badge: boolean }
+interface Look { bg: RGB; fg: RGB; logoBox: { x: number; y: number; w: number; h: number; align: Align }; badge: boolean }
 function look(id: string, p: Pal): Look {
   const head = { x: 56, y: 26, w: 210, h: 48, align: "left" as const };
   switch (id) {
-    case "midnight": return { bg: p.navy, fg: WHITE, logoBox: { ...head, w: 230, h: 58 }, badge: true };
+    case "aurora": return { bg: p.navy, fg: WHITE, logoBox: { ...head, w: 230, h: 58 }, badge: true };
     case "bold": return { bg: p.accent, fg: p.onAccent, logoBox: head, badge: false };
     case "side": return { bg: [238, 240, 244], fg: p.ink, logoBox: { x: 36, y: 30, w: 230, h: 60, align: "left" }, badge: false };
-    case "topbar": return { bg: [233, 236, 241], fg: p.ink, logoBox: { x: 48, y: 16, w: 200, h: 52, align: "left" }, badge: false };
-    case "spotlight": return { bg: mix(WHITE, p.accent, 0.16), fg: p.ink, logoBox: head, badge: false };
-    default: return { bg: [245, 245, 240], fg: p.ink, logoBox: head, badge: false };
+    case "browser": return { bg: mix(WHITE, p.accent, 0.14), fg: p.ink, logoBox: head, badge: false };
+    case "focus": return { bg: [5, 7, 12], fg: WHITE, logoBox: { x: 980, y: 660, w: 210, h: 52, align: "right" }, badge: true };
+    default: return { bg: [247, 247, 242], fg: p.ink, logoBox: head, badge: false };
   }
 }
+const hostOf = (website: string) => { try { return new URL(/^https?:\/\//i.test(website) ? website : "https://" + website).host.replace(/^www\./, ""); } catch { return ""; } };
 
 /** Paints a template's background, the frame behind the screen and the logo. Everything except the section label and the screen itself. */
-export async function makeBackground(id: string, info: BrandInfo, outFile: string, workDir: string, srcW = 1920, srcH = 1080): Promise<void> {
+export async function makeBackground(id0: string, info: BrandInfo, outFile: string, workDir: string, srcW = 1920, srcH = 1080): Promise<void> {
+  const id = canon(id0);
   workDir = resolve(workDir); outFile = resolve(outFile);
   mkdirSync(workDir, { recursive: true });
   ensureFont(workDir, info);
   const p = palette(info.colors), L = look(id, p), g = geoOf(id), lay = layoutFor(id, srcW, srcH);
   const cv = new Canvas(BW, BH, L.bg);
-  if (id === "midnight") { cv.circle(1130, -40, 380, p.accent, 0.14); cv.circle(60, 760, 300, p.accent, 0.08); }
-  if (id === "side") { cv.rect(0, 0, 300, BH, WHITE); cv.rect(299, 0, 1, BH, [214, 218, 226]); }
-  if (id === "topbar") { cv.rect(0, 0, BW, 84, WHITE); cv.rect(0, 84, BW, 5, p.accent); }
-  if (id === "spotlight") { cv.circle(1080, 40, 330, p.accent, 0.5); cv.circle(110, 760, 250, mix(p.accent, WHITE, 0.45), 0.7); }
-  // The frame behind the screen: shadow, then the border colour.
-  const ink = id === "midnight" ? p.accent : id === "side" || id === "topbar" ? [203, 208, 217] as RGB : p.ink;
-  const bold = id === "bold" ? p.onAccent : ink;
-  if (g.shadow) cv.rrect(lay.x - lay.border + g.shadow.dx, lay.y - lay.border + g.shadow.dy, lay.w + lay.border * 2, lay.h + lay.border * 2, lay.r + lay.border, id === "bold" || id === "clean" ? bold : [0, 0, 0], g.shadow.a, g.shadow.blur);
-  if (lay.border) cv.rrect(lay.x - lay.border, lay.y - lay.border, lay.w + lay.border * 2, lay.h + lay.border * 2, lay.r + lay.border, id === "bold" ? bold : ink, 1);
-  const spot = placeLogo(cv, info.logo, L.logoBox, L.badge);
   const texts: string[] = [];
-  if (!spot) texts.push(drawText(workDir, info.name, 32, L.fg, String(L.logoBox.x), L.logoBox.y + 6));
+  if (id === "aurora") { cv.glow(1180, 0, 600, p.accent, 0.55); cv.glow(40, 760, 560, VIOLET, 0.42); }
+  if (id === "browser") { cv.glow(1190, 0, 560, p.accent, 0.35); cv.glow(40, 760, 540, p.hi, 0.3); }
+  if (id === "focus") cv.glow(640, 330, 600, WHITE, 0.08);
+  if (id === "side") { cv.rect(0, 0, 300, BH, WHITE); cv.rect(299, 0, 1, BH, [214, 218, 226]); }
+  if (id === "browser") {
+    // A browser window: title bar with three dots and an address bar, the recording fills its page area.
+    const wx = 150, wy = 96, ww = 981, wh = 590, chrome: RGB = [238, 242, 244], edge: RGB = [217, 224, 228];
+    cv.rrect(wx, wy + 14, ww, wh, 12, p.ink, 0.3, 26);
+    cv.rrect(wx, wy, ww, wh, 12, chrome, 1);
+    cv.rect(wx, wy + 38, ww, wh - 38 - 12, WHITE); cv.rrect(wx, wy + wh - 30, ww, 30, 12, WHITE);
+    cv.rect(wx, wy + 37, ww, 1, edge);
+    cv.circle(wx + 20, wy + 19, 6, [255, 95, 87]); cv.circle(wx + 40, wy + 19, 6, [254, 188, 46]); cv.circle(wx + 60, wy + 19, 6, [40, 200, 64]);
+    cv.rrect(wx + 84, wy + 7, 420, 24, 8, edge); cv.rrect(wx + 85, wy + 8, 418, 22, 7, WHITE);
+    texts.push(drawText(workDir, hostOf(info.website) || "your-product.com", 13, [82, 96, 106], String(wx + 100), wy + 12));
+  } else {
+    // The frame behind the screen: glow or shadow, then the border colour.
+    if (id === "aurora") cv.rrect(lay.x - 6, lay.y - 6, lay.w + 12, lay.h + 12, lay.r + 6, p.accent, 0.45, 16);
+    else if (g.shadow) cv.rrect(lay.x - lay.border + g.shadow.dx, lay.y - lay.border + g.shadow.dy, lay.w + lay.border * 2, lay.h + lay.border * 2, lay.r + lay.border, id === "bold" ? p.ink : id === "clean" ? p.ink : [0, 0, 0], g.shadow.a, g.shadow.blur);
+    const edge: RGB | null = id === "aurora" ? p.accent : id === "bold" ? p.ink : id === "side" ? [201, 207, 217] : id === "clean" ? [218, 217, 207] : null;
+    if (lay.border && edge) cv.rrect(lay.x - lay.border, lay.y - lay.border, lay.w + lay.border * 2, lay.h + lay.border * 2, lay.r + lay.border, edge, 1);
+  }
+  const spot = placeLogo(cv, info.logo, L.logoBox, L.badge);
+  if (!spot) texts.push(drawText(workDir, info.name, id === "focus" ? 24 : 32, L.fg, id === "focus" ? `${L.logoBox.x + L.logoBox.w}-text_w` : String(L.logoBox.x), id === "focus" ? L.logoBox.y + 12 : L.logoBox.y + 6));
   await finish(cv, spot, info.logo, texts, outFile, workDir, `bg_${id}`);
 }
 
 /** Rounded-corner mask for the screen window (white = visible), as a PNG the same size as the window. */
 export function windowMask(id: string, w: number, h: number, workDir: string): string {
-  const out = join(resolve(workDir), `mask_${id}_${w}x${h}.png`);
+  const out = join(resolve(workDir), `mask_${canon(id)}_${w}x${h}.png`);
   if (!existsSync(out)) { const cv = new Canvas(w, h, [0, 0, 0]); cv.rrect(0, 0, w, h, layoutFor(id, w, h).r, WHITE, 1); writeFileSync(out, cv.png()); }
   return out;
 }
 
 export interface Label { png: string; x: number; y: number; draw: string }
-/** The section label for one middle scene: a pill, header text or panel text depending on the template. */
-export function planLabel(id: string, info: BrandInfo, text: string, workDir: string, key: string): Label {
+/** The section label for one middle scene: a pill, a side-panel title or a lower-third, depending on the template. */
+export function planLabel(id0: string, info: BrandInfo, text: string, workDir: string, key: string): Label {
+  const id = canon(id0);
   workDir = resolve(workDir); ensureFont(workDir, info);
   const p = palette(info.colors);
   const t = text.trim();
   if (!t) return { png: "", x: 0, y: 0, draw: "" };
-  if (id === "topbar") return { png: "", x: 0, y: 0, draw: drawText(workDir, t.toUpperCase(), 20, p.ink, "w-text_w-56", 30) };
   if (id === "side") {
-    const lines = wrap(t, 16, 4);
+    const lines = wrap(t, 14, 4);
     const parts = [drawText(workDir, "SECTION", 15, p.hiText, "36", 164)];
-    lines.forEach((l, i) => parts.push(drawText(workDir, l, 26, p.ink, "36", 192 + i * 34)));
-    const bar = 192 + lines.length * 34 + 12;
-    return { png: "", x: 0, y: 0, draw: [...parts, `drawbox=x=36:y=${bar}:w=44:h=5:color=0x${hexNo(p.accent)}:t=fill`].join(",") };
+    lines.forEach((l, i) => parts.push(drawText(workDir, l, 28, p.ink, "36", 192 + i * 36)));
+    const bar = 192 + lines.length * 36 + 12;
+    return { png: "", x: 0, y: 0, draw: [...parts, `drawbox=x=36:y=${bar}:w=44:h=5:color=0x${hexNo(p.hi)}:t=fill`].join(",") };
+  }
+  if (id === "focus") {
+    // Lower-third over the bottom-left of the screen: a bright bar, a dark panel, a small caption and the section name.
+    const name = wrap(t, 38, 1)[0], size = 28, tw = Math.max(measure(name, size, workDir), measure("NOW SHOWING", 13, workDir)), pw = tw + 32 + 34, ph = 76;
+    const cv = new Canvas(pw, ph);
+    cv.rect(0, 0, 10, ph, p.pop); cv.rect(10, 0, pw - 10, ph, [5, 7, 12], 0.92);
+    const png = join(workDir, `label_${id}_${key}.png`);
+    writeFileSync(png, cv.png());
+    const x = 90, y = 548;
+    return { png, x, y, draw: [drawText(workDir, "NOW SHOWING", 13, p.pop, String(x + 32), y + 12), drawText(workDir, name, size, WHITE, String(x + 32), y + 34)].join(",") };
   }
   const label = t.toUpperCase(), size = 17, pad = 24, tw = measure(label, size, workDir), pw = tw + pad * 2, ph = 36;
-  const [bg, fg] = id === "midnight" ? [p.accent, p.onAccent] : id === "bold" ? [p.onAccent, p.accent] : id === "spotlight" ? [WHITE, p.ink] : [p.hi, p.onHi];
   const cv = new Canvas(pw, ph);
-  cv.rrect(0, 0, pw, ph, ph / 2, bg, id === "spotlight" ? 0.92 : 1);
+  let fg: RGB;
+  if (id === "aurora") { // glass pill: a light edge around a slightly lifted dark fill
+    cv.rrect(0, 0, pw, ph, ph / 2, WHITE, 0.3); cv.rrect(1, 1, pw - 2, ph - 2, (ph - 2) / 2, mix(p.navy, WHITE, 0.1), 1); fg = WHITE;
+  } else {
+    const [bg, f] = id === "bold" ? [p.onAccent, p.accent] : id === "browser" ? [WHITE, p.ink] : [p.hi, p.onHi];
+    cv.rrect(0, 0, pw, ph, ph / 2, bg, 1); fg = f;
+  }
   const png = join(workDir, `label_${id}_${key}.png`);
   writeFileSync(png, cv.png());
   const x = BW - 56 - pw, y = 32;
@@ -263,40 +309,71 @@ export function planLabel(id: string, info: BrandInfo, text: string, workDir: st
 // ---------------------------------------------------------------- the six templates: opening and closing cards
 
 /** One full 1280x720 card (opening or closing) in the template's look. */
-export async function makeCard(id: string, info: BrandInfo, title: string, sub: string, outFile: string, workDir: string): Promise<void> {
+export async function makeCard(id0: string, info: BrandInfo, title: string, sub: string, outFile: string, workDir: string): Promise<void> {
+  const id = canon(id0);
   workDir = resolve(workDir); outFile = resolve(outFile);
   mkdirSync(workDir, { recursive: true }); ensureFont(workDir, info);
   const p = palette(info.colors), texts: string[] = [];
   let bg: RGB = WHITE, tc: RGB = p.ink, sc: RGB = p.hiText, badge = false;
-  const centred = id !== "side";
-  if (id === "midnight") { bg = p.navy; tc = WHITE; sc = [184, 192, 216]; badge = true; }
+  if (id === "aurora") { bg = p.navy; tc = WHITE; sc = [184, 192, 216]; badge = true; }
   if (id === "bold") { bg = p.accent; tc = p.onAccent; sc = p.onAccent; }
-  if (id === "spotlight") { bg = mix(WHITE, p.accent, 0.16); sc = p.ink; }
+  if (id === "focus") { bg = [5, 7, 12]; tc = WHITE; sc = [180, 192, 208]; badge = true; }
+  if (id === "browser") bg = mix(WHITE, p.accent, 0.14);
   const cv = new Canvas(BW, BH, bg);
-  if (id === "midnight") { cv.circle(1160, -60, 420, p.accent, 0.14); }
-  if (id === "topbar") cv.rect(0, 0, BW, 10, p.accent);
-  if (id === "spotlight") { cv.circle(640, 360, 330, p.accent, 0.5); cv.circle(1180, 640, 120, mix(p.accent, WHITE, 0.4), 0.7); }
-  let spot: Spot | null;
-  const inCircle = id === "spotlight"; // the title must stay inside the circle (about 560px wide)
-  const titleSize = Math.min(title.length > 34 ? 44 : title.length > 22 ? 52 : 60, inCircle ? 46 : 60);
-  const lines = wrap(title, centred ? Math.round((inCircle ? 540 : 1000) / (titleSize * 0.55)) : Math.round(620 / (titleSize * 0.58)), inCircle ? 4 : 3);
-  if (!centred) {
+  if (id === "aurora") { cv.glow(1180, 0, 680, p.accent, 0.6); cv.glow(60, 760, 620, VIOLET, 0.45); }
+  if (id === "browser") { cv.glow(1190, 0, 580, p.accent, 0.35); cv.glow(40, 760, 560, p.hi, 0.3); }
+  if (id === "focus") cv.glow(260, 430, 640, WHITE, 0.08);
+  if (id === "clean") cv.rect(0, 0, BW, 10, p.accent);
+  if (id === "bold") { cv.circle(1230, 40, 290, WHITE, 0.1); cv.circle(1230, 40, 225, bg, 1); }
+  let spot: Spot | null = null;
+  const baseSize = title.length > 34 ? 44 : title.length > 22 ? 52 : 60;
+
+  if (id === "side") {
+    const titleSize = baseSize, lines = wrap(title, Math.round(620 / (titleSize * 0.58)), 3);
     cv.rect(0, 0, 500, BH, p.ink);
     spot = placeLogo(cv, info.logo, { x: 50, y: 250, w: 400, h: 220, align: "center" }, true);
     if (!spot) texts.push(drawText(workDir, info.name, 52, WHITE, "60", 330));
     const h0 = 360 - ((lines.length * (titleSize + 12)) / 2) - 20;
     lines.forEach((l, i) => texts.push(drawText(workDir, l, titleSize, p.ink, "560", h0 + i * (titleSize + 12))));
     const yb = h0 + lines.length * (titleSize + 12) + 6;
-    cv.rect(560, yb, 56, 6, p.accent);
+    cv.rect(560, yb, 56, 6, p.hi);
     if (sub) wrap(sub, 34, 3).forEach((l, i) => texts.push(drawText(workDir, l, 26, mix(p.ink, WHITE, 0.35), "560", yb + 26 + i * 36)));
+  } else if (id === "focus") {
+    // Left-aligned: logo top-left, a bright vertical bar beside a large title.
+    const size = title.length > 34 ? 56 : title.length > 22 ? 64 : 72, lh = size + 14, lines = wrap(title, Math.round(820 / (size * 0.55)), 3);
+    const blockH = lines.length * lh + (sub ? 50 : 0), top = Math.round(BH / 2 - blockH / 2) - 10;
+    spot = placeLogo(cv, info.logo, { x: 86, y: 52, w: 300, h: 66, align: "left" }, true);
+    if (!spot) texts.push(drawText(workDir, info.name, 34, WHITE, "96", 70));
+    cv.rect(96, top, 10, blockH - 6, p.pop);
+    lines.forEach((l, i) => texts.push(drawText(workDir, l, size, WHITE, "136", top + i * lh)));
+    if (sub) texts.push(drawText(workDir, wrap(sub, 60, 1)[0], 28, sc, "136", top + lines.length * lh + 4));
+  } else if (id === "browser") {
+    // The opening card is itself a browser window holding the logo, title and tagline.
+    const size = title.length > 34 ? 44 : title.length > 22 ? 50 : 56, lh = size + 10, lines = wrap(title, Math.round(760 / (size * 0.55)), 3);
+    const winW = 880, chromeH = 40, padT = 52, logoH = 80, gap = 20, subH = sub ? 46 : 0, padB = 56;
+    const winH = chromeH + padT + logoH + gap + lines.length * lh + subH + padB, wx = (BW - winW) / 2, wy = Math.round((BH - winH) / 2);
+    const chrome: RGB = [238, 242, 244];
+    cv.rrect(wx, wy + 16, winW, winH, 16, p.ink, 0.3, 28);
+    cv.rrect(wx, wy, winW, winH, 16, chrome, 1);
+    cv.rect(wx, wy + chromeH, winW, winH - chromeH - 16, WHITE); cv.rrect(wx, wy + winH - 32, winW, 32, 16, WHITE);
+    cv.circle(wx + 24, wy + 20, 6, [255, 95, 87]); cv.circle(wx + 44, wy + 20, 6, [254, 188, 46]); cv.circle(wx + 64, wy + 20, 6, [40, 200, 64]);
+    spot = placeLogo(cv, info.logo, { x: wx, y: wy + chromeH + padT, w: winW, h: logoH, align: "center" }, false);
+    if (!spot) texts.push(drawText(workDir, info.name, 44, p.ink, "(w-text_w)/2", wy + chromeH + padT + 16));
+    let y = wy + chromeH + padT + logoH + gap;
+    lines.forEach((l) => { texts.push(drawText(workDir, l, size, p.ink, "(w-text_w)/2", y)); y += lh; });
+    if (sub) texts.push(drawText(workDir, wrap(sub, 60, 1)[0], 26, p.hiText, "(w-text_w)/2", y + 8));
   } else {
-    const logoH = 140, blockH = logoH + 36 + lines.length * (titleSize + 12) + (sub ? 56 : 0), top = Math.round((BH - blockH) / 2);
+    // aurora, clean and bold: everything centred, with a short bar under the title.
+    const titleSize = id === "bold" ? baseSize + 8 : baseSize, lines = wrap(title, Math.round(1000 / (titleSize * 0.55)), 3);
+    const logoH = 140, blockH = logoH + 36 + lines.length * (titleSize + 12) + (sub ? 56 : 0) + 14, top = Math.round((BH - blockH) / 2);
     spot = placeLogo(cv, info.logo, { x: 340, y: top, w: 600, h: logoH, align: "center" }, badge);
     if (!spot) texts.push(drawText(workDir, info.name, 72, tc, "(w-text_w)/2", top + 30));
     let y = top + logoH + 36;
     lines.forEach((l) => { texts.push(drawText(workDir, l, titleSize, tc, "(w-text_w)/2", y)); y += titleSize + 12; });
-    if (id === "midnight") cv.rect(600, y + 2, 80, 4, p.accent);
-    if (sub) texts.push(drawText(workDir, wrap(sub, inCircle ? 40 : 70, 1)[0], 28, sc, "(w-text_w)/2", y + (id === "midnight" ? 22 : 8)));
+    if (id === "aurora") { cv.rect(600, y + 4, 40, 4, p.accent); cv.rect(640, y + 4, 40, 4, VIOLET); }
+    if (id === "clean") cv.rect(600, y + 4, 80, 5, p.hi);
+    if (id === "bold") cv.rect(592, y + 4, 96, 8, p.ink);
+    if (sub) texts.push(drawText(workDir, wrap(sub, 70, 1)[0], 28, sc, "(w-text_w)/2", y + 28));
   }
   await finish(cv, spot, info.logo, texts, outFile, workDir, `card_${id}`);
 }
@@ -326,7 +403,8 @@ export function findWebsite(projectDir: string, brand: BrandFile): string {
 const cachedLogo = (src: string, out: string) => (existsSync(out) && statSync(out).mtimeMs >= statSync(src).mtimeMs ? out : prepareLogo(src, out));
 
 /** One image per template for the picker: the customer's own recording framed exactly as the render will frame it, or the opening card. */
-export async function previewBackground(projectDir: string, rec: string, id: string, workDir: string, opts: { card?: boolean; label?: string } = {}): Promise<Buffer> {
+export async function previewBackground(projectDir: string, rec: string, id0: string, workDir: string, opts: { card?: boolean; label?: string } = {}): Promise<Buffer> {
+  const id = canon(id0);
   workDir = resolve(workDir); projectDir = resolve(projectDir);
   mkdirSync(workDir, { recursive: true });
   const info = await resolveBrandInfo(projectDir, workDir);
