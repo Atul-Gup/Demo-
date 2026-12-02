@@ -1,37 +1,314 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Demoji</title>
-  <meta name="theme-color" content="#FAF8FF">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M12 9.5v13l11-6.5z' fill='%23fff'/%3E%3Ccircle cx='24.5' cy='8' r='2.5' fill='%23EC4899'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-</head>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  /* Old links like /#/signin and sign-in redirects (/#access_token=…, /#login=…) belong to the app, which now lives at /app. Page anchors like #pricing stay here. */
+  if (location.hash.length > 1 && (location.hash.charAt(1) === "/" || location.hash.indexOf("=") > -1)) location.replace("/app" + location.search + location.hash);
+</script>
+<title>Demoji | AI Demo Video Maker from a Screen Recording</title>
+<meta name="description" content="Turn a screen recording into a branded, narrated demo video. Scripts use your product knowledge and you approve every word. Your first video is free.">
+<link rel="canonical" href="https://demoji.app/">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Demoji">
+<meta property="og:title" content="Demoji | AI Demo Video Maker from a Screen Recording">
+<meta property="og:description" content="Record your product once. Demoji writes the script from your recording and product knowledge, adds a voiceover and your brand, and renders a finished demo video.">
+<meta property="og:url" content="https://demoji.app/">
+<meta property="og:image" content="https://demoji.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Demoji: turn a screen recording into a branded demo video">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Demoji | AI Demo Video Maker from a Screen Recording">
+<meta name="twitter:description" content="Record once. Get a branded, narrated demo video. You approve every word.">
+<meta name="twitter:image" content="https://demoji.app/og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":"https://demoji.app/#org","name":"Demoji","url":"https://demoji.app/","contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"demojivideo@gmail.com"}},
+ {"@type":"WebSite","@id":"https://demoji.app/#site","url":"https://demoji.app/","name":"Demoji","publisher":{"@id":"https://demoji.app/#org"},"inLanguage":"en"},
+ {"@type":"SoftwareApplication","@id":"https://demoji.app/#app","name":"Demoji","url":"https://demoji.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Demoji turns a screen recording of your software into a branded, narrated demo video. It writes a script from the recording and your product knowledge, adds an AI voiceover and your branding, and renders the video. You approve the script before anything is voiced.","publisher":{"@id":"https://demoji.app/#org"},
+  "offers":[{"@type":"Offer","name":"Free trial","price":"0","priceCurrency":"INR","description":"One free video of about two minutes, no card needed."},{"@type":"Offer","name":"Monthly plan","price":"1499","priceCurrency":"INR","description":"45 minutes of finished video per month, billed monthly. Includes product knowledge."}]},
+ {"@type":"FAQPage","mainEntity":[
+  {"@type":"Question","name":"What is Demoji?","acceptedAnswer":{"@type":"Answer","text":"Demoji is a web app that turns a screen recording of your software into a finished demo video. It writes a script from the recording and your product knowledge, adds an AI voiceover and your branding, and renders the video. You approve the script before anything is voiced."}},
+  {"@type":"Question","name":"How much does Demoji cost?","acceptedAnswer":{"@type":"Answer","text":"Your first video is free (about two minutes, no card needed). After that the plan is ₹1,499 per month for 45 minutes of finished video. US dollar pricing is coming soon. You can cancel any time."}},
+  {"@type":"Question","name":"What is the product knowledge base?","acceptedAnswer":{"@type":"Answer","text":"It is where you add your own documents, links and notes about your product. Demoji uses them so scripts carry your real feature names and facts. It is part of the paid plan; the free trial video is written from the recording alone."}},
+  {"@type":"Question","name":"Do I approve the script before it is voiced?","acceptedAnswer":{"@type":"Answer","text":"Yes. Nothing is voiced or rendered until you approve the script."}},
+  {"@type":"Question","name":"Do I need to install anything?","acceptedAnswer":{"@type":"Answer","text":"No. Demoji runs in your browser. Screen recording works in desktop browsers. On a phone you can upload a recording instead."}},
+  {"@type":"Question","name":"Is the narration a real person?","acceptedAnswer":{"@type":"Answer","text":"No, it is AI generated. Scripts and voices can contain mistakes, so watch the whole video before you publish it."}},
+  {"@type":"Question","name":"Who can see my videos?","acceptedAnswer":{"@type":"Answer","text":"Only you and the teammates you add, plus anyone with a share link you create, until you turn that link off."}},
+  {"@type":"Question","name":"Is my data used to train AI?","acceptedAnswer":{"@type":"Answer","text":"We do not use your content to train AI models. Parts of your recording and notes go to our AI and voice providers only to analyse, write and narrate your video."}},
+  {"@type":"Question","name":"How do I get in?","acceptedAnswer":{"@type":"Answer","text":"Demoji is invite-only right now. Request access and we will email you when your invite is ready."}}
+ ]}
+]}
+</script>
+<meta name="theme-color" content="#FAF8FF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M12 9.5v13l11-6.5z' fill='%23fff'/%3E%3Ccircle cx='24.5' cy='8' r='2.5' fill='%23EC4899'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1E1B3A;--mute:#5E5A80;--line:#E6E2F5;--bg:#FAF8FF;--card:#fff;--brand:#6366F1;--brand-d:#4F46E5;--pink:#EC4899;--r:16px}
+  *{box-sizing:border-box} html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit} img,svg{max-width:100%}
+  h1,h2,h3{font-family:Outfit,"Plus Jakarta Sans",sans-serif;line-height:1.12;margin:0;letter-spacing:-.01em}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+  section{padding:76px 0}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-d);margin-bottom:12px}
+  h2{font-size:clamp(28px,4vw,40px);font-weight:700}
+  .lead{color:var(--mute);font-size:18px;max-width:640px;margin:14px 0 0}
+  .center{text-align:center} .center .lead{margin-left:auto;margin-right:auto}
+
+  /* nav */
+  header{position:sticky;top:0;z-index:20;background:rgba(250,248,255,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:26px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font:800 22px Outfit,sans-serif;text-decoration:none}
+  .logo svg{width:30px;height:30px}
+  nav.links{display:flex;gap:24px;margin-left:12px;font-weight:600;font-size:15px}
+  nav.links a{text-decoration:none;color:var(--mute)} nav.links a:hover{color:var(--ink)}
+  .spacer{flex:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:12px;font:700 15px "Plus Jakarta Sans",sans-serif;text-decoration:none;border:1.5px solid transparent;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s}
+  .btn.primary{background:linear-gradient(135deg,#6F72F5,#4F46E5);color:#fff;box-shadow:0 8px 22px -8px rgba(79,70,229,.7)}
+  .btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 26px -8px rgba(79,70,229,.8)}
+  .btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)} .btn.ghost:hover{border-color:var(--brand)}
+  .btn.sm{padding:9px 16px;font-size:14px}
+  .signin{font-weight:600;font-size:15px;text-decoration:none;color:var(--mute)}
+
+  /* hero */
+  .hero{padding:68px 0 40px;background:radial-gradient(900px 420px at 80% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(600px 300px at 0% 10%,rgba(236,72,153,.08),transparent 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.02fr 1fr;gap:44px;align-items:center}
+  h1{font-size:clamp(36px,5.4vw,58px);font-weight:800}
+  h1 em{font-style:normal;background:linear-gradient(120deg,#6366F1,#EC4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{font-size:19px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .note{margin-top:16px;color:var(--mute);font-size:14px}
+  .note b{color:var(--ink)}
+
+  /* product mock */
+  .mock{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 60px -28px rgba(54,48,140,.45);overflow:hidden}
+  .mock .chrome{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:#FBFAFF}
+  .dot{width:10px;height:10px;border-radius:50%;background:#E3DFF3}
+  .mock .url{margin-left:10px;flex:1;height:22px;border-radius:7px;background:#F0EEFA}
+  .stage{position:relative;aspect-ratio:16/10;background:linear-gradient(160deg,#EEF0FF,#F9EEFB);padding:22px}
+  .app{height:100%;border-radius:12px;background:#fff;box-shadow:0 10px 30px -18px rgba(30,27,58,.5);display:grid;grid-template-columns:70px 1fr;overflow:hidden}
+  .app .sb{background:#F6F5FD;padding:12px 10px;display:grid;gap:8px;align-content:start}
+  .app .sb i{display:block;height:8px;border-radius:4px;background:#DCD8F2} .app .sb i:first-child{background:var(--brand);width:60%}
+  .app .main{padding:14px;display:grid;gap:10px;align-content:start}
+  .app .main .h{height:12px;width:45%;border-radius:6px;background:#DCD8F2}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .cards i{display:block;height:46px;border-radius:9px;background:#F0EEFA}
+  .cards i:nth-child(2){background:linear-gradient(135deg,#DDE0FF,#F6DDF2)}
+  .chart{height:60px;border-radius:9px;background:linear-gradient(180deg,#F0EEFA,#fff);position:relative}
+  .chart svg{position:absolute;inset:0;width:100%;height:100%}
+  .zoom{position:absolute;left:34%;top:34%;width:36%;height:30%;border:2.5px solid var(--pink);border-radius:12px;box-shadow:0 0 0 999px rgba(30,27,58,.07)}
+  .logo-chip{position:absolute;right:18px;top:16px;display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:5px 11px 5px 6px;font:700 12px Outfit;box-shadow:0 6px 16px -8px rgba(30,27,58,.5)}
+  .logo-chip svg{width:20px;height:20px}
+  .caption{position:absolute;left:22px;right:22px;bottom:16px;background:rgba(30,27,58,.9);color:#fff;border-radius:11px;padding:9px 13px;font-size:13px;display:flex;gap:10px;align-items:center}
+  .caption .wave{display:flex;gap:2px;align-items:center;height:18px} .caption .wave i{width:3px;border-radius:2px;background:#A5A8FF;display:block}
+  .scriptbar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line);font-size:13px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#E9F9EF;color:#14753B;font-weight:700;font-size:12px}
+  .sample{color:var(--mute);font-size:12px}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px;counter-reset:s}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;counter-increment:s}
+  .step:before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#EEF0FF;color:var(--brand-d);font:800 17px Outfit;margin-bottom:14px}
+  .step h3{font-size:19px;margin-bottom:6px} .step p{margin:0;color:var(--mute);font-size:15px}
+
+  /* features */
+  .alt{background:#fff;border-block:1px solid var(--line)}
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+  .feat{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+  .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#EEF0FF,#FBE9F4);margin-bottom:14px;font-size:21px}
+  .feat h3{font-size:18px;margin-bottom:6px} .feat p{margin:0;color:var(--mute);font-size:15px}
+  .feat.hl{border-color:#C9CBFA;background:linear-gradient(160deg,#F2F3FF,#FDF2FA)}
+
+  /* knowledge base */
+  .kb{display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center}
+  .kb .badge{display:inline-flex;gap:8px;align-items:center;background:#E9F9EF;color:#14753B;font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;margin-bottom:14px}
+  .kb ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+  .kb li{display:flex;gap:10px;font-size:16px} .kb li:before{content:"✓";color:#fff;background:var(--brand);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none;margin-top:2px}
+  .kbviz{background:#fff;border:1px solid #C9CBFA;border-radius:20px;padding:22px;box-shadow:0 30px 60px -34px rgba(79,70,229,.55)}
+  .kbviz .lbl{font:700 12px "Plus Jakarta Sans";letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+  .docs{display:flex;flex-wrap:wrap;gap:8px}
+  .doc{display:inline-flex;gap:7px;align-items:center;background:#F3F2FD;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600}
+  .arrow{display:grid;place-items:center;margin:14px 0;color:var(--brand-d);font-size:22px}
+  .script{background:#F8F7FF;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.65}
+  .script mark{background:linear-gradient(transparent 58%,#FBD5EB 58%);color:inherit;font-weight:700;padding:0 1px}
+  .kbviz .sample{display:block;margin-top:10px}
+
+  /* who */
+  .who{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+  .who div{padding:22px;border-radius:var(--r);border:1px dashed #CFCBEA} .who b{display:block;font:700 18px Outfit;margin-bottom:6px} .who span{color:var(--mute);font-size:15px}
+
+  /* pricing */
+  .price{max-width:520px;margin:38px auto 0;background:#fff;border:1.5px solid #C9CBFA;border-radius:22px;padding:34px;box-shadow:0 30px 60px -34px rgba(79,70,229,.5)}
+  .amt{font:800 52px Outfit;display:flex;align-items:baseline;gap:8px} .amt small{font:600 16px "Plus Jakarta Sans";color:var(--mute)}
+  .price ul{list-style:none;padding:0;margin:20px 0 26px;display:grid;gap:11px}
+  .price li{display:flex;gap:10px;align-items:flex-start;font-size:15px} .price li:before{content:"✓";color:#fff;background:var(--brand);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none;margin-top:2px}
+  .price .btn{width:100%} .fine{color:var(--mute);font-size:13px;margin-top:14px;text-align:center}
+  .trial{display:flex;gap:10px;align-items:center;background:#FFF7E6;border:1px solid #F6DFA8;border-radius:12px;padding:11px 14px;font-size:14px;margin-bottom:20px}
+
+  /* faq */
+  .faq{max-width:760px;margin:36px auto 0}
+  details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:16px} summary::-webkit-details-marker{display:none}
+  summary:after{content:"+";color:var(--brand-d);font-size:22px;line-height:1} details[open] summary:after{content:"–"}
+  details p{margin:10px 0 2px;color:var(--mute);font-size:15px}
+
+  /* final */
+  .final{margin:0 auto;border-radius:26px;background:linear-gradient(135deg,#4F46E5,#7C3AED 60%,#C026D3);color:#fff;padding:54px 28px;text-align:center}
+  .final h2{color:#fff} .final p{opacity:.9;max-width:520px;margin:12px auto 26px;font-size:18px}
+  .final .btn{background:#fff;color:var(--brand-d)}
+
+  footer{padding:40px 0 56px;color:var(--mute);font-size:14px}
+  footer .row{display:flex;flex-wrap:wrap;gap:12px 26px;justify-content:space-between;align-items:center}
+  footer a{text-decoration:none;font-weight:600} footer a:hover{color:var(--ink)}
+
+  @media (max-width:880px){
+    .kb{grid-template-columns:1fr} .hero .grid{grid-template-columns:1fr} .steps{grid-template-columns:1fr 1fr} .feats,.who{grid-template-columns:1fr 1fr}
+    nav.links{display:none} section{padding:56px 0}
+  }
+  @media (max-width:560px){
+    .steps,.feats,.who{grid-template-columns:1fr} .signin{display:none} .hero{padding-top:40px}
+    .btn{width:100%} .cta .btn{flex:1 1 100%} .bar .btn.sm{width:auto}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
-      <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="url(#logo-grad)"/><path d="M12 9.5v13l11-6.5z" fill="#fff"/><circle cx="24.5" cy="8" r="2.5" fill="#EC4899"/></symbol>
-    </defs>
-  </svg>
-  <div class="shell" id="shell">
-    <aside class="side">
-      <a class="logo" href="#/"><svg class="logo-mark" aria-hidden="true"><use href="#logo"/></svg><span>Demoji</span></a>
-      <button class="menubtn" id="menubtn" type="button" aria-label="Menu">☰</button>
-      <nav class="nav" id="nav" aria-label="Main"></nav>
-      <div class="side-foot"><button class="link" id="signout" hidden>Sign out</button><div class="legal-links"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a></div></div>
-    </aside>
-    <div class="main-col">
-      <header class="top"><nav id="crumbs" aria-label="Breadcrumb"></nav></header>
-      <main id="app"></main>
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="url(#g)"/><path d="M12 9.5v13l11-6.5z" fill="#fff"/><circle cx="24.5" cy="8" r="2.5" fill="#EC4899"/></symbol>
+</defs></svg>
+
+<header><div class="wrap bar">
+  <a class="logo" href="/"><svg aria-hidden="true"><use href="#logo"/></svg>Demoji</a>
+  <nav class="links" aria-label="Main"><a href="#how">How it works</a><a href="#knowledge">Knowledge base</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <span class="spacer"></span>
+  <a class="signin" href="/app#/signin">Sign in</a>
+  <a class="btn primary sm" href="/app">Request access</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap grid">
+  <div>
+    <span class="eyebrow">AI demo videos for software teams</span>
+    <h1>Turn a screen recording into a <em>branded demo video</em></h1>
+    <p class="lead">Record your product once. Demoji writes the script from your recording <b style="color:var(--ink)">and your own product knowledge</b>, adds a natural voiceover and your brand, and renders a finished video. You approve every word before it is voiced.</p>
+    <div class="cta"><a class="btn primary" href="/app">Request access</a><a class="btn ghost" href="#how">See how it works</a></div>
+    <p class="note"><b>Your first video is free.</b> No card needed. Product knowledge unlocks with the paid plan. Demoji is invite-only while we open up.</p>
   </div>
-  <div id="toasts" aria-live="polite"></div>
-  <script src="/config.js"></script>
-  <script src="/recorder.js"></script>
-  <script src="/app.js"></script>
-</body>
-</html>
+  <div class="mock" aria-hidden="true">
+    <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url"></span></div>
+    <div class="stage">
+      <div class="app"><div class="sb"><i></i><i></i><i></i><i></i></div>
+        <div class="main"><span class="h"></span><div class="cards"><i></i><i></i><i></i></div>
+          <div class="chart"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 48 C25 40 40 46 60 30 S100 36 125 20 S170 24 200 8" fill="none" stroke="#6366F1" stroke-width="2.5"/></svg></div>
+        </div></div>
+      <div class="zoom"></div>
+      <div class="logo-chip"><svg><use href="#logo"/></svg>Your brand</div>
+      <div class="caption"><span class="wave"><i style="height:6px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:17px"></i><i style="height:8px"></i><i style="height:13px"></i></span>“See every metric update the moment a customer clicks.”</div>
+    </div>
+    <div class="scriptbar"><span class="chip">✓ Script approved</span><span class="sample">Illustration. A real sample video is coming.</span></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap center">
+  <span class="eyebrow">How it works</span><h2>From screen recording to finished video</h2>
+  <p class="lead">Four steps. You stay in control of what the video says.</p>
+  <div class="steps" style="text-align:left">
+    <div class="step"><h3>Add your brand and knowledge</h3><p>Add your logo and colours, then your product notes and documents, once.</p></div>
+    <div class="step"><h3>Record or upload</h3><p>Record your screen in the browser, or upload a recording you already have.</p></div>
+    <div class="step"><h3>Approve the script</h3><p>Demoji watches the recording and writes a script. Edit it until it sounds right.</p></div>
+    <div class="step"><h3>Get your video</h3><p>It adds narration, your branding and a template, then renders the final video.</p></div>
+  </div>
+</div></section>
+
+<section id="knowledge"><div class="wrap kb">
+  <div>
+    <span class="badge">★ Included in the paid plan</span>
+    <h2>Videos that know your product</h2>
+    <p class="lead" style="margin-left:0">Most tools can only describe what they see on screen. Demoji also reads your own knowledge base, so the script uses your real feature names, your wording and the reason each step matters.</p>
+    <ul>
+      <li>Upload your product notes and documents once. Every video in the project uses them.</li>
+      <li>Scripts say what a feature is called and why it matters, not just “click here”.</li>
+      <li>Fewer wrong names and made-up claims, because the script has your facts to work from.</li>
+      <li>You still read and approve every word before it is voiced.</li>
+    </ul>
+  </div>
+  <div class="kbviz" aria-hidden="true">
+    <div class="lbl">Your knowledge base</div>
+    <div class="docs"><span class="doc">📄 Product overview</span><span class="doc">📄 Release notes</span><span class="doc">📝 Feature notes</span><span class="doc">📄 Pricing FAQ</span></div>
+    <div class="arrow">↓</div>
+    <div class="lbl">Script, written from your recording and your notes</div>
+    <div class="script">“Open <mark>Smart Reports</mark> and pick a date range. Your team sees <mark>live revenue by region</mark>, so you can spot a dip the same day instead of at month end.”</div>
+    <span class="sample">Illustration of how the script uses your notes.</span>
+  </div>
+</div></section>
+
+<section id="features" class="alt"><div class="wrap center">
+  <span class="eyebrow">Features</span><h2>Everything a good demo needs, nothing you have to edit</h2>
+  <div class="feats" style="text-align:left">
+    <div class="feat hl"><div class="ico">✅</div><h3>You approve the script</h3><p>Nothing is voiced or rendered until you say so. No surprise narration.</p></div>
+    <div class="feat"><div class="ico">🎨</div><h3>Your brand, every time</h3><p>Logo, colours and a highlight colour carry through every video.</p></div>
+    <div class="feat"><div class="ico">🖼️</div><h3>Six templates</h3><p>Clean, midnight, bold, side, topbar or spotlight. Switch without redoing work.</p></div>
+    <div class="feat"><div class="ico">🎙️</div><h3>Natural AI narration</h3><p>Pick a voice. Clear, even pacing, matched to what is on screen.</p></div>
+    <div class="feat"><div class="ico">👥</div><h3>Work with your team</h3><p>Add teammates by email. They see the same projects, brand kits and videos.</p></div>
+    <div class="feat"><div class="ico">🔗</div><h3>Share with a link</h3><p>Send a video to anyone, and turn the link off whenever you like.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap center">
+  <span class="eyebrow">Who it is for</span><h2>For teams that ship software and need to show it</h2>
+  <div class="who" style="text-align:left">
+    <div><b>Founders</b><span>Launch videos and investor demos without hiring an editor.</span></div>
+    <div><b>Product marketers</b><span>A fresh walkthrough for every release, on brand.</span></div>
+    <div><b>Support and success teams</b><span>Onboarding and how-to videos that stay current.</span></div>
+  </div>
+</div></section>
+
+<section id="pricing" class="alt"><div class="wrap center">
+  <span class="eyebrow">Pricing</span><h2>One simple plan</h2>
+  <p class="lead">Try it free, then pay monthly. Cancel any time.</p>
+  <div class="price" style="text-align:left">
+    <div class="trial">🎁 <span><b>Your first video is free.</b> About two minutes, no card. It is written from your recording alone; your knowledge base unlocks with the plan.</span></div>
+    <div class="amt">₹1,499 <small>/ month</small></div>
+    <p style="margin:6px 0 0;color:var(--mute);font-size:14px">Prices in US dollars are coming soon ($20 / month).</p>
+    <ul>
+      <li>45 minutes of finished video every month</li>
+      <li><b>Your knowledge base</b>, so scripts use your real product facts</li>
+      <li>All six templates, brand kit and AI narration</li>
+      <li>Unlimited script edits before you render</li>
+      <li>Teammates, share links and downloads</li>
+      <li>Cancel any time. Your plan stays active until the period ends</li>
+    </ul>
+    <a class="btn primary" href="/app">Request access</a>
+    <p class="fine">Unused minutes do not roll over. See the <a href="/terms">Terms</a> for the refund rule. Payments are processed by Razorpay.</p>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap center">
+  <span class="eyebrow">FAQ</span><h2>Questions, answered</h2>
+  <div class="faq" style="text-align:left">
+    <details open><summary>What is Demoji?</summary><p>Demoji is a web app that turns a screen recording of your software into a finished demo video. It writes a script from the recording and your product knowledge, adds an AI voiceover and your branding, and renders the video. You approve the script before anything is voiced.</p></details>
+    <details><summary>How much does Demoji cost?</summary><p>Your first video is free (about two minutes, no card needed). After that the plan is ₹1,499 per month for 45 minutes of finished video. US dollar pricing is coming soon. You can cancel any time.</p></details>
+    <details><summary>What is the product knowledge base?</summary><p>It is where you add your own documents, links and notes about your product. Demoji uses them so scripts carry your real feature names and facts. It is part of the paid plan; the free trial video is written from the recording alone.</p></details>
+    <details><summary>Do I approve the script before it is voiced?</summary><p>Yes. Nothing is voiced or rendered until you approve the script.</p></details>
+    <details><summary>Do I need to install anything?</summary><p>No. Demoji runs in your browser. Screen recording works in desktop browsers. On a phone you can upload a recording instead.</p></details>
+    <details><summary>Is the narration a real person?</summary><p>No, it is AI generated. Scripts and voices can contain mistakes, so watch the whole video before you publish it.</p></details>
+    <details><summary>Who can see my videos?</summary><p>Only you and the teammates you add, plus anyone with a share link you create, until you turn that link off.</p></details>
+    <details><summary>Is my data used to train AI?</summary><p>We do not use your content to train AI models. Parts of your recording and notes go to our AI and voice providers only to analyse, write and narrate your video. See the <a href="/privacy">Privacy Policy</a>.</p></details>
+    <details><summary>How do I get in?</summary><p>Demoji is invite-only right now. Request access and we will email you when your invite is ready.</p></details>
+  </div>
+  <p style="margin-top:22px"><a href="/faq" style="color:var(--brand-d);font-weight:700">Read the full FAQ →</a></p>
+</div></section>
+
+<section style="padding-top:20px"><div class="wrap"><div class="final">
+  <h2>Make your first demo video today</h2>
+  <p>Record once, approve the script, and get a branded video. The first one is on us.</p>
+  <a class="btn" href="/app">Request access</a>
+</div></div></section>
+</main>
+
+<footer><div class="wrap row">
+  <span>© Demoji</span>
+  <span style="display:flex;gap:22px;flex-wrap:wrap"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/faq">FAQ</a><a href="/support">Support</a></span>
+</div></footer>
+</body></html>

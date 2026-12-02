@@ -13,7 +13,7 @@ import {
 } from "./pipeline.js";
 import { VOICES } from "./voices.js";
 import { summarize, withLedger } from "./usage.js";
-import { BillingError, billingOn, cancelSubscription, checkCanRender, confirmPayment, handleWebhook, initBilling, recordRender, startSubscription, status as billingStatus } from "./billing.js";
+import { BillingError, KNOWLEDGE_LOCKED_MSG, billingOn, knowledgeAllowed, cancelSubscription, checkCanRender, confirmPayment, handleWebhook, initBilling, recordRender, startSubscription, status as billingStatus } from "./billing.js";
 import { BG_STYLES, defaultStyleFor, previewBackground, resolveBrandInfo } from "./backgrounds.js";
 
 const app = new Hono();
@@ -409,8 +409,11 @@ app.put("/api/projects/:p/assets/:file", async (c) => {
   return c.json({ path: `assets/${file}` });
 });
 
-// Knowledge files and sources
+// Knowledge files and sources. Adding knowledge is a paid-plan feature (admins and billing-off are exempt); removing is always allowed.
+const knowledgeOk = (c: { req: { raw: Request } }) => { const uid = uidFor(c); return realUid(uid) === "admin" || knowledgeAllowed(uid); };
+const needKnowledge = (c: { req: { raw: Request } }) => { if (!knowledgeOk(c)) throw new BillingError(402, KNOWLEDGE_LOCKED_MSG, "upgrade"); };
 app.put("/api/projects/:p/knowledge/:file", async (c) => {
+  needKnowledge(c);
   const p = proj(c), file = safe(c.req.param("file"));
   await saveBody(c, join(projectPath(p), "knowledge", file), MAX_KNOWLEDGE_MB);
   return c.json({ ok: true });
@@ -420,12 +423,14 @@ app.delete("/api/projects/:p/knowledge/:file", (c) => {
   return c.json({ ok: true });
 });
 app.put("/api/projects/:p/sources", async (c) => {
+  needKnowledge(c);
   const p = proj(c);
   mkdirSync(join(projectPath(p), "knowledge"), { recursive: true });
   writeJson(join(projectPath(p), "knowledge", "sources.json"), await c.req.json());
   return c.json({ ok: true });
 });
 app.post("/api/projects/:p/knowledge/compile", (c) => {
+  needKnowledge(c);
   const p = proj(c);
   return c.json(startJob(c, "Read knowledge", async (log) => { const t = await compileKnowledge(p, log); return { chars: t.length }; }));
 });
@@ -494,7 +499,7 @@ app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/script", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const opts = await c.req.json<ScriptOptions>();
-  return c.json(startJob(c, `Write script for ${rec}`, (log) => withLedger(ledger(p, rec), opts.feedback?.trim() ? "Rewrite the script" : "Write the script", () => generateScript(p, rec, opts, log)), { key: `script:${p}:${rec}`, kind: "script" }));
+  return c.json(startJob(c, `Write script for ${rec}`, (log) => withLedger(ledger(p, rec), opts.feedback?.trim() ? "Rewrite the script" : "Write the script", () => generateScript(p, rec, opts, log, knowledgeOk(c))), { key: `script:${p}:${rec}`, kind: "script" }));
 });
 app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
   const f = join(outPath(proj(c), safe(c.req.param("rec"))), "storyboard.json");
@@ -530,7 +535,7 @@ app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
 
 // ---------- billing (Razorpay) ----------
 initBilling(join(PROJECTS_DIR, ".billing.json"));
-app.get("/api/billing", (c) => c.json(billingStatus(uidFor(c))));
+app.get("/api/billing", (c) => { const uid = uidFor(c); return c.json(realUid(uid) === "admin" ? { ...billingStatus(uid), knowledgeLocked: false } : billingStatus(uid)); });
 app.post("/api/billing/subscribe", async (c) => {
   if (whoAmI(c)?.member) throw new BillingError(403, "Only the account owner can manage billing.");
   const { currency } = await c.req.json<{ currency?: string }>().catch(() => ({ currency: "" }));
@@ -692,6 +697,7 @@ app.get("/files/:p/*", (c) => {
   return sendFile(full, c.req.header("range"));
 });
 app.get("/", () => sendFile(join(WEB, "index.html")));
+app.get("/app", () => sendFile(join(WEB, "app.html")));
 app.get("/web/:f", (c) => sendFile(join(WEB, safe(c.req.param("f")))));
 for (const f of ["style.css", "app.js", "recorder.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
 

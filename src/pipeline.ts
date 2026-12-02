@@ -93,7 +93,7 @@ export interface ScriptOptions {
 /** First script plus two revisions. */
 export const MAX_SCRIPT_ATTEMPTS = 3;
 
-export async function generateScript(project: string, rec: string, opts: ScriptOptions, log: Log) {
+export async function generateScript(project: string, rec: string, opts: ScriptOptions, log: Log, useKnowledge = true) {
   const proj = projectPath(project);
   const out = outPath(project, rec);
   const sbFile = join(out, "storyboard.json");
@@ -103,8 +103,9 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   const feedback = opts.feedback?.trim();
   if (prev && !feedback) throw new Error("Describe what you want changed.");
   if (prev) { opts = { ...opts, type: prev.options?.type ?? opts.type, targetSeconds: prev.options?.targetSeconds ?? opts.targetSeconds, tone: prev.options?.tone ?? opts.tone, brief: prev.options?.brief ?? opts.brief }; }
-  log("Reading your product knowledge", 10);
-  const knowledge = await compileKnowledge(project, log);
+  // Free-trial accounts get scripts from the recording alone; product knowledge is part of the paid plan.
+  if (useKnowledge) log("Reading your product knowledge", 10); else log("Reading your recording", 10);
+  const knowledge = useKnowledge ? await compileKnowledge(project, log) : "";
   const brand = readJson<{ name: string; tagline?: string }>(join(proj, "brand.json"));
   const steps = readJson(join(out, "observed_steps.json"));
   const dur = videoDurationMs(join(proj, "recordings", `${rec}.mp4`));

@@ -180,18 +180,27 @@ async function route() {
 
 const GOOGLE_G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.5 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
 
+// Right-hand panel shared by the sign-in and invite pages (matches the public landing page).
+const AUTH_ART = `<aside class="auth-art"><div class="auth-art-in">
+  <div class="art-mock" aria-hidden="true"><div class="am-bar"><i></i><i></i><i></i></div>
+    <div class="am-stage"><div class="am-chip"><svg><use href="#logo"/></svg>Your brand</div>
+      <div class="am-grid"><i></i><i class="hot"></i><i></i></div>
+      <svg class="am-line" viewBox="0 0 200 50" preserveAspectRatio="none"><path d="M0 40 C25 34 40 38 60 25 S100 30 125 16 S170 20 200 6" fill="none" stroke="#6366F1" stroke-width="3"/></svg>
+      <div class="am-zoom"></div><div class="am-cap">“See every metric update the moment a customer clicks.”</div></div></div>
+  <h2>A branded demo video from one screen recording.</h2>
+  <ul class="auth-points"><li>Script written from your recording and product notes</li><li>You approve every word before it is voiced</li><li>Your logo and colours on every video</li></ul></div></aside>`;
+
 // While the product is invite-only (window.DEMO_INVITE_ONLY in config.js), visitors see this page instead of sign-in.
 // The sign-in page is untouched and still reachable at #/signin for people on the invite list.
 function viewInvite() {
   bare(true); setCrumbs([]);
-  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
       <span class="pill info invite-pill">Invite only</span>
       <h1>Demoji is invite-only for now</h1><p class="sub">We are letting in a small group of teams first. Leave your email and we will send you an invite when your turn comes.</p>
       <label for="rq">Your email</label><input type="email" id="rq" placeholder="you@company.com" autocomplete="email" autofocus>
       <button type="button" class="primary wide" id="reqgo">Request an invite</button>
       <p class="small sub" id="reqmsg" style="margin:16px 0 0">No spam. We only use your email to send your invite.</p></div></section>
-    <aside class="auth-art"><div class="auth-art-in"><h2>A studio-narrated demo from one screen recording.</h2>
-      <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div></aside></div>`;
+    ${AUTH_ART}</div>`;
   const send = async () => {
     const rq = $("#rq"), v = rq.value.trim();
     if (!check([[rq, !v ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That does not look like an email address. Check it and try again."]])) return;
@@ -214,8 +223,8 @@ async function viewLogin(direct) {
   const pwForm = `<label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" ${sb ? "" : "autofocus"} autocomplete="current-password">
       <label class="chk"><input type="checkbox" id="showpw"> Show password</label>
       <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p>`;
-  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="#/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
-      <h1>${sb ? "Sign in to Demoji" : "Welcome back to Demoji"}</h1><p class="sub">Turn a screen recording into a studio-narrated product demo.</p>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+      <h1>Sign in to Demoji</h1><p class="sub">Pick up where you left off and keep making demo videos.</p>
       <label class="chk accept"><input type="checkbox" id="accept"> <span>I am 18 or older and I accept the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       ${sb ? `<button class="sso wide" id="google" type="button">${GOOGLE_G}<span>Continue with Google</span></button>
       <div class="or"><span>or use your email</span></div>
@@ -225,15 +234,14 @@ async function viewLogin(direct) {
       <p class="small sub reqline">Not invited yet? <button type="button" class="link" id="reqtoggle">Request access</button></p>
       <div id="reqbox" hidden><label for="rq">Your email</label><input type="email" id="rq" placeholder="you@company.com" autocomplete="email"><button type="button" class="wide" id="reqgo">Send request</button><p class="small sub" id="reqmsg" style="margin:12px 0 0"></p></div>
       ${cfg.password ? `<details class="pwalt"><summary>Use the access password instead</summary>${pwForm}</details>` : ""}` : pwForm}</div></section>
-    <aside class="auth-art"><div class="auth-art-in"><h2>A studio-narrated demo from one screen recording.</h2>
-      <ul class="auth-points"><li>Script written from your recording and product knowledge</li><li>You approve every word before it is voiced</li><li>Your logo, colours and fonts on every video</li></ul></div></aside></div>`;
+    ${AUTH_ART}</div>`;
   // Sign-in is only allowed after the person accepts the Terms and Privacy Policy.
   const accepted = () => $("#accept").checked;
   const needAccept = () => { if (accepted()) return false; const a = $("#accept"); a.focus(); toast("Please accept the Terms and Privacy Policy to continue."); return true; };
   const syncAccept = () => { for (const id of ["google", "magic", "go"]) { const el = document.getElementById(id); if (el) el.classList.toggle("needs-accept", !accepted()); } };
   $("#accept").onchange = syncAccept; syncAccept();
   if (sb) {
-    const back = location.origin + location.pathname;
+    const back = location.origin + "/"; // the landing page forwards the sign-in fragment on to /app
     $("#google").onclick = () => { if (needAccept()) return; location.href = `${sb.url}/auth/v1/authorize?provider=google&redirect_to=${enc(back)}`; };
     const sendLink = async () => {
       if (needAccept()) return;
@@ -451,8 +459,20 @@ function paneBrand(id, P, el) {
   ["b-name", "b-tag", "b-web", "b-font"].forEach((k) => $("#" + k).addEventListener("blur", (e) => { const i = e.target; if (i.id === "b-web" && i.value.trim() && !isUrl(i.value.trim())) fieldError(i, "That is not a valid web address. Use a form like https://yourproduct.com."); }));
 }
 
-function paneKnowledge(id, P, el) {
+async function paneKnowledge(id, P, el) {
   const s = P.sources || {};
+  // Free-trial accounts: product knowledge is part of the paid plan (the server enforces this too).
+  const B = await api("/billing").catch(() => ({}));
+  if (B.knowledgeLocked) {
+    const kept = P.knowledge.length;
+    el.innerHTML = `<div class="card locked"><h2>Product knowledge <span class="pill">🔒 Paid plan</span></h2>
+      <p class="sub">Add your documents, links and notes so every script uses your real feature names and facts. It is included in the paid plan.</p>
+      <ul class="auth-points kb-points"><li>Upload files, add website links and write rules for the script</li><li>Scripts use your wording instead of guessing from the screen</li><li>You still approve every word before it is voiced</li></ul>
+      ${kept ? `<p class="sub small">The ${kept} file${kept === 1 ? "" : "s"} you already added ${kept === 1 ? "is" : "are"} kept, but not used until you subscribe.</p>` : ""}
+      <p class="sub small">Your free trial video is written from the screen recording alone.</p>
+      <div class="row" style="margin-top:18px"><a class="btn primary" href="#/billing">See the plan</a><a class="btn" href="#/p/${enc(id)}/videos">Continue to videos →</a></div></div>`;
+    return;
+  }
   el.innerHTML = `<div class="card"><h2>Product knowledge</h2><p class="sub">Optional. The script may only claim what is in these sources or visible on screen. Add any mix of files, links and notes. With nothing here, the script is based on the recording alone.</p>
     <div class="drop" id="kdrop"><b>Drop files here</b> or <label>choose files<input type="file" id="kfiles" multiple hidden></label><br><small>Text, Markdown, PowerPoint, Word, PDF, images</small></div>
     <div id="klist" class="klist">${P.knowledge.map((k) => `<div class="krow"><span>${esc(k.name)} <span class="pill">${Math.round(k.size / 1024)} KB</span></span><button class="ghost" data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub tight small knone">No files added yet.</div>'}</div>

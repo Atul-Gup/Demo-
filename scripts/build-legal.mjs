@@ -12,9 +12,17 @@ const UPDATED = process.env.LEGAL_DATE || new Date().toISOString().slice(0, 10);
 const placeholders = LEGAL.startsWith("[") || EMAIL.startsWith("[");
 const web = join(dirname(fileURLToPath(import.meta.url)), "..", "web");
 
-const page = (title, body) => `<!doctype html>
+const META = {
+  "Privacy Policy": ["/privacy", "How Demoji collects, uses and protects your data, and who processes it."],
+  "Terms of Service": ["/terms", "The terms for using Demoji, including plans, billing, refunds and acceptable use."],
+  "Support": ["/support", "Get help with Demoji. Contact support and find answers to common problems."],
+  "Frequently asked questions": ["/faq", "Answers about Demoji: what it does, how it works, pricing, limits, privacy and support."],
+};
+const SITE = "https://demoji.app";
+const page = (title, body, extra = "") => { const [path, desc] = META[title]; return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · Demoji</title><meta name="robots" content="index,follow">
+<title>${title} · Demoji</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}${path}"><meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Demoji"><meta property="og:title" content="${title} · Demoji"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">${extra}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M12 9.5v13l11-6.5z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   body{margin:0;background:#FAF8FF;color:#1E1B3A;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
@@ -24,12 +32,12 @@ const page = (title, body) => `<!doctype html>
   .top a{text-decoration:none} .muted{color:#6B6890;font-size:14px}
   ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#6B6890}
 </style></head><body><main>
-<div class="top"><a href="/">← Demoji</a></div>
+<div class="top"><a href="/">← Demoji</a><a href="/app#/signin" style="margin-left:auto">Sign in</a></div>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
 <footer><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
 </main></body></html>
-`;
+`; };
 
 const privacy = page("Privacy Policy", `
 <p>Demoji ("we") is run by ${LEGAL}. Demoji turns a screen recording, your brand kit and product notes into a narrated demo video. This page explains what we collect and who handles it. Questions: <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
@@ -71,7 +79,7 @@ const terms = page("Terms of Service", `
 <h2>Fair use and limits</h2>
 <p>To keep the service reliable and affordable we limit upload sizes, storage per customer and the number of analyses, scripts and renders per day. We may change these limits and may suspend accounts that abuse the service.</p>
 <h2>Plans, billing and refunds</h2>
-<p>New accounts get a free trial of one finished video (up to about two minutes). After that you need a paid plan: 45 minutes of finished video each month, billed monthly in INR or USD through our payment provider. Unused minutes do not roll over. The plan renews automatically until you cancel.</p>
+<p>New accounts get a free trial of one finished video (up to about two minutes), written from your screen recording alone. Adding product knowledge (documents, links and notes) is part of the paid plan. After the trial you need a paid plan: 45 minutes of finished video each month, billed monthly in INR or USD through our payment provider. Unused minutes do not roll over. The plan renews automatically until you cancel.</p>
 <p><b>Cancelling:</b> you can cancel any time on the Billing page. Your plan stays active until the end of the period you paid for and does not renew.</p>
 <p><b>Refunds:</b> if you used less than 5 minutes of your plan, you can ask for a full refund of your first payment within 7 days of paying. Otherwise payments are not refundable, including for partly used months. If a payment goes wrong or you were charged in error, contact us and we will fix it. Prices may change for future periods with advance notice.</p>
 <h2>AI-generated output</h2>
@@ -103,7 +111,7 @@ const faq = page("Frequently asked questions", `
 <h2>Do I need to install anything?</h2>
 <p>No. Demoji runs in your browser. Screen recording works in desktop browsers; phone browsers cannot record the screen, but you can upload a recording made on your phone.</p>
 <h2>How much does it cost?</h2>
-<p>You get a free trial of one finished video. After that, the plan is 45 minutes of finished video per month: $20 (or the INR price shown on the Billing page). Unused minutes do not roll over, and you can cancel any time. See the <a href="/terms">Terms</a> for the refund rule.</p>
+<p>You get a free trial of one finished video, written from your screen recording alone. Product knowledge (your documents, links and notes) is part of the paid plan. After the trial, the plan is ₹1,499 per month for 45 minutes of finished video (US dollar pricing is coming soon). Unused minutes do not roll over, and you can cancel any time. See the <a href="/terms">Terms</a> for the refund rule.</p>
 <h2>Is Demoji free? How do I get in?</h2>
 <p>Demoji is invite-only right now. Use "Request access" on the sign-in page and we will email you when your invite is ready.</p>
 <h2>What are the limits?</h2>
@@ -128,6 +136,8 @@ const faq = page("Frequently asked questions", `
 writeFileSync(join(web, "privacy.html"), privacy);
 writeFileSync(join(web, "terms.html"), terms);
 writeFileSync(join(web, "support.html"), support);
-writeFileSync(join(web, "faq.html"), faq);
+const strip = (h) => h.split("<").map((p) => p.slice(p.indexOf(">") + 1)).join("").split(" ").filter(Boolean).join(" ");
+const faqLd = faq.split("<h2>").slice(1).map((blk) => { const [q, rest] = blk.split("</h2>"); const a = (rest || "").split("<p>")[1] || ""; return { "@type": "Question", name: strip(q), acceptedAnswer: { "@type": "Answer", text: strip(a.split("</p>")[0]) } }; });
+writeFileSync(join(web, "faq.html"), faq.replace("</head>", '<script type="application/ld+json">' + JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqLd }) + "</script></head>"));
 console.log(`Wrote privacy, terms, support, faq in web/${placeholders ? "  (WITH PLACEHOLDERS)" : ""}`);
 if (placeholders && !process.argv.includes("--allow-placeholders")) { console.error("Set LEGAL_NAME and SUPPORT_EMAIL before deploying."); process.exit(1); }

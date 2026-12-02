@@ -434,3 +434,24 @@ input[type=file][hidden] { display: none; }
 .accept{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:14px 0 6px;line-height:1.45}.accept input{margin-top:3px}.needs-accept{opacity:.55;cursor:not-allowed}
 .danger{color:#b42318}.danger:hover{background:#fef3f2;border-color:#fda29b}
 .plan{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin:14px 0}
+
+/* sign-in / invite pages: match the public landing page */
+.auth-main { background: radial-gradient(700px 380px at 0% 0%, #EEF0FF 0%, transparent 60%), #FAF8FF; }
+.auth-card h1 { font-family: var(--font-head); font-weight: 700; letter-spacing: -.01em; }
+.auth-card .logo { font-family: var(--font-head); }
+.auth-art { background: linear-gradient(150deg, #4F46E5 0%, #7C3AED 62%, #C026D3 100%); }
+.auth-art h2 { font-size: 32px; margin: 30px 0 24px; }
+.art-mock { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 60px -26px rgba(20,16,80,.7); max-width: 420px; }
+.art-mock .am-bar { display: flex; gap: 6px; padding: 10px 12px; background: #FBFAFF; border-bottom: 1px solid #E6E2F5; }
+.art-mock .am-bar i { width: 9px; height: 9px; border-radius: 50%; background: #E3DFF3; }
+.am-stage { position: relative; aspect-ratio: 16/10; padding: 16px; background: linear-gradient(160deg, #EEF0FF, #F9EEFB); }
+.am-chip { position: absolute; right: 12px; top: 10px; display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px; padding: 4px 10px 4px 5px; font: 700 11px var(--font-head); color: #1E1B3A; box-shadow: 0 6px 14px -8px rgba(30,27,58,.5); }
+.am-chip svg { width: 18px; height: 18px; }
+.am-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 26px; }
+.am-grid i { display: block; height: 40px; border-radius: 9px; background: #fff; box-shadow: 0 6px 14px -10px rgba(30,27,58,.5); }
+.am-grid i.hot { background: linear-gradient(135deg, #DDE0FF, #F6DDF2); }
+.am-line { position: absolute; left: 16px; right: 16px; top: 98px; width: calc(100% - 32px); height: 46px; }
+.am-zoom { position: absolute; left: 38%; top: 30%; width: 30%; height: 26%; border: 2.5px solid #EC4899; border-radius: 10px; }
+.am-cap { position: absolute; left: 14px; right: 14px; bottom: 12px; background: rgba(30,27,58,.92); color: #fff; border-radius: 9px; padding: 7px 11px; font-size: 12px; line-height: 1.35; }
+.locked .kb-points { margin: 16px 0; color: var(--ink-2); }
+.locked .kb-points li::before { background: #EEF0FF; color: var(--brand-d, #4F46E5); }

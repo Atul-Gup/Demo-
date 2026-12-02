@@ -38,9 +38,14 @@ export function status(uid: string) {
     subscribed: paid, status: a.sub?.status ?? "none", currency: a.sub?.currency ?? null,
     renewsAt: paid && a.sub ? a.sub.periodEnd : 0, cancelAtEnd: !!a.sub?.cancelAtEnd || a.sub?.status === "cancelled",
     minutesLeft: paid ? Math.round((left / 60) * 10) / 10 : 0, minutesUsed: Math.round((a.usedSec / 60) * 10) / 10,
+    knowledgeLocked: billingOn() && !paid,
     trial: { usedRenders: a.trialRenders, maxRenders: TRIAL_MAX_RENDERS, usedSec: a.trialSec, maxSec: TRIAL_MAX_SEC, available: a.trialRenders < TRIAL_MAX_RENDERS && a.trialSec < TRIAL_MAX_SEC },
   };
 }
+
+/** Product knowledge (documents, links, notes) is a paid-plan feature. Open to everyone while billing is off. */
+export const knowledgeAllowed = (uid: string) => !billingOn() || paidActive(getAcc(uid).sub);
+export const KNOWLEDGE_LOCKED_MSG = "Product knowledge is part of the paid plan. Subscribe to add your documents, links and notes.";
 
 /** Throws a 402 with code "upgrade" when this account may not start another render. */
 export function checkCanRender(uid: string) {

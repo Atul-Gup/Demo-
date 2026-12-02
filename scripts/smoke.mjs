@@ -21,6 +21,15 @@ await check("site security headers", async () => {
   return !miss.length || "missing " + miss.join(", ");
 });
 await check("site points at the right API", async () => { const t = await (await get(SITE + "/config.js")).text(); return t.includes(API) || "config.js does not mention " + API; });
+await check("home is the landing page and the app lives at /app", async () => {
+  const home = await (await get(SITE + "/")).text(), app = await get(SITE + "/app"), appHtml = await app.text();
+  return (home.includes("application/ld+json") && home.includes("<h1>") && app.status === 200 && appHtml.includes('id="app"') && appHtml.includes("noindex")) || "landing or /app is wrong";
+});
+await check("robots.txt, sitemap.xml and llms.txt are served and the app is kept out of search", async () => {
+  const r = await get(SITE + "/robots.txt"), t = await r.text(), sm = await get(SITE + "/sitemap.xml"), ll = await get(SITE + "/llms.txt");
+  const blocksAll = t.split(String.fromCharCode(10)).some((l) => l.trim() === "Disallow: /");
+  return (r.status === 200 && t.includes("Disallow: /app") && t.includes("sitemap.xml") && !blocksAll && sm.status === 200 && ll.status === 200) || "a search file is missing or blocks everything";
+});
 await check("privacy, terms, FAQ and support pages exist", async () => {
   const bad = [];
   for (const p of ["privacy", "terms", "faq", "support"]) { const r = await get(`${SITE}/${p}`); if (r.status !== 200) bad.push(`/${p} ${r.status}`); }
