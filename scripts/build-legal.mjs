@@ -35,7 +35,7 @@ const page = (title, body, extra = "") => { const [path, desc] = META[title]; re
 <div class="top"><a href="/">← Demoji</a><a href="/app#/signin" style="margin-left:auto">Sign in</a></div>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
-<footer><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
+<footer><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
 </main></body></html>
 `; };
 

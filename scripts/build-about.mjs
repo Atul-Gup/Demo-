@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 const NAME = process.env.ABOUT_NAME || "[YOUR NAME]";
 const ROLE = process.env.ABOUT_ROLE || "Founder";
 const BIO = process.env.ABOUT_BIO || "[TWO OR THREE TRUE SENTENCES ABOUT YOU: your background, why you built Demoji]";
+const isTeam = /team/i.test(NAME);
 const EMAIL = process.env.SUPPORT_EMAIL || "demojivideo@gmail.com";
 const same = [process.env.ABOUT_LINKEDIN, process.env.ABOUT_X].filter(Boolean);
 const placeholders = NAME.startsWith("[") || BIO.startsWith("[");
@@ -21,7 +22,7 @@ const ld = {
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "AboutPage", "@id": SITE + "/about#page", url: SITE + "/about", name: "About Demoji", about: { "@id": SITE + "/#org" }, inLanguage: "en" },
-    { "@type": "Person", "@id": SITE + "/about#founder", name: NAME, jobTitle: ROLE, worksFor: { "@id": SITE + "/#org" }, ...(same.length ? { sameAs: same } : {}) },
+    ...(isTeam ? [] : [{ "@type": "Person", "@id": SITE + "/about#founder", name: NAME, jobTitle: ROLE, worksFor: { "@id": SITE + "/#org" }, ...(same.length ? { sameAs: same } : {}) }]),
   ],
 };
 
@@ -46,7 +47,7 @@ const html = `<!doctype html>
 <p><strong>Demoji is a web app that turns a screen recording of your software into a branded, narrated demo video.</strong> You record your product once. Demoji watches the recording, writes a script from it, adds an AI voiceover and your branding, and renders the finished video.</p>
 
 <h2>Who builds it</h2>
-<div class="who"><b>${esc(NAME)}</b><br><span class="muted">${esc(ROLE)}, Demoji, India</span><p>${esc(BIO)}</p></div>
+<div class="who"><b>${esc(NAME)}</b><br><span class="muted">${isTeam ? "Based in India" : esc(ROLE) + ", Demoji, India"}</span><p>${esc(BIO)}</p></div>
 
 <h2>How we work</h2>
 <ul>
@@ -58,7 +59,7 @@ const html = `<!doctype html>
 
 <h2>Contact</h2>
 <p>Questions, feedback or a problem? Email <a href="mailto:${EMAIL}">${EMAIL}</a> or see the <a href="/support">support page</a>. Read how we handle data in the <a href="/privacy">privacy policy</a>.</p>
-<footer><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a></footer>
+<footer><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a></footer>
 </main></body></html>
 `;
 
