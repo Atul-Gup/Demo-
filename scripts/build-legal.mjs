@@ -23,7 +23,7 @@ const page = (title, body, extra = "") => { const [path, desc] = META[title]; re
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Demoji</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}${path}"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Demoji"><meta property="og:title" content="${title} · Demoji"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">${extra}
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M12 9.5v13l11-6.5z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070B14'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%2322D3EE' stroke-width='5'/%3E%3Cpath d='M13 11l8 5-8 5z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   body{margin:0;background:#FAF8FF;color:#1E1B3A;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
   main{max-width:720px;margin:0 auto;padding:40px 22px 64px}

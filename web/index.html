@@ -61,7 +61,9 @@
   header{position:sticky;top:0;z-index:20;background:rgba(250,248,255,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .bar{display:flex;align-items:center;gap:26px;height:64px}
   .logo{display:flex;align-items:center;gap:10px;font:800 22px Outfit,sans-serif;text-decoration:none}
-  .logo svg{width:30px;height:30px}
+  .logo{letter-spacing:-.03em}
+  .logo .wm{display:inline-flex;align-items:center}
+  .logo svg{width:24px;height:24px;margin:0 1px}
   nav.links{display:flex;gap:24px;margin-left:12px;font-weight:600;font-size:15px}
   nav.links a{text-decoration:none;color:var(--mute)} nav.links a:hover{color:var(--ink)}
   .spacer{flex:1}
@@ -174,12 +176,12 @@
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
-  <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="url(#g)"/><path d="M12 9.5v13l11-6.5z" fill="#fff"/><circle cx="24.5" cy="8" r="2.5" fill="#EC4899"/></symbol>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E7490"/><stop offset="1" stop-color="#6D28D9"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="url(#g)" stroke-width="10"/><path d="M27 24 L40 32 L27 40 Z" fill="#6D28D9" stroke="#6D28D9" stroke-width="3" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
 <header><div class="wrap bar">
-  <a class="logo" href="/"><svg aria-hidden="true"><use href="#logo"/></svg>Demoji</a>
+  <a class="logo" href="/" aria-label="Demoji"><span class="wm" aria-hidden="true">dem<svg><use href="#logo"/></svg>ji</span></a>
   <nav class="links" aria-label="Main"><a href="#how">How it works</a><a href="#knowledge">Knowledge base</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
   <span class="spacer"></span>
   <a class="signin" href="/app#/signin">Sign in</a>

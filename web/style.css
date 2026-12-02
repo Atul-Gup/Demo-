@@ -588,3 +588,7 @@ video { background: #000; box-shadow: 0 0 50px rgba(109,40,217,.25); }
 .am-cap { background: rgba(7,11,20,.92); border: 1px solid var(--line); }
 .locked .kb-points li::before { background: rgba(34,211,238,.12); color: #67E8F9; }
 .legal-links a { color: inherit; }
+
+/* wordmark: the o is the play ring */
+.wm { display: inline-flex; align-items: center; letter-spacing: -.03em; }
+.wm-o { width: .86em; height: .86em; margin: 0 .03em; flex: none; }

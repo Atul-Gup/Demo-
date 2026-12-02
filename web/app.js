@@ -194,7 +194,7 @@ const AUTH_ART = `<aside class="auth-art"><div class="auth-art-in">
 // The sign-in page is untouched and still reachable at #/signin for people on the invite list.
 function viewInvite() {
   bare(true); setCrumbs([]);
-  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/" aria-label="Demoji"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ji</span></a>
       <span class="pill info invite-pill">Invite only</span>
       <h1>Demoji is invite-only for now</h1><p class="sub">We are letting in a small group of teams first. Leave your email and we will send you an invite when your turn comes.</p>
       <label for="rq">Your email</label><input type="email" id="rq" placeholder="you@company.com" autocomplete="email" autofocus>
@@ -223,7 +223,7 @@ async function viewLogin(direct) {
   const pwForm = `<label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" ${sb ? "" : "autofocus"} autocomplete="current-password">
       <label class="chk"><input type="checkbox" id="showpw"> Show password</label>
       <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p>`;
-  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/"><svg class="logo-mark"><use href="#logo"/></svg><span>Demoji</span></a>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/" aria-label="Demoji"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ji</span></a>
       <h1>Sign in to Demoji</h1><p class="sub">Pick up where you left off and keep making demo videos.</p>
       <label class="chk accept"><input type="checkbox" id="accept"> <span>I am 18 or older and I accept the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       ${sb ? `<button class="sso wide" id="google" type="button">${GOOGLE_G}<span>Continue with Google</span></button>
