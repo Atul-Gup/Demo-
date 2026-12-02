@@ -406,13 +406,14 @@ export function findWebsite(projectDir: string, brand: BrandFile): string {
 const cachedLogo = (src: string, out: string) => (existsSync(out) && statSync(out).mtimeMs >= statSync(src).mtimeMs ? out : prepareLogo(src, out));
 
 /** One image per template for the picker: the customer's own recording framed exactly as the render will frame it, or the opening card. */
-export async function previewBackground(projectDir: string, rec: string, id0: string, workDir: string, opts: { card?: boolean; label?: string } = {}): Promise<Buffer> {
+export interface PreviewOpts { card?: boolean | "intro" | "end"; label?: string; title?: string }
+export async function previewBackground(projectDir: string, rec: string, id0: string, workDir: string, opts: PreviewOpts = {}): Promise<Buffer> {
   const id = canon(id0);
   workDir = resolve(workDir); projectDir = resolve(projectDir);
   mkdirSync(workDir, { recursive: true });
   // A preview only changes when the template code, the brand, or the recording changes: keep each one on disk.
   const stamp = (f: string) => { try { const s = statSync(f); return `${s.size}:${Math.round(s.mtimeMs)}`; } catch { return "-"; } };
-  const key = createHash("sha1").update([TEMPLATE_VERSION, id, opts.card ? "card" : "scene", opts.label ?? "", rec,
+  const key = createHash("sha1").update([TEMPLATE_VERSION, id, opts.card ? `card-${opts.card}` : "scene", opts.label ?? "", opts.title ?? "", rec,
     stamp(join(projectDir, "brand.json")), stamp(join(projectDir, "site-brand.json")), stamp(join(projectDir, "recordings", `${rec}.mp4`)), stamp(join(projectDir, "recordings", `${rec}.json`))].join("|")).digest("hex").slice(0, 20);
   const cached = join(workDir, `pv_${key}.png`);
   if (existsSync(cached)) return readFileSync(cached);
@@ -420,12 +421,13 @@ export async function previewBackground(projectDir: string, rec: string, id0: st
   writeFileSync(cached, png);
   return png;
 }
-async function paintPreview(projectDir: string, rec: string, id: string, workDir: string, opts: { card?: boolean; label?: string }): Promise<Buffer> {
+async function paintPreview(projectDir: string, rec: string, id: string, workDir: string, opts: PreviewOpts): Promise<Buffer> {
   const info = await resolveBrandInfo(projectDir, workDir);
   ensureFont(workDir, info);
   if (opts.card) {
-    const card = join(workDir, `prevcard_${id}.png`), out = join(workDir, `prevcard_${id}_s.png`);
-    await makeCard(id, info, "Your video title", info.tagline, card, workDir);
+    const end = opts.card === "end", card = join(workDir, `prevcard_${id}${end ? "_end" : ""}.png`), out = join(workDir, `prevcard_${id}${end ? "_end" : ""}_s.png`);
+    const sub = end ? info.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : info.tagline;
+    await makeCard(id, info, opts.title?.trim() || (end ? "Book a demo" : "Your video title"), sub, card, workDir);
     await ff(["-i", card, "-vf", "scale=640:360", "-frames:v", "1", out], workDir);
     return readFileSync(out);
   }

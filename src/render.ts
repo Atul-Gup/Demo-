@@ -122,11 +122,14 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   let cropArr: number[] | null = null;
   let metaZoom: ZoomMode | undefined;
   let bgSpec: Background = { mode: "style", id: DEFAULT_STYLE };
+  let customTitle = "", customCta = ""; // words the customer chose for the first and last screen
   try {
     const meta = JSON.parse(readFileSync(metaPath, "utf8"));
     cropArr = meta.crop ?? null;
     metaZoom = meta.zoom;
     if (meta.background?.mode) bgSpec = meta.background;
+    if (typeof meta.title === "string") customTitle = meta.title.trim();
+    if (typeof meta.cta === "string") customCta = meta.cta.trim();
   } catch { /* no recording settings file */ }
   // Customer setting. Default: screen stays fixed, no motion.
   const zoom: ZoomMode = opts.zoom ?? metaZoom ?? "off";
@@ -187,7 +190,7 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
       await ff(["-ss", p.start.toFixed(3), "-t", (p.footage + 0.2).toFixed(3), "-i", source, "-loop", "1", "-framerate", String(FPS), "-i", "bg.png", "-i", audio, ...loopIn(mask), ...(lab.png ? loopIn(lab.png) : []), "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", segDur.toFixed(3), ...enc, seg], work);
       console.log(`${sc.id}: src ${p.start.toFixed(1)}s +${p.footage.toFixed(1)}s speed ${p.speed.toFixed(2)}x hold ${p.hold.toFixed(1)}s -> ${segDur.toFixed(1)}s`);
     } else {
-      const title = sc.kind === "intro" ? sb.headline.split(/ with | - /)[0].replace(/[\s,;:]+$/, "") : sc.title ?? "Book a Demo";
+      const title = sc.kind === "intro" ? (customTitle || sb.headline.split(/ with | - /)[0].replace(/[\s,;:]+$/, "")) : (customCta || sc.title || "Book a Demo");
       const sub = sc.kind === "intro" ? brand.tagline || info.tagline || "" : (brand.website || info.website || "").replace(/^https?:\/\/(www\.)?/, "");
       await makeCard(styleId, info, title, sub, join(work, `${sc.id}_card.png`), work);
       const fc = `[0:v]fade=t=in:st=0:d=0.3,format=yuv420p[v];[1:a]apad=pad_dur=${TAIL}[a]`;

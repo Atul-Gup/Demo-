@@ -597,3 +597,11 @@ video { background: #000; box-shadow: 0 0 50px rgba(109,40,217,.25); }
 input[type=file] { background: rgba(0,0,0,.3); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px; max-width: 100%; }
 input[type=file]::file-selector-button { background: rgba(255,255,255,.08); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; margin-right: 10px; cursor: pointer; font: inherit; }
 input[type=file]::file-selector-button:hover { border-color: var(--primary); }
+
+/* title and call-to-action fields */
+.sug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.sug-l { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.chipb { background: rgba(34,211,238,.08); color: #A5F3FC; border: 1px solid rgba(34,211,238,.3); border-radius: 99px; padding: 6px 12px; font-size: 13px; min-height: 34px; }
+.chipb:hover:not(:disabled) { background: rgba(34,211,238,.16); }
+.pv-l { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #67E8F9; margin: 0 0 6px; }
+.pv { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); margin-bottom: 14px; object-fit: cover; }

@@ -739,6 +739,15 @@ async function stepRender(id, rec, P, R, el) {
   const bgUrl = (s, q = "") => media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/background/${s.id}${q}`);
   const bgTile = (s) => `<label class="bgtile"><input type="radio" name="bgstyle" value="${s.id}" ${s.id === bgSel ? "checked" : ""}><span class="bgimg"><img alt="${esc(s.name)} template preview" loading="lazy" src="${bgUrl(s)}"><img class="bgcard" alt="${esc(s.name)} opening card" loading="lazy" src="${bgUrl(s, "?card=intro")}"></span><b>${esc(s.name)}</b><span class="sub tight small">${esc(s.blurb)}</span></label>`;
   const bgBrand = BG ? `<p class="sub small bginfo">We will use: <b>${esc(BG.brand.name)}</b>${BG.brand.tagline ? ` · “${esc(BG.brand.tagline.length > 70 ? BG.brand.tagline.slice(0, 70) + "…" : BG.brand.tagline)}”` : ""}${BG.brand.website ? ` · ${esc(BG.brand.website.replace(/^https?:\/\/(www\.)?/, ""))}` : ""}<br>Logo from ${esc(BG.brand.from.logo)}. Colours from ${esc(BG.brand.from.colors)}. <a href="#/p/${enc(id)}/brand">Edit in Brand kit</a></p>` : "";
+  // The first and last screen: the customer's own words if saved, else what the script gives us.
+  const introSc = sb.scenes.find((s) => s.kind === "intro"), endSc = [...sb.scenes].reverse().find((s) => s.kind === "outro" || s.kind === "end" || s.kind === "closing");
+  const hostName = BG && BG.brand.website ? BG.brand.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : "";
+  const titleDefault = (sb.headline || "").split(/ with | - /)[0].replace(/[\s,;:]+$/, "");
+  const ctaDefault = (endSc && endSc.title) || "Book a demo";
+  const titleVal = (R.settings && R.settings.title) || titleDefault, ctaVal = (R.settings && R.settings.cta) || ctaDefault;
+  const uniq = (a) => [...new Set(a.map((x) => (x || "").trim()).filter(Boolean))].slice(0, 3);
+  const titleIdeas = uniq([titleDefault, introSc && introSc.title, BG && BG.brand.name ? `A quick tour of ${BG.brand.name}` : ""]).filter((t) => t !== titleVal);
+  const ctaIdeas = uniq(["Book a demo", "Start your free trial", hostName ? `Learn more at ${hostName}` : ""]).filter((t) => t !== ctaVal);
   const vcard = (v) => `<label class="vcard ${v.recommended ? "rec" : ""}"><input type="radio" name="voice" value="${v.id}" ${v.id === saved ? "checked" : ""}>
     <span class="tick" aria-hidden="true"></span>
     <span class="vbody"><span class="vtop"><b>${esc(v.label)}</b>${v.recommended ? `<span class="pill star">★ Recommended</span>` : ""}${v.gender ? `<span class="pill">${v.gender === "male" ? "Male" : "Female"}</span>` : ""}${v.tone ? `<span class="pill soft">${esc(v.tone)}</span>` : ""}</span>
@@ -753,6 +762,16 @@ async function stepRender(id, rec, P, R, el) {
     <details class="more"><summary>${more.length} more voices</summary><div class="vlist">${more.map(vcard).join("")}</div></details></div></div>
     ${BG ? `<div class="card"><h2>Template</h2><p class="sub">Pick a look for the whole video: opening card, every scene and the closing card. Previews use your own recording. The small card is the opening.</p>${bgBrand}
       <div class="bggrid">${BG.styles.map(bgTile).join("")}</div></div>` : ""}
+    <div class="card"><h2>Opening and closing screens</h2><p class="sub">The words on the first and the last screen. The spoken script stays as you approved it.</p>
+      <div class="grid g2"><div>
+        <label for="vt">Video title <span class="sub small">(start screen)</span></label><input type="text" id="vt" maxlength="90" value="${esc(titleVal)}">
+        <div class="sug"><span class="sug-l">Suggestions</span>${titleIdeas.map((t) => `<button type="button" class="chipb" data-fill="#vt" data-text="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+        <label for="cta" style="margin-top:16px">Call to action <span class="sub small">(end screen)</span></label><input type="text" id="cta" maxlength="90" value="${esc(ctaVal)}">
+        <div class="sug"><span class="sug-l">Suggestions</span>${ctaIdeas.map((t) => `<button type="button" class="chipb" data-fill="#cta" data-text="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      </div><div>
+        <div class="pv-l">Preview · start screen</div><img id="pv-intro" class="pv" alt="Start screen preview">
+        <div class="pv-l">Preview · end screen</div><img id="pv-end" class="pv" alt="End screen preview">
+      </div></div></div>
     <div class="card"><h2>Look of the video</h2><div class="grid g2">
     <div><label>Screen movement</label><select id="z"><option value="off" ${zoomSaved === "off" ? "selected" : ""}>Fixed screen (no zoom)</option><option value="push" ${zoomSaved === "push" ? "selected" : ""}>Slow push-in</option><option disabled>Follow clicks (coming soon)</option></select></div>
     <div><label>Language</label><select disabled><option>English (India)</option></select></div></div>
@@ -761,6 +780,21 @@ async function stepRender(id, rec, P, R, el) {
     <button class="primary wide" id="go">Render video</button>${activity()}</div>
     <div id="out"></div><div id="cost"></div></aside></div>`;
   const chosen = () => (el.querySelector('input[name="voice"]:checked') || {}).value || saved;
+  // Live preview of the first and last screen in the chosen template (painted by the server, so it matches the render).
+  const tplId = () => (el.querySelector('input[name="bgstyle"]:checked') || {}).value || "clean";
+  let pvTimer = 0;
+  const pvUpdate = () => {
+    if (!$("#pv-intro")) return;
+    const q = (kind, text) => media(`/api/projects/${enc(id)}/recordings/${enc(rec)}/background/${tplId()}?card=${kind}&title=${encodeURIComponent(text)}`);
+    $("#pv-intro").src = q("intro", $("#vt").value.trim() || titleDefault); $("#pv-end").src = q("end", $("#cta").value.trim() || ctaDefault);
+  };
+  const pvSoon = () => { clearTimeout(pvTimer); pvTimer = setTimeout(pvUpdate, 600); };
+  if ($("#vt")) {
+    $("#vt").oninput = pvSoon; $("#cta").oninput = pvSoon;
+    el.querySelectorAll('input[name="bgstyle"]').forEach((i) => i.addEventListener("change", pvSoon));
+    el.querySelectorAll("[data-fill]").forEach((b) => (b.onclick = () => { $(b.dataset.fill).value = b.dataset.text; pvSoon(); }));
+    pvUpdate();
+  }
   el.querySelectorAll(".vplay").forEach((b) => {
     b.onclick = async (ev) => {
       ev.preventDefault(); ev.stopPropagation();
@@ -805,7 +839,7 @@ async function stepRender(id, rec, P, R, el) {
     const btn = ev.currentTarget; busy(btn, true, "Rendering…");
     try {
       const background = { mode: "style", id: (el.querySelector('input[name="bgstyle"]:checked') || {}).value || "clean" };
-      await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { zoom: $("#z").value, background });
+      await put(`/projects/${enc(id)}/recordings/${enc(rec)}/settings`, { zoom: $("#z").value, background, title: $("#vt").value.trim(), cta: $("#cta").value.trim() });
       await waitJob(await post(`/projects/${enc(id)}/recordings/${enc(rec)}/render`, { voice: chosen(), zoom: $("#z").value }), $(".activity", el));
       showOut(await api("/projects/" + enc(id)));
       toast("Your video is ready.");
