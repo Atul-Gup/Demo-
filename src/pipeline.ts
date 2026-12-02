@@ -117,7 +117,10 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   });
   const problems = validate(storyboard, dur, opts.targetSeconds);
   const { feedback: _f, ...saveOpts } = { ...opts, brief: opts.brief?.trim().slice(0, 1000) || undefined };
-  writeJson(sbFile, { ...storyboard, validation: problems, approved: false, options: saveOpts, videoDurationMs: dur, attempts: attempts + 1, maxAttempts: MAX_SCRIPT_ATTEMPTS, lastRequest: feedback ?? null });
+  // After a rewrite, remember which scenes actually changed so the customer sees only those marked.
+  const was = new Map((prev?.scenes ?? []).map((s) => [s.id, `${s.title ?? ""}|${s.narration}`]));
+  const changed = prev ? storyboard.scenes.filter((s) => was.get(s.id) !== `${s.title ?? ""}|${s.narration}`).map((s) => s.id) : [];
+  writeJson(sbFile, { ...storyboard, changed, validation: problems, approved: false, options: saveOpts, videoDurationMs: dur, attempts: attempts + 1, maxAttempts: MAX_SCRIPT_ATTEMPTS, lastRequest: feedback ?? null });
   log(`Script ready (${usage.input_tokens} in / ${usage.output_tokens} out tokens). Review it before voice.`);
   log("Script ready", 100);
 }

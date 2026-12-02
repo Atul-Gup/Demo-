@@ -605,3 +605,7 @@ input[type=file]::file-selector-button:hover { border-color: var(--primary); }
 .chipb:hover:not(:disabled) { background: rgba(34,211,238,.16); }
 .pv-l { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #67E8F9; margin: 0 0 6px; }
 .pv { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); margin-bottom: 14px; object-fit: cover; }
+
+/* rewrite: only the scenes that changed are marked */
+.srow.changed .sbody p { border-left: 3px solid var(--amber); padding-left: 12px; }
+.pill.upd { font-family: var(--font-mono); margin-top: 8px; background: var(--amber-50); color: var(--warn); border: 1px solid rgba(251,191,36,.4); }

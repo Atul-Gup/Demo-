@@ -688,7 +688,7 @@ function scriptReview(id, rec, sb, el, P) {
   const typeName = (sb.options && sb.options.type) === "tutorial" ? "Tutorial" : "Marketing demo";
   el.innerHTML = `<div class="grid g21" style="align-items:start">
     <div class="card"><div class="row spread" style="margin-bottom:12px"><div><h2 style="margin:0">Your script</h2><div class="sub tight small">${typeName} · about ${Math.round(words / 2.5 + sb.scenes.length * 0.35)} seconds · ${sb.scenes.length} scenes</div></div>${sb.approved ? '<span class="pill ok">✓ Approved</span>' : '<span class="pill warn">Awaiting your approval</span>'}</div>
-      <div class="scenelist">${sb.scenes.map((s, i) => `<article class="srow">${sceneShot(id, rec, sb, P, s, i)}<div class="sbody"><span class="tag">${esc(sceneLabel(s, sb))}</span><p>${esc(s.narration)}</p>${s.grounded ? "" : '<span class="pill warn">Check this line</span>'}</div></article>`).join("")}</div>
+      <div class="scenelist">${sb.scenes.map((s, i) => `<article class="srow${(sb.changed || []).includes(s.id) ? " changed" : ""}">${sceneShot(id, rec, sb, P, s, i)}<div class="sbody"><span class="tag">${esc(sceneLabel(s, sb))}</span><p>${esc(s.narration)}</p>${(sb.changed || []).includes(s.id) ? '<span class="pill warn upd">Updated</span>' : ""}</div></article>`).join("")}</div>
       <p class="sub tight small" style="margin-top:16px">The script can't be edited directly, because every line is timed to match your footage. To change something, describe it on the right and we will rewrite it.</p>
       </div>
     <div>
