@@ -1,6 +1,7 @@
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { deflateSync, crc32 } from "node:zlib";
 import { prepareLogo } from "./logo.js";
 import { readSite, urlsIn } from "./site.js";
@@ -12,6 +13,8 @@ import { readSite, urlsIn } from "./site.js";
  * Painted without any image library: Node paints the shapes and writes PNGs, ffmpeg adds the logo and text.
  */
 export const BW = 1280, BH = 720;
+/** Bump when a template's look changes, so saved previews are painted again. */
+const TEMPLATE_VERSION = "2026-12-02-a";
 
 export interface BgStyle { id: string; name: string; group: "brand" | "style"; blurb: string }
 export const BG_STYLES: BgStyle[] = [
@@ -407,6 +410,17 @@ export async function previewBackground(projectDir: string, rec: string, id0: st
   const id = canon(id0);
   workDir = resolve(workDir); projectDir = resolve(projectDir);
   mkdirSync(workDir, { recursive: true });
+  // A preview only changes when the template code, the brand, or the recording changes: keep each one on disk.
+  const stamp = (f: string) => { try { const s = statSync(f); return `${s.size}:${Math.round(s.mtimeMs)}`; } catch { return "-"; } };
+  const key = createHash("sha1").update([TEMPLATE_VERSION, id, opts.card ? "card" : "scene", opts.label ?? "", rec,
+    stamp(join(projectDir, "brand.json")), stamp(join(projectDir, "site-brand.json")), stamp(join(projectDir, "recordings", `${rec}.mp4`)), stamp(join(projectDir, "recordings", `${rec}.json`))].join("|")).digest("hex").slice(0, 20);
+  const cached = join(workDir, `pv_${key}.png`);
+  if (existsSync(cached)) return readFileSync(cached);
+  const png = await paintPreview(projectDir, rec, id, workDir, opts);
+  writeFileSync(cached, png);
+  return png;
+}
+async function paintPreview(projectDir: string, rec: string, id: string, workDir: string, opts: { card?: boolean; label?: string }): Promise<Buffer> {
   const info = await resolveBrandInfo(projectDir, workDir);
   ensureFont(workDir, info);
   if (opts.card) {

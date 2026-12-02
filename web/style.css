@@ -592,3 +592,8 @@ video { background: #000; box-shadow: 0 0 50px rgba(109,40,217,.25); }
 /* wordmark: the o is the play ring */
 .wm { display: inline-flex; align-items: center; letter-spacing: -.03em; }
 .wm-o { width: .86em; height: .86em; margin: 0 .03em; flex: none; }
+
+/* file pickers and colour wells follow the dark look */
+input[type=file] { background: rgba(0,0,0,.3); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px; max-width: 100%; }
+input[type=file]::file-selector-button { background: rgba(255,255,255,.08); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; margin-right: 10px; cursor: pointer; font: inherit; }
+input[type=file]::file-selector-button:hover { border-color: var(--primary); }
