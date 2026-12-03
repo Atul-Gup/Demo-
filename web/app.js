@@ -185,7 +185,7 @@ const AUTH_ART = `<aside class="auth-art"><div class="auth-art-in">
   <div class="art-mock" aria-hidden="true"><div class="am-bar"><i></i><i></i><i></i></div>
     <div class="am-stage"><div class="am-chip"><svg><use href="#logo"/></svg>Your brand</div>
       <div class="am-grid"><i></i><i class="hot"></i><i></i></div>
-      <svg class="am-line" viewBox="0 0 200 50" preserveAspectRatio="none"><path d="M0 40 C25 34 40 38 60 25 S100 30 125 16 S170 20 200 6" fill="none" stroke="#6366F1" stroke-width="3"/></svg>
+      <svg class="am-line" viewBox="0 0 200 50" preserveAspectRatio="none"><path d="M0 40 C25 34 40 38 60 25 S100 30 125 16 S170 20 200 6" fill="none" stroke="#0E7C86" stroke-width="3"/></svg>
       <div class="am-zoom"></div><div class="am-cap">“See every metric update the moment a customer clicks.”</div></div></div>
   <h2>A branded demo video from one screen recording.</h2>
   <ul class="auth-points"><li>Script written from your recording and product notes</li><li>You approve every word before it is voiced</li><li>Your logo and colours on every video</li></ul></div></aside>`;
@@ -328,7 +328,7 @@ async function viewBilling() {
     const pct = Math.max(0, Math.min(100, Math.round((B.minutesLeft / B.planMinutes) * 100)));
     body = `<div class="card"><h2>Your plan</h2><p class="sub">${B.planMinutes} minutes of finished video each month.</p>
       <div style="margin:14px 0"><b style="font-size:28px">${B.minutesLeft}</b> <span class="sub">of ${B.planMinutes} minutes left this period</span>
-      <div style="height:10px;background:var(--line);border-radius:6px;margin-top:8px"><div style="height:10px;width:${pct}%;background:var(--brand,#6366F1);border-radius:6px"></div></div></div>
+      <div style="height:10px;background:var(--line);border-radius:6px;margin-top:8px"><div style="height:10px;width:${pct}%;background:var(--brand,#0E7C86);border-radius:6px"></div></div></div>
       <p class="sub small">${B.cancelAtEnd ? `Your plan is cancelled and stays active until <b>${date(B.renewsAt)}</b>. It will not renew.` : `Renews on <b>${date(B.renewsAt)}</b> (${B.currency}). Unused minutes do not roll over.`}</p>
       ${B.cancelAtEnd || me.member ? "" : `<button type="button" class="ghost danger" id="cancelsub">Cancel plan</button>`}</div>`;
   } else {

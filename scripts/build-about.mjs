@@ -33,12 +33,12 @@ const html = `<!doctype html>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
 <style>
-  body{margin:0;background:#FAF8FF;color:#1E1B3A;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
+  body{margin:0;background:#EEF7F7;color:#0B3B45;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
   main{max-width:720px;margin:0 auto;padding:40px 22px 64px}
-  a{color:#4F46E5} h1{font-size:30px;margin:.2em 0 .3em} h2{font-size:19px;margin:1.8em 0 .3em}
+  a{color:#0B6670} h1{font-size:30px;margin:.2em 0 .3em} h2{font-size:19px;margin:1.8em 0 .3em}
   .top{display:flex;gap:18px;align-items:center;margin-bottom:28px;font-weight:700}
-  .top a{text-decoration:none} .muted{color:#6B6890;font-size:14px}
-  ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#6B6890}
+  .top a{text-decoration:none} .muted{color:#4B7380;font-size:14px}
+  ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#4B7380}
   .who{background:#fff;border:1px solid #E7E3F7;border-radius:14px;padding:18px 20px}
   .who b{font-size:18px}
 </style></head><body><main>
