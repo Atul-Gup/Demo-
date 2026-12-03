@@ -124,7 +124,7 @@ app.use("*", async (c, next) => {
   let uid: string | null = null;
   if (APP_PASSWORD && tokenOk(t)) uid = "admin";
   else if (SUPABASE_URL && t.split(".").length === 3) uid = await supabaseUser(t);
-  if (uid === "") return c.json({ error: "Demoji is invite-only right now. Your account is not on the list yet.", code: "invite" }, 403);
+  if (uid === "") return c.json({ error: "Demoripple is invite-only right now. Your account is not on the list yet.", code: "invite" }, 403);
   if (!uid) return c.json({ error: "Login required" }, 401);
   uidOf.set(c.req.raw, uid);
   // Every project route carries the project name: /api/projects/:p/... or /files/:p/...
@@ -249,7 +249,7 @@ function startJob(c: { req: { raw: Request } }, title: string, fn: (log: (m: str
   const uid = uidOf.get(c.req.raw) ?? "admin";
   for (const [id, i] of jobInfo) if (Date.now() - i.at > 3600_000 && jobs.get(id)?.status !== "running" && jobs.get(id)?.status !== "queued") { jobs.delete(id); jobInfo.delete(id); }
   if (opts.key) for (const [id, i] of jobInfo) { const j = jobs.get(id); if (i.key === opts.key && j && (j.status === "queued" || j.status === "running")) return j; }
-  if ([...jobs.values()].filter((j) => j.status === "queued" || j.status === "running").length >= MAX_QUEUE) throw new HttpError(429, "Demoji is busy right now. Please try again in a few minutes.");
+  if ([...jobs.values()].filter((j) => j.status === "queued" || j.status === "running").length >= MAX_QUEUE) throw new HttpError(429, "Demoripple is busy right now. Please try again in a few minutes.");
   if (opts.kind) spend(uid, opts.kind);
   const job: Job = { id: Math.random().toString(36).slice(2, 10), title, status: "queued", log: [], pct: 0 };
   jobs.set(job.id, job); jobInfo.set(job.id, { uid, key: opts.key, at: Date.now() });
@@ -589,7 +589,7 @@ app.post("/api/team", async (c) => {
   const em = String(email ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 120) throw new HttpError(400, "Enter a valid email address.");
   if (em === w?.email) throw new HttpError(400, "That is your own email. You are already on the team.");
-  if (ALLOWED_EMAILS.has(em) || ADMIN_EMAILS.has(em)) throw new HttpError(400, "That person already has their own Demoji account.");
+  if (ALLOWED_EMAILS.has(em) || ADMIN_EMAILS.has(em)) throw new HttpError(400, "That person already has their own Demoripple account.");
   const teams = readTeams();
   const other = Object.keys(teams).find((k) => k !== key && teams[k].includes(em));
   if (other) throw new HttpError(409, "That person is already on another team.");
@@ -638,7 +638,7 @@ async function notifyAccessRequest(em: string): Promise<void> {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", signal: AbortSignal.timeout(10_000),
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.NOTIFY_FROM || "Demoji <onboarding@resend.dev>", to: [to], subject: `Demoji access request: ${em}`, text: `${em} asked for access to Demoji.
+      body: JSON.stringify({ from: process.env.NOTIFY_FROM || "Demoripple <onboarding@resend.dev>", to: [to], subject: `Demoripple access request: ${em}`, text: `${em} asked for access to Demoripple.
 
 Add them to ALLOWED_EMAILS to let them in.` }),
     });

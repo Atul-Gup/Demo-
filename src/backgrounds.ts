@@ -9,7 +9,7 @@ import { readSite, urlsIn } from "./site.js";
 /**
  * Video templates. Six complete looks the customer picks from before rendering. A template styles every scene:
  * the opening and closing cards, and the middle scenes (background, logo, section label, frame around the screen).
- * Designed in the Claude Design canvas "Demoji video templates". Colours always come from the customer's brand.
+ * Designed in the Claude Design canvas "Demoripple video templates". Colours always come from the customer's brand.
  * Painted without any image library: Node paints the shapes and writes PNGs, ffmpeg adds the logo and text.
  */
 export const BW = 1280, BH = 720;
@@ -477,7 +477,7 @@ export async function resolveBrandInfo(projectDir: string, workDir: string): Pro
     colors,
     fontPath: (brandFont && existsSync(brandFont) ? brandFont : FONT_FALLBACKS.find((f) => existsSync(f))) ?? FONT_FALLBACKS[0],
     from: {
-      colors: useSiteColors ? "your website" : kitDefault ? "the Demoji palette (add a brand kit or website to change it)" : "your brand kit",
+      colors: useSiteColors ? "your website" : kitDefault ? "the Demoripple palette (add a brand kit or website to change it)" : "your brand kit",
       logo: kitLogo && existsSync(kitLogo) ? "your brand kit" : logoSrc ? "your website" : "none found",
       name: generic && site?.name ? "your website" : "your brand kit",
       tagline: brand.tagline ? "your brand kit" : site?.tagline ? "your website" : "none",

@@ -1,4 +1,4 @@
-# Demoji marketing pages are open to search engines and AI search/answer bots.
+# Demoripple marketing pages are open to search engines and AI search/answer bots.
 # The signed-in app (/app) is kept out of search.
 User-agent: *
 Allow: /
@@ -26,4 +26,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://demoji.app/sitemap.xml
+Sitemap: https://demoripple.app/sitemap.xml

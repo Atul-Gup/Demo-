@@ -1,4 +1,4 @@
-/* Demoji UI. No framework, no build step. */
+/* Demoripple UI. No framework, no build step. */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -194,9 +194,9 @@ const AUTH_ART = `<aside class="auth-art"><div class="auth-art-in">
 // The sign-in page is untouched and still reachable at #/signin for people on the invite list.
 function viewInvite() {
   bare(true); setCrumbs([]);
-  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/" aria-label="Demoji"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ji</span></a>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/" aria-label="Demoripple"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ripple</span></a>
       <span class="pill info invite-pill">Invite only</span>
-      <h1>Demoji is invite-only for now</h1><p class="sub">We are letting in a small group of teams first. Leave your email and we will send you an invite when your turn comes.</p>
+      <h1>Demoripple is invite-only for now</h1><p class="sub">We are letting in a small group of teams first. Leave your email and we will send you an invite when your turn comes.</p>
       <label for="rq">Your email</label><input type="email" id="rq" placeholder="you@company.com" autocomplete="email" autofocus>
       <button type="button" class="primary wide" id="reqgo">Request an invite</button>
       <p class="small sub" id="reqmsg" style="margin:16px 0 0">No spam. We only use your email to send your invite.</p></div></section>
@@ -223,8 +223,8 @@ async function viewLogin(direct) {
   const pwForm = `<label for="pw">Access password</label><input type="password" id="pw" placeholder="Enter your password" ${sb ? "" : "autofocus"} autocomplete="current-password">
       <label class="chk"><input type="checkbox" id="showpw"> Show password</label>
       <button class="primary wide" id="go">Sign in →</button><p class="small" id="lerr" style="color:var(--bad);min-height:20px;margin:10px 0 0"></p>`;
-  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/" aria-label="Demoji"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ji</span></a>
-      <h1>Sign in to Demoji</h1><p class="sub">Pick up where you left off and keep making demo videos.</p>
+  root.innerHTML = `<div class="auth"><section class="auth-main"><div class="auth-card"><a class="logo" href="/" aria-label="Demoripple"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ripple</span></a>
+      <h1>Sign in to Demoripple</h1><p class="sub">Pick up where you left off and keep making demo videos.</p>
       <label class="chk accept"><input type="checkbox" id="accept"> <span>I am 18 or older and I accept the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       ${sb ? `<button class="sso wide" id="google" type="button">${GOOGLE_G}<span>Continue with Google</span></button>
       <div class="or"><span>or use your email</span></div>
@@ -251,7 +251,7 @@ async function viewLogin(direct) {
       try {
         const inv = await fetch(API + "/api/invited", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: v }) }).then((x) => x.json()).catch(() => ({ ok: false }));
         const r = await fetch(`${sb.url}/auth/v1/otp?redirect_to=${enc(back)}`, { method: "POST", headers: { apikey: sb.key, "content-type": "application/json" }, body: JSON.stringify({ email: v, create_user: !!inv.ok }) });
-        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 429 ? "Too many requests. Wait a minute and try again." : /signup/i.test(j.msg || j.error_description || "") ? "Demoji is invite-only right now. This email is not on the list yet." : j.msg || j.error_description || "Could not send the link. Try again."); }
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 429 ? "Too many requests. Wait a minute and try again." : /signup/i.test(j.msg || j.error_description || "") ? "Demoripple is invite-only right now. This email is not on the list yet." : j.msg || j.error_description || "Could not send the link. Try again."); }
         $("#msent").innerHTML = `<b style="color:var(--ok, #16a34a)">Check your inbox.</b> We sent a sign-in link to ${esc(v)}. It can take a minute; look in spam too.`;
         busy(btn, false); btn.textContent = "Send the link again";
       } catch (e) { busy(btn, false); fieldError(em, /fetch|network/i.test(e.message) ? "Could not reach the sign-in service. Check your connection and try again." : e.message); }
@@ -348,7 +348,7 @@ async function viewBilling() {
       const s = await post("/billing/subscribe", { currency: cur.value });
       await loadCheckout();
       new window.Razorpay({
-        key: s.keyId, subscription_id: s.subscriptionId, name: "Demoji", description: `${B.planMinutes} minutes of video per month`, prefill: { email: me.email || "" },
+        key: s.keyId, subscription_id: s.subscriptionId, name: "Demoripple", description: `${B.planMinutes} minutes of video per month`, prefill: { email: me.email || "" },
         handler: async (resp) => { try { await post("/billing/confirm", resp); toast("You are subscribed. Thank you!"); viewBilling(); } catch (e) { toast(e.message, true); viewBilling(); } },
         modal: { ondismiss: () => busy(sub, false) },
       }).open();
@@ -367,7 +367,7 @@ async function viewTeam() {
   const t = await api("/team");
   const list = (ms) => ms.length ? `<table class="list"><thead><tr><th>Email</th><th></th></tr></thead><tbody>${ms.map((e) => `<tr><td><b>${esc(e)}</b></td><td style="text-align:right">${t.member ? "" : `<button type="button" class="ghost" data-rm="${esc(e)}">Remove</button>`}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No teammates yet.</div>';
   root.innerHTML = `<div class="pagehead"><div><h1>Team</h1><p class="sub">${t.member ? "You are part of a shared account. You can see and work on every project in it." : "Add teammates to work in this account. They sign in with their own email and see all of your projects, brand kits and videos."}</p></div></div>
-    ${t.member ? "" : `<div class="card"><h2>Add a teammate</h2><p class="sub">Enter their work email. They can then sign in at demoji.app with that email or with Google. You can add up to ${t.max} people.</p>
+    ${t.member ? "" : `<div class="card"><h2>Add a teammate</h2><p class="sub">Enter their work email. They can then sign in at demoripple.app with that email or with Google. You can add up to ${t.max} people.</p>
       <div class="row"><input type="email" id="tm" placeholder="name@company.com" autocomplete="off" style="flex:1;min-width:200px"><button type="button" class="primary" id="tmgo">Add teammate</button></div></div>`}
     <div class="card tablecard" id="tl"></div>
     ${t.member ? "" : '<p class="sub small">Teammates can create and edit projects and videos. Only you can add or remove people.</p>'}`;

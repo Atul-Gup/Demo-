@@ -1,8 +1,8 @@
 // Release smoke test. Makes no paid AI calls and changes no data.
-//   node scripts/smoke.mjs                      -> production (demoji.app)
+//   node scripts/smoke.mjs                      -> production (demoripple.app)
 //   SMOKE_SITE=https://demoforge-dev.vercel.app SMOKE_API=https://api-staging-87b05543.up.railway.app node scripts/smoke.mjs
 //   SMOKE_TOKEN=<sign-in token or login token>  -> also checks the signed-in calls (read only)
-const SITE = (process.env.SMOKE_SITE ?? "https://demoji.app").replace(/\/$/, "");
+const SITE = (process.env.SMOKE_SITE ?? "https://demoripple.app").replace(/\/$/, "");
 const API = (process.env.SMOKE_API ?? "https://api-production-f9ba84f7.up.railway.app").replace(/\/$/, "");
 const TOKEN = process.env.SMOKE_TOKEN ?? "";
 let fails = 0;
@@ -14,7 +14,7 @@ async function check(name, fn) {
 const get = (url, opts = {}) => fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15000), ...opts });
 const auth = { authorization: "Bearer " + TOKEN };
 
-await check("site loads", async () => { const r = await get(SITE + "/"); const t = await r.text(); return r.status === 200 && /Demoji|demo/i.test(t) || `status ${r.status}`; });
+await check("site loads", async () => { const r = await get(SITE + "/"); const t = await r.text(); return r.status === 200 && /Demoripple|demo/i.test(t) || `status ${r.status}`; });
 for (const f of ["app.js", "style.css", "config.js", "recorder.js"]) await check(`site serves ${f}`, async () => { const r = await get(`${SITE}/${f}`); return r.status === 200 || `status ${r.status}`; });
 await check("site security headers", async () => {
   const h = (await get(SITE + "/")).headers, miss = ["strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy"].filter((k) => !h.get(k));

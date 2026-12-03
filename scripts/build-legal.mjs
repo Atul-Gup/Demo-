@@ -1,5 +1,5 @@
 // Builds web/privacy.html, web/terms.html, web/support.html, web/faq.html.
-//   LEGAL_NAME="Acme Ltd" SUPPORT_EMAIL="help@demoji.app" node scripts/build-legal.mjs
+//   LEGAL_NAME="Acme Ltd" SUPPORT_EMAIL="help@demoripple.app" node scripts/build-legal.mjs
 // Without the two values the pages carry visible [PLACEHOLDER] markers and the script exits 1,
 // so a page with placeholders is never deployed by accident (use --allow-placeholders to preview).
 import { writeFileSync } from "node:fs";
@@ -13,16 +13,16 @@ const placeholders = LEGAL.startsWith("[") || EMAIL.startsWith("[");
 const web = join(dirname(fileURLToPath(import.meta.url)), "..", "web");
 
 const META = {
-  "Privacy Policy": ["/privacy", "How Demoji collects, uses and protects your data, which AI and voice providers process it, how long we keep it, and how to ask us to delete it."],
-  "Terms of Service": ["/terms", "The terms for using Demoji: the free trial and paid plan, monthly billing and cancellation, refunds, acceptable use and what you own."],
-  "Support": ["/support", "Get help with Demoji. Email our support team, see what to include so we can fix your problem quickly, and find answers to common questions."],
-  "Frequently asked questions": ["/faq", "Answers about Demoji: how a screen recording becomes a branded demo video, what it costs, the free trial, product knowledge, limits, privacy and support."],
+  "Privacy Policy": ["/privacy", "How Demoripple collects, uses and protects your data, which AI and voice providers process it, how long we keep it, and how to ask us to delete it."],
+  "Terms of Service": ["/terms", "The terms for using Demoripple: the free trial and paid plan, monthly billing and cancellation, refunds, acceptable use and what you own."],
+  "Support": ["/support", "Get help with Demoripple. Email our support team, see what to include so we can fix your problem quickly, and find answers to common questions."],
+  "Frequently asked questions": ["/faq", "Answers about Demoripple: how a screen recording becomes a branded demo video, what it costs, the free trial, product knowledge, limits, privacy and support."],
 };
-const SITE = "https://demoji.app";
+const SITE = "https://demoripple.app";
 const page = (title, body, extra = "") => { const [path, desc] = META[title]; return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · Demoji</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}${path}"><meta name="robots" content="index,follow,max-image-preview:large">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Demoji"><meta property="og:title" content="${title} · Demoji"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">${extra}
+<title>${title} · Demoripple</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}${path}"><meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Demoripple"><meta property="og:title" content="${title} · Demoripple"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">${extra}
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070B14'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%2322D3EE' stroke-width='5'/%3E%3Cpath d='M13 11l8 5-8 5z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   body{margin:0;background:#FAF8FF;color:#1E1B3A;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
@@ -32,7 +32,7 @@ const page = (title, body, extra = "") => { const [path, desc] = META[title]; re
   .top a{text-decoration:none} .muted{color:#6B6890;font-size:14px}
   ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#6B6890}
 </style></head><body><main>
-<div class="top"><a href="/">← Demoji</a><a href="/app#/signin" style="margin-left:auto">Sign in</a></div>
+<div class="top"><a href="/">← Demoripple</a><a href="/app" style="margin-left:auto">Request access</a></div>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
 <footer><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
@@ -40,7 +40,7 @@ ${body}
 `; };
 
 const privacy = page("Privacy Policy", `
-<p>Demoji ("we") is run by ${LEGAL}. Demoji turns a screen recording, your brand kit and product notes into a narrated demo video. This page explains what we collect and who handles it. Questions: <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
+<p>Demoripple ("we") is run by ${LEGAL}. Demoripple turns a screen recording, your brand kit and product notes into a narrated demo video. This page explains what we collect and who handles it. Questions: <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
 <h2>What we collect</h2>
 <ul>
 <li><b>Account:</b> your email address and name from the sign-in provider (email or Google).</li>
@@ -49,7 +49,7 @@ const privacy = page("Privacy Policy", `
 </ul>
 <p>We do not sell your data and we do not use your content to train AI models ourselves.</p>
 <h2>Who processes it</h2>
-<p>We use trusted service providers who handle data only to run Demoji for you:</p>
+<p>We use trusted service providers who handle data only to run Demoripple for you:</p>
 <ul>
 <li><b>Sign-in and account service</b> - checks who you are.</li>
 <li><b>Cloud hosting and storage</b> - runs the server and stores your projects and videos.</li>
@@ -71,11 +71,11 @@ const privacy = page("Privacy Policy", `
 <p>If we change this policy we will update the date above.</p>`);
 
 const terms = page("Terms of Service", `
-<p>These terms govern your use of Demoji, provided by ${LEGAL}. By using Demoji you agree to them.</p>
+<p>These terms govern your use of Demoripple, provided by ${LEGAL}. By using Demoripple you agree to them.</p>
 <h2>Your account</h2>
-<p>You must be 18 or older to use Demoji. Keep your sign-in secure. You are responsible for activity on your account and for being allowed to use the content you upload.</p>
+<p>You must be 18 or older to use Demoripple. Keep your sign-in secure. You are responsible for activity on your account and for being allowed to use the content you upload.</p>
 <h2>Your content</h2>
-<p>You keep ownership of your recordings, brand assets and videos. You give us permission to store and process them, including by the services listed in the <a href="/privacy">Privacy Policy</a>, only to provide Demoji to you. Do not upload content you have no right to use, or anything unlawful, harmful or infringing.</p>
+<p>You keep ownership of your recordings, brand assets and videos. You give us permission to store and process them, including by the services listed in the <a href="/privacy">Privacy Policy</a>, only to provide Demoripple to you. Do not upload content you have no right to use, or anything unlawful, harmful or infringing.</p>
 <h2>Fair use and limits</h2>
 <p>To keep the service reliable and affordable we limit upload sizes, storage per customer and the number of analyses, scripts and renders per day. We may change these limits and may suspend accounts that abuse the service.</p>
 <h2>Plans, billing and refunds</h2>
@@ -85,16 +85,16 @@ const terms = page("Terms of Service", `
 <h2>AI-generated output</h2>
 <p>Scripts, narration and videos are produced with AI and can contain mistakes. Review every video before you publish it. You are responsible for how you use it.</p>
 <h2>Availability</h2>
-<p>Demoji is provided "as is" without a promise of uninterrupted service. Export videos you care about; we do not guarantee storage forever.</p>
+<p>Demoripple is provided "as is" without a promise of uninterrupted service. Export videos you care about; we do not guarantee storage forever.</p>
 <h2>Liability</h2>
 <p>To the extent the law allows, ${LEGAL} is not liable for indirect or consequential loss, and our total liability is limited to the amount you paid us in the last 12 months.</p>
 <h2>Ending use</h2>
-<p>You can stop using Demoji at any time and ask us to delete your data. We may suspend or end access for breaking these terms.</p>
+<p>You can stop using Demoripple at any time and ask us to delete your data. We may suspend or end access for breaking these terms.</p>
 <h2>Contact</h2>
 <p><a href="mailto:${EMAIL}">${EMAIL}</a></p>`);
 
 const support = page("Support", `
-<p>Need help with Demoji? Email <a href="mailto:${EMAIL}"><b>${EMAIL}</b></a> and include:</p>
+<p>Need help with Demoripple? Email <a href="mailto:${EMAIL}"><b>${EMAIL}</b></a> and include:</p>
 <ul><li>the email you sign in with</li><li>the project name</li><li>what you expected and what happened (a screenshot helps)</li></ul>
 <h2>Common questions</h2>
 <p><b>My upload was rejected.</b> Recordings up to 300 MB, logos/images up to 15 MB and notes up to 25 MB are accepted, and each account has a storage allowance. Email us if you need space freed.</p>
@@ -102,18 +102,18 @@ const support = page("Support", `
 <p><b>Delete my data.</b> Email us and we will delete your projects or your account data.</p>`);
 
 const faq = page("Frequently asked questions", `
-<h2>What is Demoji?</h2>
-<p>Demoji turns a screen recording of your product, plus your logo, colours and a few notes, into a polished demo video with a written script and a spoken narration.</p>
+<h2>What is Demoripple?</h2>
+<p>Demoripple turns a screen recording of your product, plus your logo, colours and a few notes, into a polished demo video with a written script and a spoken narration.</p>
 <h2>How does it work?</h2>
-<p>1) Set up your brand kit and add product notes. 2) Record your screen in the app, or upload a recording. 3) Demoji watches the recording and writes a script. 4) You read and edit the script. 5) Demoji adds the narration, your branding and a template, and renders the video.</p>
+<p>1) Set up your brand kit and add product notes. 2) Record your screen in the app, or upload a recording. 3) Demoripple watches the recording and writes a script. 4) You read and edit the script. 5) Demoripple adds the narration, your branding and a template, and renders the video.</p>
 <h2>Do I approve the script before it is voiced?</h2>
 <p>Yes. Nothing is voiced or rendered until you approve the script.</p>
 <h2>Do I need to install anything?</h2>
-<p>No. Demoji runs in your browser. Screen recording works in desktop browsers; phone browsers cannot record the screen, but you can upload a recording made on your phone.</p>
+<p>No. Demoripple runs in your browser. Screen recording works in desktop browsers; phone browsers cannot record the screen, but you can upload a recording made on your phone.</p>
 <h2>How much does it cost?</h2>
 <p>You get a free trial of one finished video, written from your screen recording alone. Product knowledge (your documents, links and notes) is part of the paid plan. After the trial, the plan is ₹1,499 per month for 45 minutes of finished video (US dollar pricing is coming soon). Unused minutes do not roll over, and you can cancel any time. See the <a href="/terms">Terms</a> for the refund rule.</p>
-<h2>Is Demoji free? How do I get in?</h2>
-<p>Demoji is invite-only right now. Use "Request access" on the sign-in page and we will email you when your invite is ready.</p>
+<h2>Is Demoripple free? How do I get in?</h2>
+<p>Demoripple is invite-only right now. Use "Request access" on the sign-in page and we will email you when your invite is ready.</p>
 <h2>What are the limits?</h2>
 <p>Recordings up to 300 MB, logos and images up to 15 MB, and notes up to 25 MB. Each account has a storage allowance and daily limits on analyses, scripts and renders. If you reach one, you will see a clear message and can try again the next day.</p>
 <h2>How long does a video take?</h2>

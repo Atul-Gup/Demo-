@@ -1,4 +1,4 @@
-/* Demoji design tokens. Change colours here to re-theme the whole product. */
+/* Demoripple design tokens. Change colours here to re-theme the whole product. */
 :root {
   --navy-950: #FFFFFF; --navy-900: #F2F3FF; --navy-800: #EEF0FF; --navy-700: #D9DCFB;
   --primary: #6366F1; --primary-600: #4F46E5; --primary-50: #F0F1FF; --primary-100: #DCDEFC;
@@ -163,7 +163,7 @@ table.list td { padding: 14px; border-bottom: 1px solid var(--line); vertical-al
 .vcard.rec { border-color: #FFD27A; } .pill.star { background: #FFF4DB; color: #8A5A00; }
 .vh { margin: 20px 0 0; font-size: 14px; color: var(--ink); }
 
-/* ---------- Demoji layout (from the Stitch designs) ---------- */
+/* ---------- Demoripple layout (from the Stitch designs) ---------- */
 body { background: radial-gradient(900px 500px at 100% 0%, #FBE9F5 0%, transparent 60%), var(--bg); }
 .newbtn { display: flex; justify-content: center; margin: 0 0 14px; padding: 11px 14px; border-radius: 99px; background: linear-gradient(90deg, var(--primary), var(--berry)); color: #fff !important; font-weight: 700; box-shadow: 0 6px 16px rgba(236,72,153,.28); }
 .newbtn:hover { text-decoration: none; filter: brightness(1.05); }

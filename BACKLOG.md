@@ -1,4 +1,4 @@
-# Demoji backlog (user's notes, not yet prioritised)
+# Demoripple backlog (user's notes, not yet prioritised)
 
 Raw list from the owner, added in the order noticed. Prioritise later. Add new items at the bottom.
 

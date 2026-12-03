@@ -9,27 +9,27 @@ import { dirname, join } from "node:path";
 
 const NAME = process.env.ABOUT_NAME || "[YOUR NAME]";
 const ROLE = process.env.ABOUT_ROLE || "Founder";
-const BIO = process.env.ABOUT_BIO || "[TWO OR THREE TRUE SENTENCES ABOUT YOU: your background, why you built Demoji]";
+const BIO = process.env.ABOUT_BIO || "[TWO OR THREE TRUE SENTENCES ABOUT YOU: your background, why you built Demoripple]";
 const isTeam = /team/i.test(NAME);
 const EMAIL = process.env.SUPPORT_EMAIL || "demojivideo@gmail.com";
 const same = [process.env.ABOUT_LINKEDIN, process.env.ABOUT_X].filter(Boolean);
 const placeholders = NAME.startsWith("[") || BIO.startsWith("[");
 const esc = (s) => s.split("&").join("&amp;").split("<").join("&lt;").split('"').join("&quot;");
-const SITE = "https://demoji.app";
-const desc = "Demoji is a web app that turns a screen recording into a branded, narrated demo video. Meet the person behind it and see how we handle your data and your approval.";
+const SITE = "https://demoripple.app";
+const desc = "Demoripple is a web app that turns a screen recording into a branded, narrated demo video. Meet the person behind it and see how we handle your data and your approval.";
 
 const ld = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "AboutPage", "@id": SITE + "/about#page", url: SITE + "/about", name: "About Demoji", about: { "@id": SITE + "/#org" }, inLanguage: "en" },
+    { "@type": "AboutPage", "@id": SITE + "/about#page", url: SITE + "/about", name: "About Demoripple", about: { "@id": SITE + "/#org" }, inLanguage: "en" },
     ...(isTeam ? [] : [{ "@type": "Person", "@id": SITE + "/about#founder", name: NAME, jobTitle: ROLE, worksFor: { "@id": SITE + "/#org" }, ...(same.length ? { sameAs: same } : {}) }]),
   ],
 };
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>About Demoji · Who builds it and how it works</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}/about"><meta name="robots" content="index,follow,max-image-preview:large">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Demoji"><meta property="og:title" content="About Demoji"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}/about"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">
+<title>About Demoripple · Who builds it and how it works</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}/about"><meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Demoripple"><meta property="og:title" content="About Demoripple"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}/about"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
 <style>
@@ -42,12 +42,12 @@ const html = `<!doctype html>
   .who{background:#fff;border:1px solid #E7E3F7;border-radius:14px;padding:18px 20px}
   .who b{font-size:18px}
 </style></head><body><main>
-<div class="top"><a href="/">← Demoji</a><a href="/app#/signin" style="margin-left:auto">Sign in</a></div>
-<h1>About Demoji</h1>
-<p><strong>Demoji is a web app that turns a screen recording of your software into a branded, narrated demo video.</strong> You record your product once. Demoji watches the recording, writes a script from it, adds an AI voiceover and your branding, and renders the finished video.</p>
+<div class="top"><a href="/">← Demoripple</a><a href="/app" style="margin-left:auto">Request access</a></div>
+<h1>About Demoripple</h1>
+<p><strong>Demoripple is a web app that turns a screen recording of your software into a branded, narrated demo video.</strong> You record your product once. Demoripple watches the recording, writes a script from it, adds an AI voiceover and your branding, and renders the finished video.</p>
 
 <h2>Who builds it</h2>
-<div class="who"><b>${esc(NAME)}</b><br><span class="muted">${isTeam ? "Based in India" : esc(ROLE) + ", Demoji, India"}</span><p>${esc(BIO)}</p></div>
+<div class="who"><b>${esc(NAME)}</b><br><span class="muted">${isTeam ? "Based in India" : esc(ROLE) + ", Demoripple, India"}</span><p>${esc(BIO)}</p></div>
 
 <h2>How we work</h2>
 <ul>

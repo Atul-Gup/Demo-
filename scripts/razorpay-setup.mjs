@@ -10,7 +10,7 @@ const PLANS = [
 for (const p of PLANS) {
   const r = await fetch("https://api.razorpay.com/v1/plans", {
     method: "POST", headers: { authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"), "content-type": "application/json" },
-    body: JSON.stringify({ period: "monthly", interval: 1, item: { name: "Demoji - 45 minutes of video per month", amount: p.amount, currency: p.currency, description: "Monthly plan" } }),
+    body: JSON.stringify({ period: "monthly", interval: 1, item: { name: "Demoripple - 45 minutes of video per month", amount: p.amount, currency: p.currency, description: "Monthly plan" } }),
   });
   const j = await r.json();
   console.log(r.ok ? `${p.var}=${j.id}` : `${p.currency} plan failed: ${j.error?.description ?? r.status}`);
