@@ -8,7 +8,7 @@ Key facts:
 - Product knowledge: you upload documents, links and notes so scripts use your real feature names and facts. This is part of the paid plan.
 - Templates: six video templates (clean, midnight, bold, side, topbar, spotlight).
 - Pricing: your first video is free (about two minutes, no card). The paid plan is ₹1,499 per month for 45 minutes of finished video. US dollar pricing is coming soon. Cancel any time.
-- Availability: invite-only while the product opens up. Request access at https://demoripple.app/
+- Availability: open. Create a free account at https://demoripple.app/app#/signup. The first video is free.
 - Runs in the browser; screen recording works in desktop browsers, and recordings can be uploaded from a phone.
 - Data: customer content is not used to train AI models.
 
@@ -18,6 +18,13 @@ Key facts:
 - [Support](https://demoripple.app/support): how to get help
 - [Privacy Policy](https://demoripple.app/privacy)
 - [Terms of Service](https://demoripple.app/terms)
+
+## Guides
+- [How to make a SaaS product demo video: a step-by-step guide for 2026](https://demoripple.app/learn/how-to-make-a-saas-product-demo-video-2026): A practical guide to making a SaaS product demo video: pick one goal, prepare your product, record your screen, write a short script, add a voiceover and publish.
+- [Product demo script template for SaaS: a copy-and-paste structure](https://demoripple.app/learn/product-demo-script-template-for-saas): A free product demo script template for SaaS videos, with a hook, problem, walkthrough and call to action, plus word counts per scene and a filled-in example.
+- [How long should a product demo video be?](https://demoripple.app/learn/how-long-should-a-product-demo-video-be): How long a product demo video should be for a homepage, a sales follow-up, an onboarding tutorial and a feature announcement, with word counts for each length.
+- [Marketing demo vs tutorial video: which should you make first?](https://demoripple.app/learn/marketing-demo-vs-tutorial-video-which-to-make): The difference between a marketing demo video and a tutorial video, with a comparison table and a simple rule for which one a SaaS team should make first.
+- [How to add an AI voiceover to a screen recording](https://demoripple.app/learn/how-to-add-ai-voiceover-to-a-screen-recording): How to add an AI voiceover to a screen recording: write the script, choose a voice, match the narration to the footage, add captions and check pronunciation.
 
 ## Contact
 demojivideo@gmail.com
