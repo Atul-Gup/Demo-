@@ -20,13 +20,6 @@ Key facts:
 - [Privacy Policy](https://demoripple.app/privacy)
 - [Terms of Service](https://demoripple.app/terms)
 
-## Blog
-- [Why we built Demoripple](https://demoripple.app/blog/why-we-built-demoripple): We kept making product demo videos and kept hitting the same four walls: no time for voiceover, no branding, no way to edit the script and no way to teach the tool our product. So we built the tool we couldn't find.
-- [Your demo video should look like your company](https://demoripple.app/blog/why-your-demo-video-should-look-like-your-brand): A demo is often the first thing a stranger sees of your company. Here is why a generic video costs you trust, what a simple brand kit needs, and how to keep a whole series consistent.
-- [You should be able to edit the script, not just re-prompt it](https://demoripple.app/blog/ai-script-prompts-vs-editing): Many AI video tools only give you a prompt box once the script exists. Here is why editing the text directly is faster, safer and more accurate, and a quick checklist for reviewing an AI script.
-- [Give your AI narrator your product knowledge](https://demoripple.app/blog/give-your-ai-narrator-your-product-knowledge): When an AI only sees a screen recording, it describes clicks and guesses at names. Adding your own documents and notes changes that. Here is what to include and how to keep it accurate.
-- [Trupeer, Clueso, Supademo and Demoripple: which fits you?](https://demoripple.app/blog/trupeer-clueso-supademo-alternatives): A fair, honest comparison of tools that turn a screen recording into a product video: what each says it is built for, the questions to ask before choosing, and where we are different.
-
 ## Guides
 - [How to make a SaaS product demo video: a step-by-step guide for 2026](https://demoripple.app/learn/how-to-make-a-saas-product-demo-video-2026): A practical guide to making a SaaS product demo video: pick one goal, prepare your product, record your screen, write a short script, add a voiceover and publish.
 - [Product demo script template for SaaS: a copy-and-paste structure](https://demoripple.app/learn/product-demo-script-template-for-saas): A free product demo script template for SaaS videos, with a hook, problem, walkthrough and call to action, plus word counts per scene and a filled-in example.
@@ -51,6 +44,13 @@ Key facts:
 - [Product demo videos for agencies and freelancers: a repeatable process](https://demoripple.app/learn/product-demo-videos-for-agencies-and-freelancers): A repeatable process for agencies and freelancers making product demo videos for several clients: intake, recording, scripts, client approval, branding per client and updates.
 - [How to update a demo video when your product changes](https://demoripple.app/learn/how-to-update-a-demo-video-when-your-product-changes): How to update a product demo video after an interface or feature change: decide what is outdated, re-record only the changed steps, edit the script and re-render without starting over.
 - [Product demo video hooks: 10 opening line patterns you can adapt](https://demoripple.app/learn/product-demo-video-hook-examples): Ten opening line patterns for product demo videos, with fill-in-the-blank examples for SaaS: problem hooks, result hooks, question hooks and more, plus mistakes to avoid.
+
+## Blog
+- [Why we built Demoripple](https://demoripple.app/blog/why-we-built-demoripple): We kept making product demo videos and kept hitting the same four walls: no time for voiceover, no branding, no way to edit the script and no way to teach the tool our product. So we built the tool we couldn't find.
+- [Your demo video should look like your company](https://demoripple.app/blog/why-your-demo-video-should-look-like-your-brand): A demo is often the first thing a stranger sees of your company. Here is why a generic video costs you trust, what a simple brand kit needs, and how to keep a whole series consistent.
+- [You should be able to edit the script, not just re-prompt it](https://demoripple.app/blog/ai-script-prompts-vs-editing): Many AI video tools only give you a prompt box once the script exists. Here is why editing the text directly is faster, safer and more accurate, and a quick checklist for reviewing an AI script.
+- [Give your AI narrator your product knowledge](https://demoripple.app/blog/give-your-ai-narrator-your-product-knowledge): When an AI only sees a screen recording, it describes clicks and guesses at names. Adding your own documents and notes changes that. Here is what to include and how to keep it accurate.
+- [Trupeer, Clueso, Supademo and Demoripple: which fits you?](https://demoripple.app/blog/trupeer-clueso-supademo-alternatives): A fair, honest comparison of tools that turn a screen recording into a product video: what each says it is built for, the questions to ask before choosing, and where we are different.
 
 ## Contact
 demoripplevideo@gmail.com
