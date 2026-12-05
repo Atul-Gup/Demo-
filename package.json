@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "engine": "tsx src/cli.ts",
-    "web": "tsx src/server.ts"
+    "web": "tsx src/server.ts",
+    "test": "tsx --test test/security.test.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

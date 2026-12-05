@@ -20,7 +20,7 @@ function draftReview(box, id, d, onUse, src) {
     const sMsg = sv === "" ? "Enter a start time in seconds, or 0 to start at the beginning." : !Number.isFinite(a) ? "The start time must be a number." : a < 0 ? "The start time can't be negative." : total && a >= total ? `The start must be before the end of the recording (${fmtTime(total)}).` : "";
     const eMsg = ev === "" ? "Enter an end time in seconds." : !Number.isFinite(b) ? "The end time must be a number." : b <= 0 ? "The end time must be more than 0." : !sMsg && b <= a ? "The end time must be after the start time." : total && b > total + 0.5 ? `The end is after the recording finishes (${fmtTime(total)}). Use ${Math.floor(total)} or less.` : "";
     const nMsg = !nEl.value.trim() ? "Enter a name for this video." : !name ? "Use letters or numbers in the name." : name.length > 60 ? "That name is too long. Use 60 characters or fewer." : "";
-    if (!check([[nEl, nMsg], [sEl, sMsg], [eEl, eMsg]])) return;
+    if (!check([[nEl, nMsg], [sEl, sMsg], [eEl, eMsg || (!sMsg ? videoLimitMsg(b - a) : "")]])) return;
     onUse(d, name, { start: a, end: b });
   };
   $("#rdel", box).onclick = async () => {
@@ -35,6 +35,7 @@ function recorder(box, id, onUse) {
 
   const idle = (note) => {
     box.innerHTML = `<div class="recidle"><button class="primary" id="rstart" ${supported ? "" : "disabled"}><span class="dot"></span> Record your screen</button>
+      ${supported && videoLeft !== null ? `<p class="sub small tight"><b>${fmtTime(videoLeft)}</b> of video left ${videoLeftPaid ? "this billing period" : "on your free trial"}. Recording stops by itself at that point.</p>` : ""}
       <p class="sub small tight">${supported ? "Pick the browser tab you want to show, then switch to it. Your voice is not recorded: we add narration later." : "Recording needs Chrome or Edge on a computer. You can still upload a file."}</p>
       ${note ? `<p class="sub small tight" style="color:var(--bad)">${esc(note)}</p>` : ""}</div>`;
     if (supported) $("#rstart", box).onclick = start;
@@ -64,6 +65,11 @@ function recorder(box, id, onUse) {
     const tick = setInterval(() => {
       const t = fmtTime(now()); document.title = "● Rec " + t;
       const el = $("#rtime", box); if (el) el.textContent = t;
+      if (videoLeft !== null) { // show what is left, and stop at the limit so a long take is never wasted
+        const left = videoLeft - now(), lf = $("#rleft", box);
+        if (lf) { lf.textContent = left > 0 ? fmtTime(left) + " left" : "limit reached"; lf.style.color = left <= 15 ? "var(--bad)" : ""; }
+        if (left <= -10 && rec.state !== "inactive") rec.stop();
+      }
     }, 500);
 
     rec.onstop = async () => {
@@ -85,7 +91,7 @@ function recorder(box, id, onUse) {
     stream.getVideoTracks()[0].onended = () => { if (rec.state !== "inactive") rec.stop(); };
     rec.start(1000);
 
-    box.innerHTML = `<div class="reclive"><span class="dot live"></span><b>Recording</b> <span id="rtime" class="mono">0:00</span>
+    box.innerHTML = `<div class="reclive"><span class="dot live"></span><b>Recording</b> <span id="rtime" class="mono">0:00</span>${videoLeft !== null ? ' <span class="sub small">· <span id="rleft" class="mono"></span></span>' : ""}
       <p class="sub small tight">Switch to the tab or window you are showing and walk through your product at a normal pace. Come back here and press Stop when you are done, or use the browser's "Stop sharing" button.</p>
       <button id="rstop" class="primary">Stop recording</button></div>`;
     $("#rstop", box).onclick = () => { if (rec.state !== "inactive") rec.stop(); };

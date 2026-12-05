@@ -39,6 +39,15 @@
           "value": "public, max-age=3600"
         }
       ]
+    },
+    {
+      "source": "/(.*)\\.(png|ico|jpg|jpeg|webp|svg)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -47,5 +56,6 @@
       "destination": "/",
       "permanent": true
     }
-  ]
+  ],
+  "trailingSlash": false
 }

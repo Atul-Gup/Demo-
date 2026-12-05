@@ -10,6 +10,8 @@ const Scene = z.object({
   title: z.string().optional(),
   source_range_ms: z.tuple([z.number(), z.number()]).optional(),
   narration: z.string(),
+  /** Hinglish only: the same line with Hindi words in Roman letters, for on-screen captions (the brand font has no Devanagari). */
+  caption: z.string().optional(),
   callout: z.string().optional(),
   grounded: z.boolean(),
   basis: z.array(z.string()),
@@ -50,8 +52,10 @@ Rules:
 7. Write for the ear: short sentences, no jargon not in the knowledge base, no emojis, no hype words the brand would not use.
 8. "basis" lists where each scene's claims come from, e.g. "knowledge:Demo Opening.pptx", "knowledge:https://www.godiwo.com", "screen:observed step o3".
 9. "flags" lists anything the human must check (ungrounded claims, uncertain on-screen text, gaps in the knowledge).
-Reply with JSON only, matching: {"headline":string,"scenes":[{"id","kind":"intro|step|outro","title"?,"source_range_ms"?:[start,end],"narration","callout"?,"grounded":boolean,"basis":[string]}],"flags":[string]}
+Reply with JSON only, matching: {"headline":string,"scenes":[{"id","kind":"intro|step|outro","title"?,"source_range_ms"?:[start,end],"narration","caption"?,"callout"?,"grounded":boolean,"basis":[string]}],"flags":[string]}
 Intro and outro scenes have no source_range_ms.`;
+
+const HINGLISH = `Hinglish. Narration is mainly English with natural Hindi words and short phrases mixed in, the way an Indian product marketer speaks (for example "ab", "bas", "aasaan", "seedha", "kaafi", "ek click mein"). Write every Hindi word in Devanagari script (for example "आसान", "बस एक क्लिक में"), never in Roman letters, so the voice pronounces it correctly. Keep product names, feature names, numbers and on-screen text exactly as they are in English. Use Hindi for connecting phrases and emphasis, not for whole technical sentences. About one in four sentences should carry a Hindi word or phrase; do not force it. Also give every scene a "caption": the identical sentence with each Hindi word written in Roman letters (for example "aasaan", "bas ek click mein") for the on-screen captions. The caption must have exactly the same words as the narration.`;
 
 export async function writeStoryboard(input: ScriptInput): Promise<{ storyboard: Storyboard; usage: Anthropic.Usage }> {
   const client = new Anthropic();
@@ -63,7 +67,7 @@ ${input.brief ? `CUSTOMER'S INSTRUCTIONS FOR THIS SCRIPT (what to focus on, skip
 """
 ${input.brief}
 """
-` : ""}LANGUAGE: ${input.language}
+` : ""}LANGUAGE: ${input.language === "Hinglish" ? HINGLISH : input.language}
 VIDEO DURATION: ${input.videoDurationMs} ms
 
 KNOWLEDGE BASE:

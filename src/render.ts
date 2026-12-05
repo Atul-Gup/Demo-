@@ -1,6 +1,7 @@
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { assetPath, cropOf } from "./safe.js";
 import { DEFAULT_STYLE, isStyleId, layoutFor, makeBackground, makeCard, planLabel, resolveBrandInfo, windowMask } from "./backgrounds.js";
 
 /**
@@ -17,6 +18,7 @@ interface Scene {
   kind: "intro" | "step" | "outro";
   title?: string;
   narration: string;
+  caption?: string;
   source_range_ms?: [number, number];
   audio: { file: string; duration_ms: number };
 }
@@ -121,12 +123,14 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   const metaPath = resolve(projectDir, "recordings", `${rec}.json`);
   let cropArr: number[] | null = null;
   let metaZoom: ZoomMode | undefined;
+  let captionMode: "on" | "large" | "off" = "on"; // customer setting: show captions under the screen, larger, or not at all
   let bgSpec: Background = { mode: "style", id: DEFAULT_STYLE };
   let customTitle = "", customCta = ""; // words the customer chose for the first and last screen
   try {
     const meta = JSON.parse(readFileSync(metaPath, "utf8"));
-    cropArr = meta.crop ?? null;
+    cropArr = cropOf(meta.crop);
     metaZoom = meta.zoom;
+    if (meta.captions === "off" || meta.captions === "large") captionMode = meta.captions;
     if (meta.background?.mode) bgSpec = meta.background;
     if (typeof meta.title === "string") customTitle = meta.title.trim();
     if (typeof meta.cta === "string") customCta = meta.cta.trim();
@@ -141,7 +145,7 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
   // crop file is [x,y,w,h]; ffmpeg crop wants w:h:x:y
   const cropF = cropArr ? `crop=${cropArr[2]}:${cropArr[3]}:${cropArr[0]}:${cropArr[1]},` : "";
   // Brand font from the project (exact font from the knowledge), else Arial Bold fallback.
-  const brandFont = brand.fontFile ? resolve(projectDir, brand.fontFile) : null;
+  const brandFont = assetPath(projectDir, brand.fontFile) || null; // only a file inside the project's assets folder
   if (brandFont && existsSync(brandFont)) copyFileSync(brandFont, join(work, "brandfont.ttf"));
   else {
     console.warn(`WARNING: brand font not found (${brand.fontFile ?? "none set"}); using Arial Bold fallback`);
@@ -172,7 +176,8 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
     if (sc.kind === "step") {
       const p = planFootage(sc, sb.scenes, videoMs, segDur);
       const frames = Math.round(segDur * FPS);
-      const caps = captionFilters(sc.narration, segDur, work, sc.id, H - 70, WIN_W < 1000 ? 28 : 34, "white", WIN_X + WIN_W / 2, WIN_W < 1000 ? 5 : 8); // centred under the screen, so a side panel is never covered
+      const capSize = Math.round((WIN_W < 1000 ? 28 : 34) * (captionMode === "large" ? 1.3 : 1));
+      const caps = captionMode === "off" ? "" : captionFilters(sc.caption?.trim() || sc.narration, segDur, work, sc.id, H - (captionMode === "large" ? 84 : 70), capSize, "white", WIN_X + WIN_W / 2, (WIN_W < 1000 ? 5 : 8) - (captionMode === "large" ? 1 : 0)); // centred under the screen, so a side panel is never covered
       const lab = planLabel(styleId, info, (sc.title ?? "").replace(/\s+/g, " "), work, sc.id);
       const winF = zoom === "push"
         ? `scale=${WIN_W * 2}:-2,zoompan=z='1+0.05*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${WIN_W}x${WIN_H}:fps=${FPS}`
@@ -183,7 +188,7 @@ export async function renderDraft(opts: { projectDir: string; rec: string; speak
         `[3:v]format=gray[m]`, `[w0][m]alphamerge[win]`,
         `[1:v][win]overlay=${WIN_X}:${WIN_Y}:shortest=1[o1]`,
         lab.png ? `[o1][4:v]overlay=${lab.x}:${lab.y}[o2]` : `[o1]null[o2]`,
-        `[o2]${lab.draw ? lab.draw + "," : ""}${caps}[v]`,
+        `[o2]${[lab.draw, caps].filter(Boolean).join(",") || "null"}[v]`,
         `[2:a]apad=pad_dur=${TAIL}[a]`,
       ].join(";");
       const loopIn = (f: string) => ["-loop", "1", "-framerate", String(FPS), "-t", segDur.toFixed(3), "-i", f];

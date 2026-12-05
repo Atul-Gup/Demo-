@@ -2,7 +2,7 @@ import "dotenv/config";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { execFileSync } from "node:child_process";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { extname, join, resolve, sep } from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -11,9 +11,10 @@ import {
   PROJECTS_DIR, analyzeRecording, approveScript, compileKnowledge, generateScript, ingest, outPath, projectPath,
   renderVideo, voicePreview, type ScriptOptions,
 } from "./pipeline.js";
-import { VOICES } from "./voices.js";
+import { listVoices } from "./voices.js";
 import { summarize, withLedger } from "./usage.js";
-import { BillingError, KNOWLEDGE_LOCKED_MSG, billingOn, knowledgeAllowed, cancelSubscription, checkCanRender, confirmPayment, handleWebhook, initBilling, recordRender, startSubscription, status as billingStatus } from "./billing.js";
+import { BillingError, KNOWLEDGE_LOCKED_MSG, billingOn, knowledgeAllowed, teamAllowed, cancelSubscription, checkCanRender, renderSecondsLeft, confirmPayment, handleWebhook, initBilling, recordRender, allAccountSummaries, setChoice, startSubscription, status as billingStatus } from "./billing.js";
+import { assetPath, cleanBrand, clientIp, cropOf, execFileP, makeLimiter, readJsonSafe, writeJsonAtomic } from "./safe.js";
 import { BG_STYLES, defaultStyleFor, previewBackground, resolveBrandInfo } from "./backgrounds.js";
 
 const app = new Hono();
@@ -41,25 +42,26 @@ app.use("*", async (c, next) => {
 
 // APP_PASSWORD unset = open (local use). Set = every /api and /files call needs a token from /api/login.
 const APP_PASSWORD = process.env.APP_PASSWORD ?? "";
-const makeToken = () => createHmac("sha256", process.env.AUTH_SECRET ?? APP_PASSWORD).update("demoforge-session").digest("hex");
-const tokenOk = (t: string | undefined | null) => {
-  if (!t) return false;
-  const a = Buffer.from(t), b = Buffer.from(makeToken());
-  return a.length === b.length && timingSafeEqual(a, b);
-};
-const loginFails = new Map<string, { n: number; t: number }>();
+// Optional second shared password (staging only): signs in as an ordinary customer, so the trial meter, limits and first-login choice can be tried.
+const APP_PASSWORD_USER = process.env.APP_PASSWORD_USER ?? "";
+const TEST_USER_UID = "test-user-0001";
+const makeToken = (kind = "demoforge-session") => createHmac("sha256", process.env.AUTH_SECRET ?? APP_PASSWORD).update(kind).digest("hex");
+const sameStr = (x: string, y: string) => { const a = Buffer.from(x), b = Buffer.from(y); return a.length === b.length && timingSafeEqual(a, b); };
+const tokenOk = (t: string | undefined | null) => !!t && sameStr(t, makeToken());
+const userTokenOk = (t: string | undefined | null) => !!t && !!APP_PASSWORD_USER && sameStr(t, makeToken("demoforge-session-user"));
+const loginFails = makeLimiter(10, 15 * 60_000); // wrong passwords per address
 app.get("/health", (c) => c.text("ok"));
 app.post("/api/login", async (c) => {
   if (!APP_PASSWORD) return SUPABASE_URL ? c.json({ error: "Wrong password" }, 401) : c.json({ token: "", open: true });
-  const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim(), bad = loginFails.get(ip);
-  if (bad && Date.now() - bad.t < 15 * 60_000 && bad.n >= 10) throw new HttpError(429, "Too many wrong passwords. Try again in 15 minutes.");
+  const ip = clientIp(c.req.header);
+  if (loginFails.full(ip)) throw new HttpError(429, "Too many wrong passwords. Try again in 15 minutes.");
   const { password } = await c.req.json<{ password?: string }>().catch(() => ({ password: "" }));
-  const a = Buffer.from(password ?? ""), b = Buffer.from(APP_PASSWORD);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    loginFails.set(ip, { n: bad && Date.now() - bad.t < 15 * 60_000 ? bad.n + 1 : 1, t: bad && Date.now() - bad.t < 15 * 60_000 ? bad.t : Date.now() });
+  if (APP_PASSWORD_USER && sameStr(password ?? "", APP_PASSWORD_USER)) { loginFails.clear(ip); return c.json({ token: makeToken("demoforge-session-user") }); }
+  if (!sameStr(password ?? "", APP_PASSWORD)) {
+    loginFails.add(ip);
     return c.json({ error: "Wrong password" }, 401);
   }
-  loginFails.delete(ip);
+  loginFails.clear(ip);
   return c.json({ token: makeToken() });
 });
 
@@ -71,6 +73,8 @@ const AUTH_ON = !!APP_PASSWORD || !!SUPABASE_URL;
 // Private beta: only these emails may use the app. Empty list = nobody signs in with Supabase (closed by default).
 const ALLOWED_EMAILS = new Set((process.env.ALLOWED_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
 // The owner's own sign-in: these emails act as admin (see every project and the access requests).
+// OPEN_SIGNUP=1: anyone with a confirmed email may create an account and use the free trial. Off = invite-only (the list above).
+const OPEN_SIGNUP = process.env.OPEN_SIGNUP === "1";
 const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
 type Who = { uid: string; ok: boolean; exp: number; email: string; member: boolean };
 const userCache = new Map<string, Who>();
@@ -80,7 +84,7 @@ const TEAMS_FILE = join(PROJECTS_DIR, ".teams.json");
 const MAX_TEAM = 10;
 const readTeams = () => readJson<Record<string, string[]>>(TEAMS_FILE, {});
 /** If this email was added by an owner, returns that owner's key. */
-const teamOwnerOf = (em: string) => Object.keys(readTeams()).find((k) => readTeams()[k].includes(em));
+const teamOwnerOf = (em: string) => { const t = readTeams(); return Object.keys(t).find((k) => t[k].includes(em)); };
 /** Teammates of the platform owner work as "team-admin": they see only projects the admin owns, never other customers'. */
 const wsUid = (ownerKey: string) => (ownerKey === "admin" ? "team-admin" : ownerKey);
 /** Returns the user id, "" when the person is signed in but not invited, or null when the token is bad. */
@@ -90,11 +94,11 @@ async function supabaseUser(t: string): Promise<string | null> {
   try {
     const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { authorization: "Bearer " + t, apikey: SUPABASE_KEY } });
     if (!r.ok) return null;
-    const u = (await r.json()) as { id?: string; email?: string };
+    const u = (await r.json()) as { id?: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
     if (!u.id) return null;
     const em = (u.email ?? "").toLowerCase();
     const isAdmin = !!em && ADMIN_EMAILS.has(em);
-    const owner = !!em && (isAdmin || ALLOWED_EMAILS.has(em));
+    const owner = !!em && (isAdmin || ALLOWED_EMAILS.has(em) || (OPEN_SIGNUP && !!(u.email_confirmed_at || u.confirmed_at)));
     const tk = owner ? undefined : em ? teamOwnerOf(em) : undefined;
     const ok = owner || !!tk;
     const uid = isAdmin ? "admin" : owner ? u.id : tk ? wsUid(tk) : u.id;
@@ -115,14 +119,15 @@ const pfxOf = (uid: string) => (realUid(uid) === "admin" ? "" : uid.replace(/-/g
 const uidFor = (c: { req: { raw: Request } }) => uidOf.get(c.req.raw) ?? "admin";
 const proj = (c: { req: { raw: Request; param: (k: string) => string } }) => pfxOf(uidFor(c)) + safe(c.req.param("p"));
 
-app.get("/api/auth-config", (c) => c.json({ password: !!APP_PASSWORD, supabase: SUPABASE_URL ? { url: SUPABASE_URL, key: SUPABASE_KEY } : null }));
+app.get("/api/auth-config", (c) => c.json({ password: !!APP_PASSWORD, openSignup: OPEN_SIGNUP, supabase: SUPABASE_URL ? { url: SUPABASE_URL, key: SUPABASE_KEY } : null }));
 app.use("*", async (c, next) => {
   const p = c.req.path;
-  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access" || p === "/api/invited" || p === "/api/billing/webhook") return next();
+  if (!(p.startsWith("/api/") || p.startsWith("/files/")) || p === "/api/login" || p === "/api/auth-config" || p === "/api/request-access" || p === "/api/invited" || p.startsWith("/api/invite/") || p === "/api/billing/webhook") return next();
   if (!AUTH_ON) { uidOf.set(c.req.raw, "admin"); return next(); }
   const t = c.req.header("authorization")?.replace(/^Bearer /, "") || c.req.query("token") || "";
   let uid: string | null = null;
   if (APP_PASSWORD && tokenOk(t)) uid = "admin";
+  else if (APP_PASSWORD && userTokenOk(t)) uid = TEST_USER_UID;
   else if (SUPABASE_URL && t.split(".").length === 3) uid = await supabaseUser(t);
   if (uid === "") return c.json({ error: "Demoripple is invite-only right now. Your account is not on the list yet.", code: "invite" }, 403);
   if (!uid) return c.json({ error: "Login required" }, 401);
@@ -147,8 +152,8 @@ const safe = (s: string) => {
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 const ledger = (p: string, rec: string) => join(outPath(p, rec), "usage.json");
 const SHARES_FILE = join(PROJECTS_DIR, ".shares.json");
-const readJson = <T>(f: string, fallback?: T): T => (existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as T) : (fallback as T));
-const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
+const readJson = readJsonSafe;
+const writeJson = writeJsonAtomic;
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".mp4": "video/mp4", ".webm": "video/webm", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -162,8 +167,11 @@ function sendFile(file: string, range?: string | null): Response {
   if (range) {
     const m = /bytes=(\d*)-(\d*)/.exec(range);
     if (m) {
-      const start = m[1] ? Number(m[1]) : 0;
-      const end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      // "bytes=-500" means the last 500 bytes; a start past the end of the file is refused.
+      const suffix = !m[1] && m[2];
+      const start = suffix ? Math.max(0, size - Number(m[2])) : m[1] ? Number(m[1]) : 0;
+      const end = suffix || !m[2] ? size - 1 : Math.min(Number(m[2]), size - 1);
+      if (start >= size || start > end) return new Response("Range not satisfiable", { status: 416, headers: { "content-range": `bytes */${size}` } });
       return new Response(Readable.toWeb(createReadStream(file, { start, end })) as unknown as ReadableStream, {
         status: 206,
         headers: { "content-type": type, "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": String(end - start + 1) },
@@ -220,10 +228,10 @@ function sweepTemp() {
 }
 sweepTemp();
 // Heavy AI work is capped per customer per day (the owner is exempt) so a bug or a bad actor cannot run up the bill.
-const DAILY: Record<string, { max: number; label: string }> = {
-  analyze: { max: envN("LIMIT_ANALYZE_DAY", 10), label: "video analyses" },
-  script: { max: envN("LIMIT_SCRIPT_DAY", 15), label: "script writes" },
-  render: { max: envN("LIMIT_RENDER_DAY", 6), label: "video renders" },
+const DAILY: Record<string, { max: number; all: number; label: string }> = {
+  analyze: { max: envN("LIMIT_ANALYZE_DAY", 10), all: envN("LIMIT_ANALYZE_DAY_ALL", 300), label: "video analyses" },
+  script: { max: envN("LIMIT_SCRIPT_DAY", 15), all: envN("LIMIT_SCRIPT_DAY_ALL", 500), label: "script writes" },
+  render: { max: envN("LIMIT_RENDER_DAY", 6), all: envN("LIMIT_RENDER_DAY_ALL", 150), label: "video renders" },
 };
 const COUNTS_FILE = join(PROJECTS_DIR, ".daily-counts.json");
 function spend(uid: string, kind: string) {
@@ -231,12 +239,16 @@ function spend(uid: string, kind: string) {
   const day = new Date().toISOString().slice(0, 10), k = `${day}|${uid}`;
   const all = Object.fromEntries(Object.entries(readJson<Record<string, Record<string, number>>>(COUNTS_FILE, {})).filter(([key]) => key.startsWith(day)));
   const used = all[k]?.[kind] ?? 0;
+  // One cap across every customer, so many free accounts together cannot run up the AI and voice bill.
+  const gk = `${day}|*all`, total = all[gk]?.[kind] ?? 0;
+  if (total >= DAILY[kind].all) throw new HttpError(429, "Demoripple is very busy today and has reached its daily limit. Please try again tomorrow, or contact us.");
   if (used >= DAILY[kind].max) throw new HttpError(429, `You have reached today's limit of ${DAILY[kind].max} ${DAILY[kind].label}. It resets at midnight UTC. Contact us if you need more.`);
   all[k] = { ...all[k], [kind]: used + 1 };
+  all[gk] = { ...all[gk], [kind]: total + 1 };
   mkdirSync(PROJECTS_DIR, { recursive: true });
   writeJson(COUNTS_FILE, all);
 }
-const previewHits = new Map<string, { n: number; t: number }>();
+const previewHits = makeLimiter(40, 3600_000), previewAll = makeLimiter(envN("LIMIT_PREVIEW_HOUR_ALL", 600), 3600_000);
 
 // ---------- jobs (one heavy job at a time: the laptop is small) ----------
 interface Job { id: string; title: string; status: "queued" | "running" | "done" | "error"; log: string[]; stage?: string; pct: number; error?: string; result?: unknown }
@@ -264,7 +276,7 @@ function startJob(c: { req: { raw: Request } }, title: string, fn: (log: (m: str
 /** Customers never see vendor names, keys or raw provider errors. Details go to the server log only. */
 function customerMessage(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  if (/sarvam|anthropic|claude|api[_ ]?key|credit|rate.?limit|overload|HTTP \d{3}|ECONN|ETIMEDOUT|fetch failed/i.test(m)) return "Our AI service had a problem. Please try again in a minute.";
+  if (/sarvam|elevenlabs|anthropic|claude|api[_ ]?key|credit|rate.?limit|overload|HTTP \d{3}|ECONN|ETIMEDOUT|fetch failed/i.test(m)) return "Our AI service had a problem. Please try again in a minute.";
   return m;
 }
 
@@ -275,7 +287,7 @@ const defaultBrand = (name: string) => ({
   colors: { primary: "#1E1B4B", secondary: "#EC4899", background: "#FFFFFF", accent: "#6366F1" },
 });
 
-app.get("/api/voices", (c) => c.json(VOICES.map(({ id, label, gender, useCases, tone, recommended, profiled }) => ({ id, label, gender, useCases, tone, recommended, profiled }))));
+app.get("/api/voices", async (c) => c.json((await listVoices()).map(({ id, label, gender, useCases, tone, recommended, profiled }) => ({ id, label, gender, useCases, tone, recommended, profiled }))));
 
 app.get("/api/projects", (c) => {
   mkdirSync(PROJECTS_DIR, { recursive: true });
@@ -345,6 +357,7 @@ app.get("/api/projects/:p", (c) => {
     const renders = existsSync(out) ? readdirSync(out).filter((x) => /^draft_.*\.mp4$/.test(x)) : [];
     return {
       name: rec,
+      label: String(readJson<{ label?: string }>(join(rdir, `${rec}.json`), {}).label ?? "") || undefined,
       analyzed: existsSync(join(out, "observed_steps.json")),
       hasScript: existsSync(join(out, "storyboard.json")),
       approved: !!sb.approved,
@@ -383,13 +396,14 @@ app.delete("/api/projects/:p/drafts/:file", (c) => {
 app.post("/api/projects/:p/drafts/:file/use", async (c) => {
   const p = proj(c), file = safe(c.req.param("file"));
   const { name, start, end } = await c.req.json<{ name?: string; start?: number; end?: number }>();
+  if (Number.isFinite(start) && Number.isFinite(end)) needRoom(uidFor(c), (end as number) - (start as number));
   const rec = safe((name ?? file.replace(/\.webm$/, "")).trim());
   const src = join(projectPath(p), "drafts", file);
   if (!existsSync(src)) throw new HttpError(404, "Draft not found");
   const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
   mkdirSync(join(projectPath(p), "recordings"), { recursive: true });
   return c.json(startJob(c, `Prepare ${rec}`, async (log) => {
-    ingest(src, dest, log, { start, end });
+    await ingest(src, dest, log, { start, end });
     rmSync(src, { force: true }); rmSync(src.replace(/\.webm$/, ".json"), { force: true });
     return { rec };
   }));
@@ -398,7 +412,7 @@ app.post("/api/projects/:p/drafts/:file/use", async (c) => {
 app.put("/api/projects/:p/brand", async (c) => {
   const p = proj(c);
   const cur = readJson<Record<string, unknown>>(join(projectPath(p), "brand.json"), {});
-  writeJson(join(projectPath(p), "brand.json"), { ...cur, ...(await c.req.json()) });
+  writeJson(join(projectPath(p), "brand.json"), cleanBrand(cur, await c.req.json().catch(() => ({}))));
   return c.json({ ok: true });
 });
 
@@ -435,6 +449,17 @@ app.post("/api/projects/:p/knowledge/compile", (c) => {
   return c.json(startJob(c, "Read knowledge", async (log) => { const t = await compileKnowledge(p, log); return { chars: t.length }; }));
 });
 
+// A video may not be longer than the minutes the account has left (free trial, or the plan's monthly minutes).
+// Checked as early as possible (when a recording is uploaded or turned into a video) and again at render.
+const needRoom = (uid: string, secs: number) => {
+  if (realUid(uid) === "admin" || !(secs > 0)) return;
+  const room = renderSecondsLeft(uid);
+  if (!room || secs <= room.left + 10) return;
+  const mins = (s: number) => Math.round((s / 60) * 10) / 10;
+  throw new BillingError(402, room.paid ? `This video is about ${mins(secs)} minutes, but you have ${mins(room.left)} minutes left in this billing period. Use a shorter recording, or wait until your plan renews.` : `Your free trial video can be up to ${mins(room.left)} minutes, and this one is about ${mins(secs)}. Trim it, use a shorter recording, or subscribe to make longer videos.`, "upgrade");
+};
+const probeSecs = (f: string) => { try { return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString()) || 0; } catch { return 0; } };
+
 // Recordings
 app.put("/api/projects/:p/recordings/:file", async (c) => {
   const p = proj(c), file = safe(c.req.param("file"));
@@ -444,19 +469,35 @@ app.put("/api/projects/:p/recordings/:file", async (c) => {
   const dest = join(projectPath(p), "recordings", `${rec}.mp4`);
   const ss = Number(c.req.query("ss")), to = Number(c.req.query("to"));
   const trim = { start: Number.isFinite(ss) ? ss : undefined, end: Number.isFinite(to) ? to : undefined };
-  return c.json(startJob(c, `Prepare ${rec}`, async (log) => { try { ingest(tmp, dest, log, trim); } finally { rmSync(tmp, { force: true }); } return { rec }; }));
+  try { const len = probeSecs(tmp); needRoom(uidFor(c), (trim.end ?? len) - (trim.start ?? 0)); } catch (e) { rmSync(tmp, { force: true }); throw e; }
+  return c.json(startJob(c, `Prepare ${rec}`, async (log) => { try { await ingest(tmp, dest, log, trim); } finally { rmSync(tmp, { force: true }); } return { rec }; }));
+});
+// Once a video has been rendered it is read-only. Changes start a new video, which counts on its own.
+const rendered = (p: string, rec: string) => { const o = outPath(p, rec); return existsSync(o) && readdirSync(o).some((x) => /^draft_.*\.mp4$/.test(x)); };
+const LOCKED_MSG = "This video is already rendered, so its analysis and script are locked. Start a new video from this recording to change them.";
+app.post("/api/projects/:p/recordings/:rec/copy", (c) => {
+  const p = proj(c), rec = safe(c.req.param("rec")), rdir = join(projectPath(p), "recordings");
+  if (!existsSync(join(rdir, `${rec}.mp4`))) throw new HttpError(404, "Recording not found");
+  const base = rec.replace(/ \(copy( \d+)?\)$/, "");
+  let name = `${base} (copy)`;
+  for (let i = 2; existsSync(join(rdir, `${name}.mp4`)); i++) name = `${base} (copy ${i})`;
+  copyFileSync(join(rdir, `${rec}.mp4`), join(rdir, `${name}.mp4`));
+  const crop = readJson<{ crop?: number[] }>(join(rdir, `${rec}.json`), {}).crop;
+  if (crop) writeJson(join(rdir, `${name}.json`), { crop });
+  return c.json({ name });
 });
 app.post("/api/projects/:p/recordings/:rec/analyze", (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
+  if (rendered(p, rec) || existsSync(join(outPath(p, rec), "observed_steps.json"))) throw new HttpError(409, rendered(p, rec) ? LOCKED_MSG : "This video is already analyzed. To analyze it again, start a new video from this recording.");
   return c.json(startJob(c, `Analyze ${rec}`, (log) => withLedger(ledger(p, rec), "Analyze the video", () => analyzeRecording(p, rec, log)), { key: `analyze:${p}:${rec}`, kind: "analyze" }));
 });
-app.get("/api/projects/:p/recordings/:rec/frame", (c) => {
+app.get("/api/projects/:p/recordings/:rec/frame", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const t = Math.max(0, Number(c.req.query("t") ?? 5));
   // ?crop=1 applies the saved product crop (used for storyboard thumbnails); ?w= scales it down.
-  const set = readJson<{ crop?: number[] }>(join(projectPath(p), "recordings", `${rec}.json`), {});
-  const vf = [c.req.query("crop") && set.crop?.length === 4 ? `crop=${set.crop[2]}:${set.crop[3]}:${set.crop[0]}:${set.crop[1]}` : "", c.req.query("w") ? `scale=${Math.min(1280, Math.max(160, Number(c.req.query("w")) || 640))}:-2` : ""].filter(Boolean).join(",");
-  const jpg = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), ...(vf ? ["-vf", vf] : []), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000 });
+  const crop = cropOf(readJson<{ crop?: unknown }>(join(projectPath(p), "recordings", `${rec}.json`), {}).crop);
+  const vf = [c.req.query("crop") && crop ? `crop=${crop[2]}:${crop[3]}:${crop[0]}:${crop[1]}` : "", c.req.query("w") ? `scale=${Math.min(1280, Math.max(160, Number(c.req.query("w")) || 640))}:-2` : ""].filter(Boolean).join(",");
+  const { stdout: jpg } = await execFileP("ffmpeg", ["-v", "error", "-ss", String(Number.isFinite(t) ? t : 5), "-i", join(projectPath(p), "recordings", `${rec}.mp4`), ...(vf ? ["-vf", vf] : []), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"], { maxBuffer: 20_000_000, encoding: "buffer" });
   return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } });
 });
 // Background styles to pick from before rendering, with what we know about the customer's brand.
@@ -482,10 +523,10 @@ app.get("/api/projects/:p/recordings/:rec/usage", (c) => {
   if (uidFor(c) !== "admin") throw new HttpError(403, "Not allowed");
   return c.json(summarize(ledger(proj(c), safe(c.req.param("rec")))));
 });
-app.get("/api/projects/:p/recordings/:rec/info", (c) => {
+app.get("/api/projects/:p/recordings/:rec/info", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
-  const [w, h, d] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=,", join(projectPath(p), "recordings", `${rec}.mp4`)])
-    .toString().trim().split(/[,\r\n]+/).map(Number);
+  const [w, h, d] = (await execFileP("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=,", join(projectPath(p), "recordings", `${rec}.mp4`)]))
+    .stdout.toString().trim().split(/[,\r\n]+/).map(Number);
   return c.json({ width: w, height: h, duration: d });
 });
 app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
@@ -493,7 +534,11 @@ app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
   const f = join(projectPath(p), "recordings", `${rec}.json`);
   const body = await c.req.json<Record<string, unknown>>();
   // The words on the first and last screen: plain short text only.
-  for (const k of ["title", "cta"]) if (k in body) body[k] = String(body[k] ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 90);
+  for (const k of ["title", "cta", "label"]) if (k in body) body[k] = String(body[k] ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 90);
+  // The product crop goes into an ffmpeg filter: four whole numbers or nothing. Only the analysis (not the customer) may mark it "auto".
+  if ("crop" in body) { const cr = cropOf(body.crop); if (cr) body.crop = cr; else delete body.crop; }
+  if ("crop_source" in body) body.crop_source = body.crop_source === "manual" ? "manual" : "auto";
+  delete body.crop_notes;
   writeJson(f, { ...readJson<Record<string, unknown>>(f, {}), ...body });
   return c.json({ ok: true });
 });
@@ -502,6 +547,7 @@ app.put("/api/projects/:p/recordings/:rec/settings", async (c) => {
 app.post("/api/projects/:p/recordings/:rec/script", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const opts = await c.req.json<ScriptOptions>();
+  if (rendered(p, rec)) throw new HttpError(409, LOCKED_MSG);
   return c.json(startJob(c, `Write script for ${rec}`, (log) => withLedger(ledger(p, rec), opts.feedback?.trim() ? "Rewrite the script" : "Write the script", () => generateScript(p, rec, opts, log, knowledgeOk(c))), { key: `script:${p}:${rec}`, kind: "script" }));
 });
 app.get("/api/projects/:p/recordings/:rec/storyboard", (c) => {
@@ -514,9 +560,11 @@ app.post("/api/projects/:p/recordings/:rec/storyboard/approve", (c) => c.json(ap
 
 // Voice and render
 app.post("/api/voice-preview", async (c) => {
-  const who = uidFor(c), hit = previewHits.get(who), fresh = !!hit && Date.now() - hit.t < 3600_000;
-  if (fresh && hit!.n >= 40 && realUid(who) !== "admin") throw new HttpError(429, "That is a lot of voice previews. Try again in an hour.");
-  previewHits.set(who, { n: fresh ? hit!.n + 1 : 1, t: fresh ? hit!.t : Date.now() });
+  const who = uidFor(c);
+  if (realUid(who) !== "admin") {
+    if (!previewHits.take(who)) throw new HttpError(429, "That is a lot of voice previews. Try again in an hour.");
+    if (!previewAll.take("all")) throw new HttpError(429, "Voice previews are very busy right now. Please try again in a little while.");
+  }
   const { text, voice } = await c.req.json<{ text: string; voice: string }>();
   const buf = await voicePreview(text.slice(0, 300), voice);
   return new Response(new Uint8Array(buf), { headers: { "content-type": "audio/wav" } });
@@ -525,10 +573,16 @@ app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
   const p = proj(c), rec = safe(c.req.param("rec"));
   const { voice, zoom } = await c.req.json<{ voice: string; zoom: "off" | "push" }>();
   const uid = uidFor(c);
-  if (realUid(uid) !== "admin") checkCanRender(uid); // trial and subscription limits (does nothing until payments are switched on)
+  if (realUid(uid) !== "admin") {
+    checkCanRender(uid); // trial and subscription limits (does nothing until payments are switched on)
+    // A video must fit in the minutes left. The finished video runs about as long as the recording, so judge by that.
+    needRoom(uid, probeSecs(join(projectPath(p), "recordings", `${rec}.mp4`)));
+    // Renders are only counted when they finish, so one customer may not have two going at once: that would get around the limit.
+    for (const [id, i] of jobInfo) { const j = jobs.get(id); if (i.uid === uid && i.key?.startsWith("render:") && i.key !== `render:${p}:${rec}` && j && (j.status === "queued" || j.status === "running")) throw new HttpError(409, "One of your videos is still being made. Wait for it to finish, then start the next one."); }
+  }
   return c.json(startJob(c, `Render ${rec}`, async (log) => {
     const out = await withLedger(ledger(p, rec), "Voice and render", () => renderVideo(p, rec, voice, zoom, log));
-    if (realUid(uid) !== "admin" && billingOn()) {
+    if (realUid(uid) !== "admin") {
       try { recordRender(uid, Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", String(out)]).toString())); }
       catch (e) { console.error("could not measure the finished video", e); recordRender(uid, 60); }
     }
@@ -539,10 +593,16 @@ app.post("/api/projects/:p/recordings/:rec/render", async (c) => {
 // ---------- billing (Razorpay) ----------
 initBilling(join(PROJECTS_DIR, ".billing.json"));
 app.get("/api/billing", (c) => { const uid = uidFor(c); return c.json(realUid(uid) === "admin" ? { ...billingStatus(uid), knowledgeLocked: false } : billingStatus(uid)); });
+app.post("/api/billing/choice", async (c) => {
+  const { choice } = await c.req.json<{ choice?: string }>().catch(() => ({ choice: "" }));
+  if (choice !== "trial" && choice !== "paid") throw new HttpError(400, "Choose trial or paid.");
+  setChoice(uidFor(c), choice);
+  return c.json({ ok: true });
+});
 app.post("/api/billing/subscribe", async (c) => {
   if (whoAmI(c)?.member) throw new BillingError(403, "Only the account owner can manage billing.");
-  const { currency } = await c.req.json<{ currency?: string }>().catch(() => ({ currency: "" }));
-  return c.json(await startSubscription(uidFor(c), String(currency ?? "")));
+  const { currency, plan } = await c.req.json<{ currency?: string; plan?: string }>().catch(() => ({ currency: "", plan: "" }));
+  return c.json(await startSubscription(uidFor(c), String(currency ?? ""), String(plan || "pro")));
 });
 app.post("/api/billing/confirm", async (c) => {
   if (whoAmI(c)?.member) throw new BillingError(403, "Only the account owner can manage billing.");
@@ -577,14 +637,17 @@ const ownerKeyOf = (c: { req: { raw: Request; header: (k: string) => string | un
   if (w?.member) throw new HttpError(403, "Only the account owner can manage the team.");
   return uidFor(c);
 };
+const TEAM_LOCKED_MSG = "Inviting teammates is part of the Pro plan. Subscribe to Pro to add people to your account.";
+const teamOk = (c: { req: { raw: Request } }) => { const uid = uidFor(c); return realUid(uid) === "admin" || teamAllowed(uid); };
 app.get("/api/team", (c) => {
   const w = whoAmI(c);
   const key = w?.member ? "" : uidFor(c);
   const owner = w?.member ? Object.keys(readTeams()).find((k) => wsUid(k) === uidFor(c)) : key;
-  return c.json({ member: !!w?.member, you: w?.email ?? "", members: owner ? readTeams()[owner] ?? [] : [], max: MAX_TEAM });
+  return c.json({ member: !!w?.member, you: w?.email ?? "", members: owner ? readTeams()[owner] ?? [] : [], max: MAX_TEAM, locked: !w?.member && !teamOk(c) });
 });
 app.post("/api/team", async (c) => {
   const key = ownerKeyOf(c), w = whoAmI(c);
+  if (!teamOk(c)) throw new BillingError(402, TEAM_LOCKED_MSG, "upgrade"); // paid plan only (admins, and everyone while billing is off, are exempt)
   const { email } = await c.req.json<{ email?: string }>().catch(() => ({ email: "" }));
   const em = String(email ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 120) throw new HttpError(400, "Enter a valid email address.");
@@ -594,13 +657,16 @@ app.post("/api/team", async (c) => {
   const other = Object.keys(teams).find((k) => k !== key && teams[k].includes(em));
   if (other) throw new HttpError(409, "That person is already on another team.");
   const list = teams[key] ?? [];
-  if (list.includes(em)) return c.json({ members: list });
-  if (list.length >= MAX_TEAM) throw new HttpError(400, `A team can have up to ${MAX_TEAM} people.`);
-  teams[key] = [...list, em];
-  mkdirSync(PROJECTS_DIR, { recursive: true });
-  writeJson(TEAMS_FILE, teams);
-  userCache.clear();
-  return c.json({ members: teams[key] });
+  if (!list.includes(em)) {
+    if (list.length >= MAX_TEAM) throw new HttpError(400, `A team can have up to ${MAX_TEAM} people.`);
+    teams[key] = [...list, em];
+    mkdirSync(PROJECTS_DIR, { recursive: true });
+    writeJson(TEAMS_FILE, teams);
+    userCache.clear();
+  }
+  // Adding someone who is already on the team sends the invite again.
+  const inv = await inviteTeammate(em, key, w?.email || "Your teammate");
+  return c.json({ members: teams[key] ?? list, link: inv.link, emailed: inv.emailed });
 });
 app.delete("/api/team", (c) => {
   const key = ownerKeyOf(c), em = (c.req.query("email") ?? "").trim().toLowerCase();
@@ -611,13 +677,81 @@ app.delete("/api/team", (c) => {
   userCache.clear(); // a removed teammate loses access right away
   return c.json({ members: teams[key] ?? [] });
 });
+
+// ---- Teammate invites: an email with a one-time link; the link opens a page where the teammate creates their account. ----
+const INVITES_FILE = join(PROJECTS_DIR, ".invites.json");
+const APP_URL = (process.env.APP_URL ?? "https://demoripple.app").replace(/\/$/, "");
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY ?? ""; // optional: lets the invite page create an already-confirmed account (one email, not two)
+type Invite = { email: string; owner: string; from: string; exp: number };
+const readInvites = () => readJson<Record<string, Invite>>(INVITES_FILE, {});
+async function sendMail(to: string, subject: string, html: string, text: string): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return false;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", signal: AbortSignal.timeout(10_000),
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: process.env.NOTIFY_FROM || "Demoripple <onboarding@resend.dev>", to: [to], subject, html, text }),
+    });
+    if (!r.ok) console.log("MAIL FAILED", r.status, (await r.text().catch(() => "")).slice(0, 200));
+    return r.ok;
+  } catch (e) { console.log("MAIL FAILED", (e as Error).message); return false; }
+}
+const esc2 = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+let inviteDay = "", inviteCount = 0;
+async function inviteTeammate(em: string, owner: string, from: string): Promise<{ link: string; emailed: boolean }> {
+  const all = readInvites(), now = Date.now();
+  for (const [t, v] of Object.entries(all)) if (v.exp < now || (v.email === em && v.owner === owner)) delete all[t];
+  const token = randomBytes(24).toString("hex");
+  all[token] = { email: em, owner, from, exp: now + 7 * 86400_000 };
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  writeJson(INVITES_FILE, all);
+  const link = `${APP_URL}/app#/join/${token}`;
+  const day = new Date().toISOString().slice(0, 10);
+  if (day !== inviteDay) { inviteDay = day; inviteCount = 0; }
+  if (inviteCount >= 50) return { link, emailed: false };
+  inviteCount++;
+  const who = esc2(from);
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;background:#F2F8F8;padding:32px"><div style="max-width:480px;margin:auto;background:#fff;border-radius:20px;padding:32px;color:#0B3B45">
+<div style="font-size:22px;font-weight:700;margin-bottom:18px">Demoripple</div>
+<h1 style="font-size:22px;margin:0 0 10px">${who} invited you to their team</h1>
+<p style="font-size:15px;line-height:1.5;color:#31606C">Demoripple turns a screen recording into a narrated demo video. Join ${who}'s team to work on their projects and videos with your own login.</p>
+<p style="margin:26px 0"><a href="${link}" style="background:#FF7A59;color:#0B3B45;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:999px;display:inline-block">Accept the invite</a></p>
+<p style="font-size:13px;color:#4B7380;line-height:1.5">The link works for 7 days. If the button does not work, paste this into your browser:<br>${link}</p>
+<p style="font-size:13px;color:#4B7380">Not expecting this? You can ignore the email.</p></div></div>`;
+  const text = `${from} invited you to their team on Demoripple.\n\nAccept the invite: ${link}\n\nThe link works for 7 days. If you were not expecting this, ignore this email.`;
+  return { link, emailed: await sendMail(em, `${from} invited you to Demoripple`, html, text) };
+}
+const joinHits = makeLimiter(30, 3600_000);
+const joinLimit = (c: { req: { header: (k: string) => string | undefined } }) => {
+  if (!joinHits.take(clientIp(c.req.header))) throw new HttpError(429, "Too many requests. Try again later.");
+};
+const inviteOf = (token: string): Invite => {
+  const inv = readInvites()[token];
+  if (!inv || inv.exp < Date.now() || teamOwnerOf(inv.email) === undefined) throw new HttpError(410, "This invite has expired or is no longer valid. Ask your teammate to send a new one.");
+  return inv;
+};
+app.get("/api/invite/:token", (c) => { joinLimit(c); const inv = inviteOf(c.req.param("token")); return c.json({ email: inv.email, from: inv.from, instant: !!SERVICE_KEY }); });
+app.post("/api/invite/:token/accept", async (c) => {
+  joinLimit(c);
+  const inv = inviteOf(c.req.param("token"));
+  if (!SERVICE_KEY || !SUPABASE_URL) return c.json({ fallback: true });
+  const { name, password } = await c.req.json<{ name?: string; password?: string }>().catch(() => ({}) as { name?: string; password?: string });
+  const pw = String(password ?? "");
+  if (pw.length < 8 || pw.length > 72 || !/[a-z]/i.test(pw) || !/\d/.test(pw)) throw new HttpError(400, "Choose a password with at least 8 characters, a letter and a number.");
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+    method: "POST", headers: { apikey: SERVICE_KEY, authorization: "Bearer " + SERVICE_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ email: inv.email, password: pw, email_confirm: true, user_metadata: { full_name: String(name ?? "").trim().slice(0, 80) } }),
+  });
+  if (r.status === 422 || r.status === 409) return c.json({ exists: true });
+  if (!r.ok) throw new HttpError(502, "Could not create the account. Try again in a moment.");
+  return c.json({ ok: true, email: inv.email });
+});
+
 // Used by the sign-in page: only people on a team may be sent a first-time sign-in link.
-const invHits = new Map<string, { n: number; t: number }>();
+const invHits = makeLimiter(20, 3600_000);
 app.post("/api/invited", async (c) => {
-  const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim();
-  const hit = invHits.get(ip), fresh = !!hit && Date.now() - hit.t < 3600_000;
-  if (fresh && hit!.n >= 20) throw new HttpError(429, "Too many requests. Try again later.");
-  invHits.set(ip, { n: fresh ? hit!.n + 1 : 1, t: fresh ? hit!.t : Date.now() });
+  if (!invHits.take(clientIp(c.req.header))) throw new HttpError(429, "Too many requests. Try again later.");
   const { email } = await c.req.json<{ email?: string }>().catch(() => ({ email: "" }));
   const em = String(email ?? "").trim().toLowerCase();
   return c.json({ ok: !!em && (ALLOWED_EMAILS.has(em) || ADMIN_EMAILS.has(em) || !!teamOwnerOf(em)) });
@@ -645,12 +779,9 @@ Add them to ALLOWED_EMAILS to let them in.` }),
     if (!r.ok) console.log("NOTIFY FAILED", r.status);
   } catch (e) { console.log("NOTIFY FAILED", (e as Error).message); }
 }
-const reqHits = new Map<string, { n: number; t: number }>();
+const reqHits = makeLimiter(5, 3600_000);
 app.post("/api/request-access", async (c) => {
-  const ip = (c.req.header("x-forwarded-for") ?? "local").split(",")[0].trim();
-  const hit = reqHits.get(ip), fresh = !!hit && Date.now() - hit.t < 3600_000;
-  if (fresh && hit!.n >= 5) throw new HttpError(429, "Too many requests. Try again later.");
-  reqHits.set(ip, { n: fresh ? hit!.n + 1 : 1, t: fresh ? hit!.t : Date.now() });
+  if (!reqHits.take(clientIp(c.req.header))) throw new HttpError(429, "Too many requests. Try again later.");
   const { email } = await c.req.json<{ email?: string }>().catch(() => ({ email: "" }));
   const em = String(email ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 120) throw new HttpError(400, "Enter a valid email address.");
@@ -662,6 +793,54 @@ app.post("/api/request-access", async (c) => {
 app.get("/api/access-requests", (c) => {
   if (uidFor(c) !== "admin") throw new HttpError(403, "Not allowed");
   return c.json(readJson<{ email: string; at: number }[]>(REQUESTS_FILE, []).slice().reverse());
+});
+
+
+// Owner dashboard: every account with its plan and usage. Emails come from Supabase and need SUPABASE_SERVICE_KEY.
+app.get("/api/admin/overview", async (c) => {
+  if (uidFor(c) !== "admin") throw new HttpError(403, "Not allowed");
+  type SbUser = { id: string; email?: string; created_at?: string; last_sign_in_at?: string; email_confirmed_at?: string | null; user_metadata?: { full_name?: string } };
+  const sb: SbUser[] = []; let emailsKnown = false;
+  if (SERVICE_KEY && SUPABASE_URL) {
+    for (let page = 1; page <= 10; page++) {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=200`, { headers: { apikey: SERVICE_KEY, authorization: "Bearer " + SERVICE_KEY }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+      if (!r || !r.ok) break;
+      const us = ((await r.json().catch(() => ({}))) as { users?: SbUser[] }).users ?? [];
+      sb.push(...us); emailsKnown = true;
+      if (us.length < 200) break;
+    }
+  }
+  const accs = allAccountSummaries();
+  mkdirSync(PROJECTS_DIR, { recursive: true });
+  const dirs = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith("."));
+  const usage = (uid: string) => {
+    const pfx = pfxOf(uid); let projects = 0, recordings = 0;
+    if (pfx) for (const d of dirs) if (d.name.startsWith(pfx)) { projects++; const rd = join(PROJECTS_DIR, d.name, "recordings"); if (existsSync(rd)) recordings += readdirSync(rd).filter((f) => f.endsWith(".mp4")).length; }
+    return { projects, recordings };
+  };
+  const byId = new Map(sb.map((u) => [u.id, u]));
+  const base: { id: string; email: string; name: string; created: string; lastSeen: string; confirmed: boolean }[] = emailsKnown
+    ? sb.map((u) => ({ id: u.id, email: (u.email ?? "").toLowerCase(), name: u.user_metadata?.full_name ?? "", created: u.created_at ?? "", lastSeen: u.last_sign_in_at ?? "", confirmed: !!u.email_confirmed_at }))
+    : Object.keys(accs).filter((id) => id !== "admin").map((id) => ({ id, email: "", name: "", created: "", lastSeen: "", confirmed: true }));
+  const blank = { plan: "trial" as const, subStatus: "none", currency: null, renewsAt: 0, cancelling: false, trialRenders: 0, trialMin: 0, usedMin: 0, choice: null };
+  const users = base.map((u) => {
+    const owner = !!u.email && ADMIN_EMAILS.has(u.email), tk = u.email ? teamOwnerOf(u.email) : undefined;
+    const teamOf = tk ? (tk === "admin" ? "you" : byId.get(tk)?.email ?? "another account") : "";
+    const role = owner ? "owner" : tk ? "teammate" : "user";
+    return { ...u, role, teamOf, ...(accs[u.id] ?? blank), ...usage(u.id) };
+  }).sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+  const mine = users.filter((u) => u.role === "user");
+  const week = Date.now() - 7 * 86400_000;
+  return c.json({
+    emailsKnown, billingOn: billingOn(),
+    totals: {
+      users: mine.length, trial: mine.filter((u) => u.plan === "trial").length, paid: mine.filter((u) => u.plan === "paid").length, lapsed: mine.filter((u) => u.plan === "lapsed").length,
+      teammates: users.filter((u) => u.role === "teammate").length, newThisWeek: mine.filter((u) => u.created && Date.parse(u.created) > week).length,
+      unconfirmed: users.filter((u) => !u.confirmed).length, minutesRendered: Math.round(users.reduce((n, u) => n + u.trialMin + u.usedMin, 0) * 10) / 10,
+      withVideo: mine.filter((u) => u.trialRenders > 0 || u.usedMin > 0).length,
+    },
+    users,
+  });
 });
 
 // A share link is an unguessable address that plays one rendered video without signing in. The owner can stop sharing.
@@ -695,8 +874,9 @@ app.get("/files/:p/*", (c) => {
   const rel = decodeURIComponent(c.req.path.replace(`/files/${encodeURIComponent(shownP)}/`, "").replace(`/files/${shownP}/`, ""));
   const root = resolve(projectPath(p));
   const full = resolve(root, rel);
-  const first = rel.split(/[\\/]/)[0];
-  if (!full.startsWith(root + sep) || !["assets", "output", "recordings", "drafts"].includes(first)) return new Response("Forbidden", { status: 403 });
+  if (!full.startsWith(root + sep)) return new Response("Forbidden", { status: 403 });
+  const first = full.slice(root.length + 1).split(sep)[0]; // the folder after cleaning up any ".."
+  if (!["assets", "output", "recordings", "drafts"].includes(first)) return new Response("Forbidden", { status: 403 });
   return sendFile(full, c.req.header("range"));
 });
 app.get("/", () => sendFile(join(WEB, "index.html")));

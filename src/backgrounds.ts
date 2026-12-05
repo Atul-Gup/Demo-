@@ -1,6 +1,7 @@
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { assetPath, cropOf, hexOf } from "./safe.js";
 import { createHash } from "node:crypto";
 import { deflateSync, crc32 } from "node:zlib";
 import { prepareLogo } from "./logo.js";
@@ -306,7 +307,7 @@ export function planLabel(id0: string, info: BrandInfo, text: string, workDir: s
   const png = join(workDir, `label_${id}_${key}.png`);
   writeFileSync(png, cv.png());
   const x = BW - 56 - pw, y = 32;
-  return { png, x, y, draw: drawText(workDir, label, size, fg, String(x + pad), y + 8) };
+  return { png, x, y, draw: drawText(workDir, label, size, fg, `${x + pw / 2}-text_w/2`, y + 11) };
 }
 
 // ---------------------------------------------------------------- the six templates: opening and closing cards
@@ -414,7 +415,7 @@ export async function previewBackground(projectDir: string, rec: string, id0: st
   // A preview only changes when the template code, the brand, or the recording changes: keep each one on disk.
   const stamp = (f: string) => { try { const s = statSync(f); return `${s.size}:${Math.round(s.mtimeMs)}`; } catch { return "-"; } };
   const key = createHash("sha1").update([TEMPLATE_VERSION, id, opts.card ? `card-${opts.card}` : "scene", opts.label ?? "", opts.title ?? "", rec,
-    stamp(join(projectDir, "brand.json")), stamp(join(projectDir, "site-brand.json")), stamp(join(projectDir, "recordings", `${rec}.mp4`)), stamp(join(projectDir, "recordings", `${rec}.json`))].join("|")).digest("hex").slice(0, 20);
+    stamp(join(projectDir, "brand.json")), stamp(join(projectDir, "site-brand.json")), stamp(join(projectDir, "knowledge.compiled.md")), stamp(join(projectDir, "knowledge", "sources.json")), stamp(join(projectDir, "recordings", `${rec}.mp4`)), stamp(join(projectDir, "recordings", `${rec}.json`))].join("|")).digest("hex").slice(0, 20);
   const cached = join(workDir, `pv_${key}.png`);
   if (existsSync(cached)) return readFileSync(cached);
   const png = await paintPreview(projectDir, rec, id, workDir, opts);
@@ -433,7 +434,7 @@ async function paintPreview(projectDir: string, rec: string, id: string, workDir
   }
   const source = join(projectDir, "recordings", `${rec}.mp4`);
   let crop: number[] | null = null;
-  try { crop = (JSON.parse(readFileSync(join(projectDir, "recordings", `${rec}.json`), "utf8")) as { crop?: number[] }).crop ?? null; } catch { /* no settings yet */ }
+  try { crop = cropOf((JSON.parse(readFileSync(join(projectDir, "recordings", `${rec}.json`), "utf8")) as { crop?: unknown }).crop); } catch { /* no settings yet */ }
   const probe = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=,", source]).toString().trim().split(/[\s,]+/).map(Number);
   const [vw, vh] = probe, dur = probe[2] || 10;
   const srcW = crop ? crop[2] : vw, srcH = crop ? crop[3] : vh;
@@ -455,20 +456,34 @@ async function paintPreview(projectDir: string, rec: string, id: string, workDir
   return readFileSync(out);
 }
 
+/** Colours the customer wrote down in their product knowledge (a note or document), such as "Primary colour #0E7C86". Only labelled colours count. */
+function knowledgeColors(projectDir: string): Partial<BrandInfo["colors"]> | null {
+  let text = "";
+  for (const f of ["knowledge.compiled.md", join("knowledge", "sources.json")]) { try { text += " " + readFileSync(join(projectDir, f), "utf8"); } catch { /* none */ } }
+  const found: Record<string, string> = {};
+  for (const m of text.matchAll(/\b(primary|secondary|accent|highlight|brand)\b[^#\n]{0,40}?(#[0-9a-f]{6})\b/gi)) { const k = m[1].toLowerCase(); if (!found[k]) found[k] = m[2].toLowerCase(); }
+  const main = found.accent ?? found.primary ?? found.brand;
+  if (!main) return null;
+  const rgb = [1, 3, 5].map((i) => parseInt(main.slice(i, i + 2), 16));
+  const dark = "#" + rgb.map((v) => Math.round(v * 0.22).toString(16).padStart(2, "0")).join("");
+  return { accent: main, secondary: found.secondary ?? main, primary: found.primary && found.accent ? found.primary : dark };
+}
+
 /** Brand details for the backgrounds: the brand kit first, filled in from the website where the kit is empty or still the default. */
 export async function resolveBrandInfo(projectDir: string, workDir: string): Promise<BrandInfo> {
   workDir = resolve(workDir); projectDir = resolve(projectDir);
   const brand: BrandFile = JSON.parse(readFileSync(join(projectDir, "brand.json"), "utf8"));
   const website = findWebsite(projectDir, brand);
   const site = website ? await readSite(website, projectDir) : null;
-  const kc = { ...DEFAULT_COLORS, ...(brand.colors ?? {}) };
+  const kc = { ...DEFAULT_COLORS, ...Object.fromEntries(Object.entries(brand.colors ?? {}).filter(([, v]) => hexOf(v))) } as typeof DEFAULT_COLORS & { highlight?: string };
   const kitDefault = (Object.keys(DEFAULT_COLORS) as (keyof typeof DEFAULT_COLORS)[]).every((k) => kc[k].toLowerCase() === DEFAULT_COLORS[k].toLowerCase());
-  const useSiteColors = kitDefault && !!site?.accent;
-  const colors = useSiteColors ? { primary: site!.primary!, secondary: site!.secondary!, background: "#FFFFFF", accent: site!.accent!, highlight: kc.highlight } : kc;
-  const kitLogo = brand.logo ? resolve(projectDir, brand.logo) : "";
+  const kn = kitDefault ? knowledgeColors(projectDir) : null;
+  const useSiteColors = kitDefault && !kn && !!site?.accent;
+  const colors = kn ? { ...kc, ...kn } : useSiteColors ? { primary: site!.primary!, secondary: site!.secondary!, background: "#FFFFFF", accent: site!.accent!, highlight: kc.highlight } : kc;
+  const kitLogo = assetPath(projectDir, brand.logo);
   const logoSrc = kitLogo && existsSync(kitLogo) ? kitLogo : site?.logo && existsSync(resolve(projectDir, site.logo)) ? resolve(projectDir, site.logo) : "";
   const generic = !brand.name || /^(project|my project|untitled)\s*\d*$/i.test(brand.name.trim());
-  const brandFont = brand.fontFile ? resolve(projectDir, brand.fontFile) : "";
+  const brandFont = assetPath(projectDir, brand.fontFile);
   return {
     name: (generic ? site?.name : brand.name) || brand.name || "Your company",
     tagline: brand.tagline || site?.tagline || "",
@@ -477,7 +492,7 @@ export async function resolveBrandInfo(projectDir: string, workDir: string): Pro
     colors,
     fontPath: (brandFont && existsSync(brandFont) ? brandFont : FONT_FALLBACKS.find((f) => existsSync(f))) ?? FONT_FALLBACKS[0],
     from: {
-      colors: useSiteColors ? "your website" : kitDefault ? "the Demoripple palette (add a brand kit or website to change it)" : "your brand kit",
+      colors: kn ? "your product knowledge" : useSiteColors ? "your website" : kitDefault ? "the Demoripple palette (add a brand kit or website to change it)" : "your brand kit",
       logo: kitLogo && existsSync(kitLogo) ? "your brand kit" : logoSrc ? "your website" : "none found",
       name: generic && site?.name ? "your website" : "your brand kit",
       tagline: brand.tagline ? "your brand kit" : site?.tagline ? "your website" : "none",

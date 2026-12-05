@@ -2,12 +2,18 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { join } from "node:path";
 import { dominantColors } from "./logo.js";
 
 /** Only public web addresses may be fetched. The server must never be pointed at internal addresses. */
-const privateIp = (ip: string) =>
-  /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip) || /^(::1|::|fc|fd|fe80)/i.test(ip) || /^::ffff:(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(ip);
+export const privateIp = (ip: string) => {
+  const v = ip.toLowerCase();
+  if (isIP(v) === 4) return /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.0\.0\.|198\.1[89]\.|22[4-9]\.|2[3-5]\d\.)/.test(v);
+  // IPv6: loopback, unspecified, IPv4-mapped (::ffff:...), NAT64, unique-local, link-local and site-local ranges.
+  return /^(::|0:0:0:0:0:|64:ff9b:|f[cd][0-9a-f]{2}:|fe[89abc][0-9a-f]:)/.test(v) || v === "::1";
+};
 export async function assertPublicUrl(u: string): Promise<URL> {
   let url: URL;
   try { url = new URL(u); } catch { throw new Error(`${u} is not a valid web address`); }
@@ -19,17 +25,39 @@ export async function assertPublicUrl(u: string): Promise<URL> {
   return url;
 }
 
+/** Looks up a name and refuses private answers. It runs again at connection time, so a site cannot answer "public" to the check and "127.0.0.1" to the real request. */
+const safeLookup = ((host: string, opts: { all?: boolean; family?: number }, cb: (...a: unknown[]) => void) => {
+  lookup(host, { all: true, family: opts?.family }).then((list) => {
+    const ok = list.filter((a) => !privateIp(a.address));
+    if (!ok.length || ok.length !== list.length) return cb(new Error("That address is not public"));
+    if (opts?.all) cb(null, ok); else cb(null, ok[0].address, ok[0].family);
+  }, (e) => cb(e));
+}) as unknown as NonNullable<import("node:http").RequestOptions["lookup"]>;
+
+function getOnce(url: URL, accept: string, maxBytes: number): Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; body: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method: "GET", lookup: safeLookup, timeout: 9000, headers: { "user-agent": "Mozilla/5.0 (compatible; demo-engine)", accept } }, (res) => {
+      const chunks: Buffer[] = []; let n = 0;
+      res.on("data", (d: Buffer) => { n += d.length; if (n > maxBytes) { req.destroy(new Error(`${url.href} is too large`)); return; } chunks.push(d); });
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
+      res.on("error", reject);
+    });
+    req.on("timeout", () => req.destroy(new Error("timed out")));
+    req.on("error", reject);
+    req.end();
+  });
+}
+
 /** GET a public page (or file), following up to 3 redirects, with a size and time limit. */
 export async function fetchPublic(u: string, maxBytes = 1_500_000, accept = "text/html,*/*"): Promise<{ body: Buffer; type: string; url: string }> {
   let cur = u;
   for (let hop = 0; hop < 4; hop++) {
     const url = await assertPublicUrl(cur);
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(9000), headers: { "user-agent": "Mozilla/5.0 (compatible; demo-engine)", accept } });
-    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) { cur = new URL(res.headers.get("location")!, url).href; continue; }
-    if (!res.ok) throw new Error(`${cur} -> HTTP ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > maxBytes) throw new Error(`${cur} is too large`);
-    return { body: buf, type: res.headers.get("content-type") ?? "", url: cur };
+    const res = await getOnce(url, accept, maxBytes);
+    const loc = res.headers.location;
+    if (res.status >= 300 && res.status < 400 && loc) { cur = new URL(loc, url).href; continue; }
+    if (res.status < 200 || res.status >= 300) throw new Error(`${cur} -> HTTP ${res.status}`);
+    return { body: res.body, type: String(res.headers["content-type"] ?? ""), url: cur };
   }
   throw new Error(`${u} redirects too many times`);
 }

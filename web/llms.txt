@@ -7,17 +7,25 @@ Key facts:
 - How it works: add your brand kit and product knowledge, record or upload a screen recording, review and approve the script, then get the rendered video.
 - Product knowledge: you upload documents, links and notes so scripts use your real feature names and facts. This is part of the paid plan.
 - Templates: six video templates (clean, midnight, bold, side, topbar, spotlight).
-- Pricing: your first video is free (about two minutes, no card). The paid plan is ₹1,499 per month for 45 minutes of finished video. US dollar pricing is coming soon. Cancel any time.
+- Pricing: your first video is free (about two minutes, no card). There are two paid plans: Starter at ₹499 per month for 10 minutes of finished video, and Pro at ₹1,499 per month for 45 minutes and teammate invites. US dollar pricing is coming soon. Cancel any time.
 - Availability: open. Create a free account at https://demoripple.app/app#/signup. The first video is free.
 - Runs in the browser; screen recording works in desktop browsers, and recordings can be uploaded from a phone.
 - Data: customer content is not used to train AI models.
 
 ## Pages
+- [Guides](https://demoripple.app/learn): practical guides to making product demo videos
 - [Home](https://demoripple.app/): what Demoripple does, how it works, pricing and FAQ
 - [FAQ](https://demoripple.app/faq): answers about features, pricing, limits and privacy
 - [Support](https://demoripple.app/support): how to get help
 - [Privacy Policy](https://demoripple.app/privacy)
 - [Terms of Service](https://demoripple.app/terms)
+
+## Blog
+- [Why we built Demoripple](https://demoripple.app/blog/why-we-built-demoripple): We kept making product demo videos and kept hitting the same four walls: no time for voiceover, no branding, no way to edit the script and no way to teach the tool our product. So we built the tool we couldn't find.
+- [Your demo video should look like your company](https://demoripple.app/blog/why-your-demo-video-should-look-like-your-brand): A demo is often the first thing a stranger sees of your company. Here is why a generic video costs you trust, what a simple brand kit needs, and how to keep a whole series consistent.
+- [You should be able to edit the script, not just re-prompt it](https://demoripple.app/blog/ai-script-prompts-vs-editing): Many AI video tools only give you a prompt box once the script exists. Here is why editing the text directly is faster, safer and more accurate, and a quick checklist for reviewing an AI script.
+- [Give your AI narrator your product knowledge](https://demoripple.app/blog/give-your-ai-narrator-your-product-knowledge): When an AI only sees a screen recording, it describes clicks and guesses at names. Adding your own documents and notes changes that. Here is what to include and how to keep it accurate.
+- [Trupeer, Clueso, Supademo and Demoripple: which fits you?](https://demoripple.app/blog/trupeer-clueso-supademo-alternatives): A fair, honest comparison of tools that turn a screen recording into a product video: what each says it is built for, the questions to ask before choosing, and where we are different.
 
 ## Guides
 - [How to make a SaaS product demo video: a step-by-step guide for 2026](https://demoripple.app/learn/how-to-make-a-saas-product-demo-video-2026): A practical guide to making a SaaS product demo video: pick one goal, prepare your product, record your screen, write a short script, add a voiceover and publish.
@@ -25,6 +33,18 @@ Key facts:
 - [How long should a product demo video be?](https://demoripple.app/learn/how-long-should-a-product-demo-video-be): How long a product demo video should be for a homepage, a sales follow-up, an onboarding tutorial and a feature announcement, with word counts for each length.
 - [Marketing demo vs tutorial video: which should you make first?](https://demoripple.app/learn/marketing-demo-vs-tutorial-video-which-to-make): The difference between a marketing demo video and a tutorial video, with a comparison table and a simple rule for which one a SaaS team should make first.
 - [How to add an AI voiceover to a screen recording](https://demoripple.app/learn/how-to-add-ai-voiceover-to-a-screen-recording): How to add an AI voiceover to a screen recording: write the script, choose a voice, match the narration to the footage, add captions and check pronunciation.
+- [How to record your screen for a product demo: setup, settings and habits](https://demoripple.app/learn/how-to-record-your-screen-for-a-product-demo): How to record your screen for a product demo video: built-in recorders for Windows and Mac, window size, cursor habits, demo data and what to fix before you hit record.
+- [SaaS onboarding video: what to include and how to structure it](https://demoripple.app/learn/saas-onboarding-video-what-to-include): What a SaaS onboarding video should include: the first result a new user needs, a short structure, how long to make it, where to place it and how to keep it up to date.
+- [How to make a product feature announcement video](https://demoripple.app/learn/how-to-make-a-product-feature-announcement-video): How to make a short feature announcement or release-note video: what to show, a 30 to 60 second script structure, where to post it and how to update it.
+- [How to make a short sales demo video for outreach and follow-ups](https://demoripple.app/learn/how-to-make-a-sales-demo-video-for-outreach): How to make a short sales demo video for cold outreach and follow-ups: pick one problem, personalise the opening, keep it to 45 to 90 seconds and end with one ask.
+- [How to add captions to a product demo video](https://demoripple.app/learn/how-to-add-captions-to-a-product-demo-video): How to add captions to a product demo video: why they help, burned-in captions versus caption files, writing readable lines and checking them before you publish.
+- [Product demo video checklist: 20 things to check before you publish](https://demoripple.app/learn/product-demo-video-checklist-before-you-publish): A product demo video checklist covering goal, recording, script, voice, captions, branding, accuracy and publishing, to run through before you share a demo.
+- [Demoripple vs Loom: which is better for product demo videos?](https://demoripple.app/learn/demoripple-vs-loom-for-product-demo-videos): Demoripple vs Loom compared for product demo videos: what each is built for, how pricing works, editing, branding and narration, and when to choose which.
+- [Screen recorder vs demo video maker: which do you need?](https://demoripple.app/learn/screen-recorder-vs-demo-video-maker): The difference between a screen recorder and a product demo video maker, what each produces, and how to decide which one, or both, your team needs.
+- [Product demo video vs interactive product tour: when to use each](https://demoripple.app/learn/product-demo-video-vs-interactive-product-tour): A product demo video and an interactive product tour do different jobs. Compare them by viewer control, effort, upkeep and best use, and decide which to build first.
+- [How to write a product demo script from a screen recording](https://demoripple.app/learn/how-to-write-a-product-demo-script-from-a-screen-recording): How to write a product demo script from a screen recording: watch and mark steps, write one line per screen change, turn clicks into benefits, check timing and read it aloud.
+- [What makes a good product demo video: seven traits to check](https://demoripple.app/learn/what-makes-a-good-product-demo-video): What makes a good product demo video: one clear goal, a fast opening, real results, a steady pace, readable screens, consistent branding and one call to action.
+- [How to reuse one screen recording for several demo videos](https://demoripple.app/learn/reuse-one-screen-recording-for-multiple-demo-videos): How to get several demo videos from one screen recording: a short homepage demo, a longer tutorial, a sales clip and a feature video, each with its own script.
 
 ## Contact
-demojivideo@gmail.com
+demoripplevideo@gmail.com

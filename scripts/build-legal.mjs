@@ -14,7 +14,7 @@ const web = join(dirname(fileURLToPath(import.meta.url)), "..", "web");
 
 const META = {
   "Privacy Policy": ["/privacy", "How Demoripple collects, uses and protects your data, which AI and voice providers process it, how long we keep it, and how to ask us to delete it."],
-  "Terms of Service": ["/terms", "The terms for using Demoripple: the free trial and paid plan, monthly billing and cancellation, refunds, acceptable use and what you own."],
+  "Terms of Service": ["/terms", "The terms for using Demoripple: the free trial and paid plan, monthly billing and cancellation, no refunds, acceptable use and what you own."],
   "Support": ["/support", "Get help with Demoripple. Email our support team, see what to include so we can fix your problem quickly, and find answers to common questions."],
   "Frequently asked questions": ["/faq", "Answers about Demoripple: how a screen recording becomes a branded demo video, what it costs, the free trial, product knowledge, limits, privacy and support."],
 };
@@ -32,7 +32,7 @@ const page = (title, body, extra = "") => { const [path, desc] = META[title]; re
   .top a{text-decoration:none} .muted{color:#4B7380;font-size:14px}
   ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#4B7380}
 </style></head><body><main>
-<div class="top"><a href="/">← Demoripple</a><a href="/app" style="margin-left:auto">Request access</a></div>
+<div class="top"><a href="/">← Demoripple</a><a href="/app#/signin" style="margin-left:auto;padding:12px 6px">Sign in</a><a href="/app#/signup" style="background:#FF7A59;color:#0B3B45;padding:10px 16px;border-radius:12px;font-weight:800">Get started</a></div>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
 <footer><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
@@ -79,9 +79,9 @@ const terms = page("Terms of Service", `
 <h2>Fair use and limits</h2>
 <p>To keep the service reliable and affordable we limit upload sizes, storage per customer and the number of analyses, scripts and renders per day. We may change these limits and may suspend accounts that abuse the service.</p>
 <h2>Plans, billing and refunds</h2>
-<p>New accounts get a free trial of one finished video (up to about two minutes), written from your screen recording alone. Adding product knowledge (documents, links and notes) is part of the paid plan. After the trial you need a paid plan: 45 minutes of finished video each month, billed monthly in INR or USD through our payment provider. Unused minutes do not roll over. The plan renews automatically until you cancel.</p>
+<p>New accounts get a free trial of one finished video (up to about two minutes) for 7 days, written from your screen recording alone. Adding product knowledge (documents, links and notes) is part of the paid plan. After the trial you need a paid plan: Starter gives 10 minutes of finished video each month and Pro gives 45 minutes, billed monthly in INR or USD through our payment provider. Unused minutes do not roll over. The plan renews automatically until you cancel.</p>
 <p><b>Cancelling:</b> you can cancel any time on the Billing page. Your plan stays active until the end of the period you paid for and does not renew.</p>
-<p><b>Refunds:</b> if you used less than 5 minutes of your plan, you can ask for a full refund of your first payment within 7 days of paying. Otherwise payments are not refundable, including for partly used months. If a payment goes wrong or you were charged in error, contact us and we will fix it. Prices may change for future periods with advance notice.</p>
+<p><b>No refunds:</b> all payments are final and not refundable, including for partly used months and unused minutes. You can cancel any time to stop future renewals; your plan then stays active until the end of the period you paid for. Try the free trial first to make sure Demoripple fits you. If you were charged in error, for example twice for the same period, contact us and we will correct it.</p>
 <h2>AI-generated output</h2>
 <p>Scripts, narration and videos are produced with AI and can contain mistakes. Review every video before you publish it. You are responsible for how you use it.</p>
 <h2>Availability</h2>
@@ -111,9 +111,9 @@ const faq = page("Frequently asked questions", `
 <h2>Do I need to install anything?</h2>
 <p>No. Demoripple runs in your browser. Screen recording works in desktop browsers; phone browsers cannot record the screen, but you can upload a recording made on your phone.</p>
 <h2>How much does it cost?</h2>
-<p>You get a free trial of one finished video, written from your screen recording alone. Product knowledge (your documents, links and notes) is part of the paid plan. After the trial, the plan is ₹1,499 per month for 45 minutes of finished video (US dollar pricing is coming soon). Unused minutes do not roll over, and you can cancel any time. See the <a href="/terms">Terms</a> for the refund rule.</p>
+<p>You get a free trial of one finished video, written from your screen recording alone. The trial lasts 7 days. Product knowledge (your documents, links and notes) is part of the paid plan. After the trial, there are two plans: Starter at ₹499 per month for 10 minutes of finished video, and Pro at ₹1,499 per month for 45 minutes and teammate invites (US dollar pricing is coming soon). Unused minutes do not roll over, and you can cancel any time. Payments are not refundable; see the <a href="/terms">Terms</a>.</p>
 <h2>Is Demoripple free? How do I get in?</h2>
-<p>Demoripple is invite-only right now. Use "Request access" on the sign-in page and we will email you when your invite is ready.</p>
+<p>Create a free account at demoripple.app with your email or Google. Your first video is free and needs no card.</p>
 <h2>What are the limits?</h2>
 <p>Recordings up to 300 MB, logos and images up to 15 MB, and notes up to 25 MB. Each account has a storage allowance and daily limits on analyses, scripts and renders. If you reach one, you will see a clear message and can try again the next day.</p>
 <h2>How long does a video take?</h2>

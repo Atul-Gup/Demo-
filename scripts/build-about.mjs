@@ -11,7 +11,7 @@ const NAME = process.env.ABOUT_NAME || "[YOUR NAME]";
 const ROLE = process.env.ABOUT_ROLE || "Founder";
 const BIO = process.env.ABOUT_BIO || "[TWO OR THREE TRUE SENTENCES ABOUT YOU: your background, why you built Demoripple]";
 const isTeam = /team/i.test(NAME);
-const EMAIL = process.env.SUPPORT_EMAIL || "demojivideo@gmail.com";
+const EMAIL = process.env.SUPPORT_EMAIL || "demoripplevideo@gmail.com";
 const same = [process.env.ABOUT_LINKEDIN, process.env.ABOUT_X].filter(Boolean);
 const placeholders = NAME.startsWith("[") || BIO.startsWith("[");
 const esc = (s) => s.split("&").join("&amp;").split("<").join("&lt;").split('"').join("&quot;");
@@ -42,7 +42,7 @@ const html = `<!doctype html>
   .who{background:#fff;border:1px solid #E7E3F7;border-radius:14px;padding:18px 20px}
   .who b{font-size:18px}
 </style></head><body><main>
-<div class="top"><a href="/">← Demoripple</a><a href="/app" style="margin-left:auto">Request access</a></div>
+<div class="top"><a href="/">← Demoripple</a><a href="/app#/signin" style="margin-left:auto;padding:12px 6px">Sign in</a><a href="/app#/signup" style="background:#FF7A59;color:#0B3B45;padding:10px 16px;border-radius:12px;font-weight:800">Get started</a></div>
 <h1>About Demoripple</h1>
 <p><strong>Demoripple is a web app that turns a screen recording of your software into a branded, narrated demo video.</strong> You record your product once. Demoripple watches the recording, writes a script from it, adds an AI voiceover and your branding, and renders the finished video.</p>
 
@@ -53,7 +53,7 @@ const html = `<!doctype html>
 <ul>
 <li><strong>You approve every word.</strong> Nothing is voiced or rendered until you approve the script.</li>
 <li><strong>Your content stays yours.</strong> We do not use your recordings or notes to train AI models. Parts of them go to our AI and voice providers only to analyse, write and narrate your video.</li>
-<li><strong>Plain pricing.</strong> The first video is free. After that the plan is ₹1,499 per month for 45 minutes of finished video, and you can cancel any time.</li>
+<li><strong>Plain pricing.</strong> The first video is free. After that there are two plans: Starter at ₹499 per month for 10 minutes of finished video, and Pro at ₹1,499 per month for 45 minutes and teammate invites, and you can cancel any time.</li>
 <li><strong>Honest about AI.</strong> Scripts and voices can contain mistakes, so watch the whole video before you publish it.</li>
 </ul>
 

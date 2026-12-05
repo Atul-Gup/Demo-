@@ -14,7 +14,7 @@ Upload a screen recording, brand kit and product knowledge. Get a branded, narra
 
 ## Current status
 
-Engine CLI works end to end on one recording (diwo Assign Pathway): analyze, knowledge, script, voice (Sarvam), draft render (ffmpeg, 720p).
+Engine CLI works end to end on one recording (diwo Assign Pathway): analyze, knowledge, script, voice (ElevenLabs), draft render (ffmpeg, 720p).
 
 Settings: voice is chosen by the customer (`npm run engine -- voices`); zoom is a setting, default `off` (fixed screen), `push` available; brand font comes from `brand.json` `fontFile` (Poppins for diwo, not yet added; renders fall back to Arial Bold).
 
@@ -31,7 +31,7 @@ Not built yet: login, billing, hosting, multiple users, click-follow zoom, real 
 
 ## Hosting: Vercel (UI) + Railway (API and worker)
 
-- **Railway** runs this repo with the `Dockerfile` (ffmpeg included). Add a volume mounted at `/data`. Variables: `APP_PASSWORD`, `ANTHROPIC_API_KEY`, `SARVAM_API_KEY`, `ALLOWED_ORIGINS` (the Vercel URL), optional `AUTH_SECRET`. The container sets `HOST=0.0.0.0` and `DATA_DIR=/data`; it refuses to start on a public address without `APP_PASSWORD`. Health check: `/health`.
+- **Railway** runs this repo with the `Dockerfile` (ffmpeg included). Add a volume mounted at `/data`. Variables: `APP_PASSWORD`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `ALLOWED_ORIGINS` (the Vercel URL), optional `AUTH_SECRET`. The container sets `HOST=0.0.0.0` and `DATA_DIR=/data`; it refuses to start on a public address without `APP_PASSWORD`. Health check: `/health`.
 - **Vercel** serves `web/` as a static site. Set the env var `API_URL` to the Railway address; `vercel.json` runs `scripts/make-config.mjs` to write `web/config.js`.
 - Uploads go from the browser straight to Railway, not through Vercel, so Vercel's request size limit does not apply.
 - Login is a single shared password that returns a token. Real customer accounts come later (M5, Supabase is a candidate).

@@ -19,7 +19,7 @@ const cta = (line) => `<div class="cta"><p><strong>${line}</strong> Demoripple t
 const PAGES = [
 {
   slug: "how-to-make-a-saas-product-demo-video-2026",
-  title: "How to make a SaaS product demo video (2026 step-by-step guide)",
+  title: "How to make a SaaS demo video: 2026 guide",
   h1: "How to make a SaaS product demo video: a step-by-step guide for 2026",
   desc: "A practical guide to making a SaaS product demo video: pick one goal, prepare your product, record your screen, write a short script, add a voiceover and publish.",
   answer: "To make a SaaS product demo video, pick one goal and one viewer, clean up your product, record the screen once while walking through a single flow, write a short script that matches the clicks, add a voiceover and your branding, then publish it where the viewer decides. For a marketing demo, aim for 60 to 90 seconds.",
@@ -31,7 +31,7 @@ const PAGES = [
     ["5. Add a voiceover", `<p>You can record your own voice or use an AI voice. A human voice carries personality but takes retakes. An AI voice is fast to change when the script changes, but it can mispronounce product names. Either way, play the whole video back before you publish. See <a href="/learn/how-to-add-ai-voiceover-to-a-screen-recording">how to add an AI voiceover to a screen recording</a>.</p>`],
     ["6. Brand it and keep it short", `<p>Add your logo, your brand colours and a clear call to action at the end, such as "Start your free trial". Captions help viewers who watch with the sound off. Cut anything that does not serve the goal from step 1. If you are deciding how long to make it, see <a href="/learn/how-long-should-a-product-demo-video-be">how long a product demo video should be</a>.</p>`],
     ["7. Publish it where the decision happens", `<p>Put the video on your homepage near the main call to action, in your onboarding emails, and in outreach messages. Update it when your interface changes. An outdated demo is worse than none, because it shows a product that no longer exists.</p>`],
-    ["How Demoripple fits in", `<p>Demoripple is built for steps 4 to 6. You upload or record your screen, add your brand kit and product notes, and it writes a script from the recording. You read and edit the script, and nothing is voiced until you approve it. Then it adds an AI narration, your branding and one of six templates, and renders the video. Your first video is free, and the plan after that is ₹1,499 per month for 45 minutes of finished video. Scripts and voices can contain mistakes, so always watch the full video before you publish it.</p>`],
+    ["How Demoripple fits in", `<p>Demoripple is built for steps 4 to 6. You upload or record your screen, add your brand kit and product notes, and it writes a script from the recording. You read and edit the script, and nothing is voiced until you approve it. Then it adds an AI narration, your branding and one of six templates, and renders the video. Your first video is free, and after that there are two plans: Starter at ₹499 per month for 10 minutes of finished video, and Pro at ₹1,499 per month for 45 minutes. Scripts and voices can contain mistakes, so always watch the full video before you publish it.</p>`],
   ],
   faq: [
     ["How long does it take to make a product demo video?", "A short marketing demo can take an afternoon: about 30 minutes to prepare and record, 30 minutes to write and review the script, and the rest to add voice and branding. Most of the time goes into choosing the one flow to show."],
@@ -43,7 +43,7 @@ const PAGES = [
 },
 {
   slug: "product-demo-script-template-for-saas",
-  title: "Product demo script template for SaaS (copy and paste)",
+  title: "Product demo script template for SaaS",
   h1: "Product demo script template for SaaS: a copy-and-paste structure",
   desc: "A free product demo script template for SaaS videos, with a hook, problem, walkthrough and call to action, plus word counts per scene and a filled-in example.",
   answer: "A good SaaS product demo script has five parts: a hook that names the viewer's problem, a one-line promise, a walkthrough of two to four steps that each show a result, one piece of proof, and a single call to action. Write each line to be spoken aloud and keep it to about 15 words per 6 seconds of footage.",
@@ -89,7 +89,7 @@ SCENE 7: CALL TO ACTION (64-72s, about 20 words)
 },
 {
   slug: "how-long-should-a-product-demo-video-be",
-  title: "How long should a product demo video be? (by use case)",
+  title: "How long should a product demo video be?",
   h1: "How long should a product demo video be?",
   desc: "How long a product demo video should be for a homepage, a sales follow-up, an onboarding tutorial and a feature announcement, with word counts for each length.",
   answer: "A marketing demo for a homepage or an outreach message should usually run 30 to 90 seconds. A tutorial that teaches a task usually needs two to five minutes. The right length is the shortest one that completes a single job, so choose by purpose, not by a fixed number.",
@@ -111,7 +111,7 @@ SCENE 7: CALL TO ACTION (64-72s, about 20 words)
 },
 {
   slug: "marketing-demo-vs-tutorial-video-which-to-make",
-  title: "Marketing demo vs tutorial video: which should you make first?",
+  title: "Marketing demo vs tutorial video: which first?",
   h1: "Marketing demo vs tutorial video: which should you make first?",
   desc: "The difference between a marketing demo video and a tutorial video, with a comparison table and a simple rule for which one a SaaS team should make first.",
   answer: "Make a marketing demo when you want a stranger to understand and want your product. Make a tutorial when someone already uses your product and needs to finish a task. If you are launching or fixing a weak homepage, start with the marketing demo. If your support inbox keeps getting the same how-to question, start with a tutorial.",
@@ -132,7 +132,7 @@ SCENE 7: CALL TO ACTION (64-72s, about 20 words)
 },
 {
   slug: "how-to-add-ai-voiceover-to-a-screen-recording",
-  title: "How to add an AI voiceover to a screen recording",
+  title: "How to add AI voiceover to a screen recording",
   h1: "How to add an AI voiceover to a screen recording",
   desc: "How to add an AI voiceover to a screen recording: write the script, choose a voice, match the narration to the footage, add captions and check pronunciation.",
   answer: "To add an AI voiceover to a screen recording, write a short script that matches what is on screen, generate the narration with an AI voice tool, line the audio up with the matching moments in the footage by slowing, speeding or pausing the video, add captions, and listen to the full result for mispronounced names before publishing.",
@@ -154,6 +154,302 @@ SCENE 7: CALL TO ACTION (64-72s, about 20 words)
   ],
   related: ["how-to-make-a-saas-product-demo-video-2026", "product-demo-script-template-for-saas", "marketing-demo-vs-tutorial-video-which-to-make"],
 },
+{
+  slug: "how-to-record-your-screen-for-a-product-demo",
+  date: "2026-12-06", cat: "Make a demo",
+  title: "How to record your screen for a product demo",
+  h1: "How to record your screen for a product demo: setup, settings and habits",
+  desc: "How to record your screen for a product demo video: built-in recorders for Windows and Mac, window size, cursor habits, demo data and what to fix before you hit record.",
+  answer: "To record your screen for a product demo, use a built-in recorder or a screen recording tool, set the window to a standard size such as 1920 by 1080, load realistic demo data, close notifications, and record one slow, continuous pass through a single flow without talking. Add the voice and branding afterwards.",
+  sections: [
+    ["Choose a recorder", `<p>You do not need special software to start. Windows has Xbox Game Bar (open it with Win + G, or start and stop recording with Win + Alt + R). On a Mac, press Shift + Command + 5 to open the screenshot and recording toolbar. Browsers and many screen recording tools can also capture a single tab or window. Pick whichever you will actually use, because a simple tool you use beats a powerful one you avoid.</p><p>Whatever you choose, record the screen only. A separate voiceover is easier to fix than a live commentary. See <a href="/learn/how-to-add-ai-voiceover-to-a-screen-recording">how to add an AI voiceover to a screen recording</a>.</p>`],
+    ["Set up the screen", `<ul><li><strong>Window size.</strong> Record at a common size such as 1920 by 1080, or crop to just the app window. Avoid recording a huge monitor, because text becomes tiny when the video plays on a phone.</li><li><strong>Zoom.</strong> Raise the browser zoom to 110 or 125 percent so buttons and labels are readable.</li><li><strong>Theme.</strong> Choose one theme and stay on it. Switching between light and dark inside one video looks like an error.</li><li><strong>Notifications.</strong> Turn on Do Not Disturb. A message pop-up in the middle of the recording means a retake.</li></ul>`],
+    ["Prepare realistic demo data", `<p>Empty dashboards say nothing and real customer data is a privacy risk. Create a demo account with believable but invented names, numbers and records. Make sure the data supports the story you are telling: if the video says "see which customers are at risk", the screen should contain a few at-risk customers.</p>`],
+    ["Record with calm hands", `<ul><li>Move the cursor slowly and in straight lines. Fast, circling movements are hard to follow.</li><li>Pause for a second after each important click so the viewer can see what changed.</li><li>Scroll slowly and stop on what you want people to read.</li><li>Do not narrate while recording. Pauses are fine and can be tightened later.</li><li>If you make a mistake, pause, then redo that step. You can cut the gap afterwards.</li></ul>`],
+    ["Record one flow, not the whole product", `<p>Decide the single flow before you start, for example "create a project and invite a teammate". Record it from start to finish. If you need to show a second flow, record it separately so each video does one job. The <a href="/learn/how-to-make-a-saas-product-demo-video-2026">step-by-step demo guide</a> explains how to pick the flow.</p>`],
+    ["Check the file before moving on", `<p>Play the recording back at full screen. Look for cursor jitter, hidden personal data in tabs or bookmarks, and moments that are too fast to read. Keep the original file untouched and work from a copy. A clean recording makes every later step, from the script to the final render, easier.</p>`],
+    ["Where Demoripple fits", `<p>Demoripple starts from your recording. Upload the screen recording, add your brand kit and product notes, and it drafts a script from what happens on screen. You edit and approve the script before anything is voiced. Your first video is free. AI scripts can contain mistakes, so always check the script against your product.</p>`],
+  ],
+  faq: [
+    ["What resolution should I record a product demo in?", "1920 by 1080 is a safe choice. Zoom the browser or app a little so text stays readable on small screens."],
+    ["Should I talk while I record my screen?", "For demos you plan to edit or voice later, no. Record the screen quietly and add the narration afterwards, so you can fix the script without recording again."],
+    ["How do I stop my cursor from looking messy?", "Move slowly in straight lines, pause after each click, and avoid circling the cursor around the screen."],
+    ["Can I use a built-in recorder?", "Yes. Xbox Game Bar on Windows and the Shift + Command + 5 toolbar on a Mac are enough for a first demo."],
+  ],
+  related: ["how-to-make-a-saas-product-demo-video-2026", "product-demo-script-template-for-saas", "product-demo-video-checklist-before-you-publish"],
+},
+{
+  slug: "saas-onboarding-video-what-to-include",
+  date: "2026-12-06", cat: "Use cases",
+  title: "SaaS onboarding video: what to include",
+  h1: "SaaS onboarding video: what to include and how to structure it",
+  desc: "What a SaaS onboarding video should include: the first result a new user needs, a short structure, how long to make it, where to place it and how to keep it up to date.",
+  answer: "A SaaS onboarding video should help a new user reach their first useful result, not tour every feature. Open with what they will have by the end, show the two to four steps that get them there, finish by confirming the result and pointing to the next step, and keep it to two to five minutes.",
+  sections: [
+    ["Start from the first result", `<p>Ask what a new user must achieve to feel the product is worth it. For a reporting tool it might be "connect a data source and see the first chart". For a scheduling tool, "create a booking page and share the link". Build the video around that single outcome. Everything else can wait for a later video.</p>`],
+    ["A simple structure", `<ol><li><strong>The outcome (10 seconds).</strong> "In the next three minutes you will connect your data and see your first report."</li><li><strong>Before you start (15 seconds).</strong> What the user needs on hand, such as an API key or a CSV file.</li><li><strong>The steps (the main part).</strong> Two to four steps, each ending in something visible on screen.</li><li><strong>The result (15 seconds).</strong> Show the finished outcome and say it is done.</li><li><strong>Next step (10 seconds).</strong> Point to one next action, such as inviting a teammate.</li></ol><p>This is a tutorial, not a sales pitch. If you are unsure of the difference, read <a href="/learn/marketing-demo-vs-tutorial-video-which-to-make">marketing demo vs tutorial video</a>.</p>`],
+    ["How long should it be?", `<p>Two to five minutes is a practical range, as a rule of thumb. If setup needs more, split it into chapters of two to five minutes so people can jump to the part they need. The <a href="/learn/how-long-should-a-product-demo-video-be">length guide</a> has word counts for each duration.</p>`],
+    ["Write it for someone who is slightly lost", `<p>Use the same words your interface uses so users can match the narration to the labels on screen. Say where to click ("select Settings in the left menu") instead of only what to do. Pause after each step. Avoid jargon the user has not met yet.</p>`],
+    ["Where to put it", `<ul><li>In the welcome email, linked to the first-result video.</li><li>On the empty state of the main screen, where a new user lands.</li><li>In the help centre next to the matching article.</li><li>In a checklist inside the product, one video per step.</li></ul>`],
+    ["Keep it from going stale", `<p>An onboarding video that shows an old interface causes confusion and support tickets. When the interface changes, re-record the affected steps and update the script. Keep the original recording and the script together so refreshing a video takes minutes, not a day.</p>`],
+    ["Making it with Demoripple", `<p>Record the setup flow once, add your brand kit and your product notes, and Demoripple drafts a script from the recording. You edit it, approve it, choose a narration voice and render a branded video. When your interface changes, you can record the changed steps and render again. Your first video is free, and plans start at ₹499 per month for 10 minutes. Always watch the full video before you share it.</p>`],
+  ],
+  faq: [
+    ["What should a SaaS onboarding video cover?", "The first useful result a new user needs, with only the two to four steps that get them there."],
+    ["How long should an onboarding video be?", "Two to five minutes is a practical range. Split longer setup into chapters."],
+    ["Should onboarding videos be narrated?", "Narration helps users follow along, and captions help those watching without sound. Either way, match the words to the labels on screen."],
+    ["How often should I update onboarding videos?", "Whenever the interface or the steps change in a way that makes the video wrong."],
+  ],
+  related: ["marketing-demo-vs-tutorial-video-which-to-make", "how-long-should-a-product-demo-video-be", "how-to-make-a-product-feature-announcement-video"],
+},
+{
+  slug: "how-to-make-a-product-feature-announcement-video",
+  date: "2026-12-06", cat: "Use cases",
+  title: "How to make a product feature announcement video",
+  h1: "How to make a product feature announcement video",
+  desc: "How to make a short feature announcement or release-note video: what to show, a 30 to 60 second script structure, where to post it and how to update it.",
+  answer: "A feature announcement video should show what changed, who it helps and how to use it, in 30 to 60 seconds. Open with the problem the feature solves, show it working once, say where to find it, and end with one call to action. Record only the new part of the product.",
+  sections: [
+    ["Decide what the announcement is for", `<p>Release notes tell people what changed. A video should show why they should care. Pick the one feature that matters most to your users and lead with it. A release with ten small changes is better served by a written changelog and a short video on the one that people will notice.</p>`],
+    ["A 30 to 60 second structure", `<pre>SCENE 1: THE PROBLEM (0-6s, about 15 words)
+"Until now, [painful task] meant [old way]."
+
+SCENE 2: THE NEW THING (6-15s, about 25 words)
+"Today we are adding [feature], so you can [result]."
+
+SCENE 3: SHOW IT (15-40s, about 60 words)
+Record the feature in use, one realistic example,
+narrating each click in a few words.
+
+SCENE 4: WHERE TO FIND IT (40-50s, about 25 words)
+"You will find it under [menu]. It is available on [plan]."
+
+SCENE 5: NEXT STEP (50-60s, about 20 words)
+"Try it today, and tell us what you think."</pre><p>The word counts assume a speaking pace of roughly 140 to 160 words per minute. See the <a href="/learn/product-demo-script-template-for-saas">full demo script template</a> for a longer format.</p>`],
+    ["Record only what is new", `<p>Do not walk through the whole product. Start the recording at the screen where the feature lives, use realistic demo data, and finish when the result appears. Follow the habits in <a href="/learn/how-to-record-your-screen-for-a-product-demo">how to record your screen for a product demo</a>.</p>`],
+    ["Where to publish", `<ul><li>In the release email, with the video as the first thing people see.</li><li>On your changelog or release-notes page, next to the written notes.</li><li>In an in-app announcement for existing users.</li><li>On social channels, cut to the first 30 seconds.</li></ul>`],
+    ["Keep a reusable template", `<p>If you ship often, reuse the same intro, colours, voice and closing line for every announcement. Viewers then recognise your releases, and each new video only needs a new recording and a short script.</p>`],
+    ["With Demoripple", `<p>Upload the recording of the new feature, and Demoripple drafts the script from what happens on screen and your product notes. You approve it before it is voiced, pick a voice and render in your brand colours. Scripts and voices can contain mistakes, so check the finished video before you post it.</p>`],
+  ],
+  faq: [
+    ["How long should a feature announcement video be?", "Thirty to 60 seconds is a practical range, because the viewer already knows the product."],
+    ["What should I show in a release video?", "The one feature that matters most, working once with a realistic example, and where to find it."],
+    ["Do I need a script for a short video?", "Yes. Even 40 words written down keeps it focused and makes the narration easy to change."],
+    ["Should every release have a video?", "Not necessarily. Use a video for changes users will notice and a written changelog for small ones."],
+  ],
+  related: ["saas-onboarding-video-what-to-include", "how-to-record-your-screen-for-a-product-demo", "how-long-should-a-product-demo-video-be"],
+},
+{
+  slug: "how-to-make-a-sales-demo-video-for-outreach",
+  date: "2026-12-06", cat: "Use cases",
+  title: "How to make a sales demo video for outreach",
+  h1: "How to make a short sales demo video for outreach and follow-ups",
+  desc: "How to make a short sales demo video for cold outreach and follow-ups: pick one problem, personalise the opening, keep it to 45 to 90 seconds and end with one ask.",
+  answer: "A sales demo video for outreach should be 45 to 90 seconds, built around one problem the prospect has. Open by naming that problem, show one result in the product, and end with a single ask such as a call or a trial. Reuse one recording and change only the opening line for each segment.",
+  sections: [
+    ["What a sales demo video is for", `<p>The job is not to show everything. It is to make a busy person think "this could solve my problem" and take one next step. Compare it with a link to your homepage: the video shows the result instead of asking the prospect to find it.</p>`],
+    ["Pick one problem per segment", `<p>If you sell to several kinds of buyer, make one short video per problem, not one video for everyone. For example, one for ops teams about saving time on reporting and one for founders about seeing revenue at a glance. The recording can be the same flow. Only the opening line and the result you highlight change.</p>`],
+    ["A 60 second structure", `<ol><li><strong>Name their problem (5 to 8 seconds).</strong> "Teams like yours often spend Monday morning building the same report by hand."</li><li><strong>Show the result (30 to 40 seconds).</strong> One flow in the product, ending in the outcome.</li><li><strong>Add a proof point (5 to 10 seconds).</strong> A real fact you can support, such as the time it saves in a case you have measured. Do not invent numbers.</li><li><strong>One ask (5 to 8 seconds).</strong> "If that is useful, reply and I will set up a call."</li></ol><p>See the <a href="/learn/how-long-should-a-product-demo-video-be">length guide</a> for word counts that fit these timings.</p>`],
+    ["Make it feel personal without re-recording", `<p>Change the first line for each prospect or segment, and keep the rest. If your tool lets you edit the script and render again, you can produce a new version in minutes. Mention the prospect's role or industry, never details you cannot confirm.</p>`],
+    ["Delivery tips", `<ul><li>Put a descriptive thumbnail or the first frame in the email, so people know it is a video.</li><li>Keep the message short and name the length: "a 60 second video".</li><li>Do not attach large files. Link to a hosted video.</li><li>Follow up once with a different angle, not the same video again.</li></ul>`],
+    ["Using Demoripple for this", `<p>Record the flow once. Add your product notes so the script uses your real feature names, approve it, and render. Make a copy of the script with a different opening line for each segment. Plans start at ₹499 per month for 10 minutes, which fits a handful of short outreach videos. Check each video before you send it.</p>`],
+  ],
+  faq: [
+    ["How long should a sales demo video be?", "For outreach, 45 to 90 seconds is a practical range, as a rule of thumb. Longer videos suit prospects who have already shown interest."],
+    ["Should I personalise every outreach video?", "Personalise the opening line and the result you highlight for each segment. Reuse the same recording."],
+    ["What should the call to action be?", "One clear ask: a reply, a call booking or a trial sign-up, not all three."],
+    ["Do I need to be on camera?", "No. A narrated screen recording is enough, and often clearer for software."],
+  ],
+  related: ["marketing-demo-vs-tutorial-video-which-to-make", "product-demo-script-template-for-saas", "product-demo-video-checklist-before-you-publish"],
+},
+{
+  slug: "how-to-add-captions-to-a-product-demo-video",
+  date: "2026-12-06", cat: "Scripts and voice",
+  title: "How to add captions to a product demo video",
+  h1: "How to add captions to a product demo video",
+  desc: "How to add captions to a product demo video: why they help, burned-in captions versus caption files, writing readable lines and checking them before you publish.",
+  answer: "To add captions to a product demo video, start from the script, break it into short lines of one to two sentences, time each line to the audio, and either burn the captions into the video or upload a caption file such as SRT to the platform. Check spelling of product names and keep lines easy to read.",
+  sections: [
+    ["Why captions matter for demos", `<p>Many people watch videos with the sound off, for example at work or on a phone. Captions let them follow your demo anyway. They also help viewers who are deaf or hard of hearing, and those who find a second language easier to read than to hear. Captions are a basic part of making a video accessible.</p>`],
+    ["Two ways to add them", `<table><thead><tr><th></th><th>Burned-in captions</th><th>Caption file (such as SRT)</th></tr></thead><tbody><tr><td>What it is</td><td>Text drawn on the video itself</td><td>A separate text file with timings</td></tr><tr><td>Works everywhere</td><td>Yes, always visible</td><td>Only where the player supports it</td></tr><tr><td>Viewer can turn off</td><td>No</td><td>Yes</td></tr><tr><td>Style control</td><td>Full: font, colour, position</td><td>Limited by the player</td></tr><tr><td>Good for</td><td>Social posts, ads, autoplay on mute</td><td>Hosted video on your site or a video platform</td></tr></tbody></table><p>You can also do both: burn in for social posts and upload a file for the hosted version.</p>`],
+    ["Write captions people can read", `<ul><li>Keep each caption to one or two short lines.</li><li>Break at natural pauses, not in the middle of a phrase.</li><li>Show each caption long enough to read it, usually at least a second.</li><li>Keep captions away from the part of the screen where the action happens.</li><li>Use the exact spelling of your product and feature names.</li></ul>`],
+    ["Start from your script", `<p>If you wrote a script first, as in our <a href="/learn/product-demo-script-template-for-saas">script template</a>, you already have clean text. Split it into caption lines and attach timing from the audio. Auto-generated captions from the audio are a useful first draft, but they often misspell product names, so correct them by hand.</p>`],
+    ["Check before you publish", `<ol><li>Watch the video once with sound off and make sure it still makes sense.</li><li>Check names, numbers and punctuation.</li><li>Confirm that captions are readable on a phone screen.</li><li>Make sure they do not cover buttons or text you are pointing at.</li></ol>`],
+    ["With Demoripple", `<p>Demoripple builds captions into the rendered video from your approved script, in your brand colours. Because the captions come from the script you reviewed, product names are spelled the way you wrote them. As with every AI-assisted video, watch it end to end before you publish.</p>`],
+  ],
+  faq: [
+    ["Should I burn captions into my demo video?", "Burn them in for social and autoplay-on-mute placements. Use a caption file on platforms where viewers can toggle them."],
+    ["What is an SRT file?", "A plain text caption file that lists each caption with its start and end time. Many video platforms accept it."],
+    ["Are auto-generated captions good enough?", "They are a useful first draft, but check product names and numbers by hand before publishing."],
+    ["How long should each caption show?", "Long enough to read comfortably, usually at least a second for short lines."],
+  ],
+  related: ["how-to-add-ai-voiceover-to-a-screen-recording", "product-demo-script-template-for-saas", "product-demo-video-checklist-before-you-publish"],
+},
+{
+  slug: "product-demo-video-checklist-before-you-publish",
+  date: "2026-12-06", cat: "Make a demo",
+  title: "Product demo video checklist: before you publish",
+  h1: "Product demo video checklist: 20 things to check before you publish",
+  desc: "A product demo video checklist covering goal, recording, script, voice, captions, branding, accuracy and publishing, to run through before you share a demo.",
+  answer: "Before you publish a product demo video, check that it has one clear goal, a clean recording with realistic data, a script that matches the screen, a voice that pronounces your names correctly, readable captions, consistent branding, accurate claims and one call to action. Watch it once in full with sound on and once with sound off.",
+  sections: [
+    ["Goal and audience", `<ol><li>The video has one goal that fits in a sentence.</li><li>It is made for one kind of viewer.</li><li>The length fits where it will be used. See <a href="/learn/how-long-should-a-product-demo-video-be">how long a demo video should be</a>.</li></ol>`],
+    ["Recording", `<ol start="4"><li>The recording shows one flow from start to finish.</li><li>The screen uses realistic, invented demo data with no real customer information.</li><li>No notifications, personal tabs, bookmarks or private emails are visible.</li><li>Text is readable at phone size.</li><li>The cursor moves slowly and pauses after clicks. See <a href="/learn/how-to-record-your-screen-for-a-product-demo">recording tips</a>.</li></ol>`],
+    ["Script and voice", `<ol start="9"><li>Each line describes a benefit or a result, not only a click.</li><li>The words match what is on screen at that moment.</li><li>Product names, acronyms and numbers are pronounced correctly.</li><li>The pace is comfortable, roughly 140 to 160 words per minute.</li><li>If the voice is AI-generated, your disclosure policy is followed. See <a href="/learn/how-to-add-ai-voiceover-to-a-screen-recording">adding an AI voiceover</a>.</li></ol>`],
+    ["Captions and branding", `<ol start="14"><li>Captions are accurate and easy to read. See <a href="/learn/how-to-add-captions-to-a-product-demo-video">adding captions</a>.</li><li>Logo, colours and fonts match your brand.</li><li>The video opens on something useful, not a long logo animation.</li></ol>`],
+    ["Accuracy and publishing", `<ol start="17"><li>Every claim in the script is true of the product today.</li><li>There is exactly one call to action at the end.</li><li>You watched the final video once with sound on and once with sound off.</li><li>You know where it will live and when you will update it.</li></ol>`],
+    ["Review AI output carefully", `<p>If an AI tool wrote the script or the voice, treat the result as a draft. AI can misstate a feature or mispronounce a name. Demoripple makes you approve the script before anything is voiced, but the final check of the finished video is still yours.</p>`],
+  ],
+  faq: [
+    ["What should I check before publishing a demo video?", "The goal, recording quality, script accuracy, voice pronunciation, captions, branding and call to action, then watch it with sound on and off."],
+    ["How do I make sure no private data is in the recording?", "Use a demo account with invented data, close unrelated tabs and turn on Do Not Disturb before recording."],
+    ["Do I need to tell viewers the voice is AI?", "Check the rules of the platform where you publish and your own policy. Many require or recommend disclosure."],
+    ["How often should I re-check an old demo?", "Whenever your interface or pricing changes, and at least every few months."],
+  ],
+  related: ["how-to-make-a-saas-product-demo-video-2026", "how-to-record-your-screen-for-a-product-demo", "how-to-add-captions-to-a-product-demo-video"],
+},
+{
+  slug: "demoripple-vs-loom-for-product-demo-videos",
+  date: "2026-12-06", cat: "Compare and choose",
+  title: "Demoripple vs Loom for product demo videos",
+  h1: "Demoripple vs Loom: which is better for product demo videos?",
+  desc: "Demoripple vs Loom compared for product demo videos: what each is built for, how pricing works, editing, branding and narration, and when to choose which.",
+  answer: "Loom is built for recording and sharing quick videos of yourself and your screen, usually as messages inside a team. Demoripple is built to turn a screen recording into a finished, branded demo video with a script you approve and an AI narration. Choose Loom for fast async updates and Demoripple for polished product demos you will publish.",
+  sections: [
+    ["What each tool is for", `<p><strong>Loom</strong> is a video messaging tool. You hit record, talk through what is on your screen, and share a link. That is excellent for bug reports, walkthroughs for a colleague and quick updates.</p><p><strong>Demoripple</strong> starts from a screen recording you have already made. It drafts a script from what happens on screen and your product notes, you edit and approve the script, and it renders a video with an AI voice, your brand colours and one of six templates. It is meant for videos you put on a homepage, in outreach or in onboarding.</p>`],
+    ["Side by side", `<table><thead><tr><th></th><th>Loom</th><th>Demoripple</th></tr></thead><tbody><tr><td>Main job</td><td>Record and share quick videos</td><td>Produce a finished, branded demo video</td></tr><tr><td>Starting point</td><td>You record yourself talking</td><td>You upload a silent screen recording</td></tr><tr><td>Script</td><td>You speak it live</td><td>Drafted from the recording and your notes; you approve it before voicing</td></tr><tr><td>Voice</td><td>Your own voice</td><td>AI narration, chosen from a voice list</td></tr><tr><td>Branding</td><td>Workspace branding; removing Loom branding is listed on its paid plans</td><td>Your brand kit applied to six templates</td></tr><tr><td>How pricing is measured</td><td>Per user per month</td><td>Per month, by minutes of finished video</td></tr></tbody></table><p>Loom details are from the Loom pricing page on 6 December 2026. Plans change, so check their site before you decide.</p>`],
+    ["Pricing models are different", `<p>On its pricing page Loom lists a free Starter plan (25 videos, with recordings of up to five minutes), a Business plan at $18 per user per month, and a Business plus AI plan at $24 per user per month, with an Enterprise option for larger organisations. Pricing is based on how many people on your team record.</p><p>Demoripple has two monthly plans priced by the minutes of finished video you render: Starter at ₹499 for 10 minutes and Pro at ₹1,499 for 45 minutes, after a free first video. It does not charge per team member recording, because you usually need only a few finished videos, not a video per person. The currencies differ, so compare the model rather than the numbers.</p>`],
+    ["Choose Loom when", `<ul><li>You want to send a quick explanation to a colleague or customer today.</li><li>Your own voice and face matter more than polish.</li><li>Many people on your team will record videos regularly.</li><li>You need comments and reactions on videos inside a team.</li></ul>`],
+    ["Choose Demoripple when", `<ul><li>You need a polished video for your homepage, outreach or onboarding.</li><li>You want the same brand look and voice on every video.</li><li>You would rather edit a written script than record several takes.</li><li>You need to update a video when your interface changes without re-recording your voice.</li></ul>`],
+    ["Using both", `<p>The tools do not compete for every job. Many teams use a recorder like Loom for quick messages and Demoripple for the handful of published demos. You can even record the screen with any tool, including Loom or the built-in recorders described in <a href="/learn/how-to-record-your-screen-for-a-product-demo">how to record your screen for a product demo</a>, and upload the file to Demoripple.</p>`],
+    ["Limits to know", `<p>Demoripple needs a screen recording to start and generates AI narration, so scripts and voices can contain mistakes. Review the whole video before you publish. It is not designed for live, spontaneous messages. For a wider comparison with other demo tools, see the <a href="/blog/trupeer-clueso-supademo-alternatives">Trupeer, Clueso, Supademo and Demoripple comparison</a>.</p>`],
+  ],
+  faq: [
+    ["Is Loom good for product demo videos?", "Loom is good for quick, personal screen videos. For a polished, branded demo you will publish, a tool that edits a script, adds narration and applies branding fits better."],
+    ["Can I upload a Loom recording to Demoripple?", "You can upload any screen recording file. Download the video from Loom if your plan allows downloads, or record with another tool."],
+    ["How does Demoripple pricing differ from Loom?", "Loom prices by user. Demoripple prices by minutes of finished video per month."],
+    ["Do I need to speak to use Demoripple?", "No. You record the screen silently and the narration is generated from the script you approve."],
+  ],
+  related: ["screen-recorder-vs-demo-video-maker", "how-to-make-a-saas-product-demo-video-2026", "how-to-record-your-screen-for-a-product-demo"],
+},
+{
+  slug: "screen-recorder-vs-demo-video-maker",
+  date: "2026-12-06", cat: "Compare and choose",
+  title: "Screen recorder vs demo video maker",
+  h1: "Screen recorder vs demo video maker: which do you need?",
+  desc: "The difference between a screen recorder and a product demo video maker, what each produces, and how to decide which one, or both, your team needs.",
+  answer: "A screen recorder captures what happens on your screen. A demo video maker turns that footage into a finished video with a script, narration, branding and structure. If you only need a quick shared clip, a recorder is enough. If you are publishing the video for customers, you need a demo video maker, or an editor you drive by hand.",
+  sections: [
+    ["What a screen recorder gives you", `<p>A screen recorder produces a raw video of your screen, sometimes with your voice and webcam. It is fast and free or cheap. Windows and Mac both include basic recorders. What you get is exactly what you did, including every pause and mistake.</p>`],
+    ["What a demo video maker adds", `<ul><li><strong>A script.</strong> Words matched to each moment on screen.</li><li><strong>Narration.</strong> A clean voice, often AI-generated, that you can change by editing text.</li><li><strong>Timing.</strong> The footage is slowed, held or trimmed so words land on the right action.</li><li><strong>Branding.</strong> Logo, colours, intro and outro cards that match your company.</li><li><strong>Consistency.</strong> The same look across every video you publish.</li></ul>`],
+    ["Side by side", `<table><thead><tr><th></th><th>Screen recorder</th><th>Demo video maker</th></tr></thead><tbody><tr><td>Output</td><td>Raw recording</td><td>Finished, branded video</td></tr><tr><td>Effort per video</td><td>Low to record, high to polish</td><td>Moderate: record, review the script, render</td></tr><tr><td>Best for</td><td>Internal updates, quick walkthroughs</td><td>Homepage, outreach, onboarding, launches</td></tr><tr><td>Fixing a mistake</td><td>Re-record</td><td>Edit the script and re-render</td></tr><tr><td>Updating after a change</td><td>Re-record everything</td><td>Re-record the changed part and re-render</td></tr></tbody></table>`],
+    ["A simple decision rule", `<ol><li>Will customers or prospects watch it? If yes, you need more than a raw recording.</li><li>Will it need updating when the product changes? If yes, a script you can edit saves time.</li><li>Is it a one-off message to one person? Then a recorder is enough.</li></ol>`],
+    ["You usually need both", `<p>A demo video maker does not replace the recorder. You still record the screen, ideally following <a href="/learn/how-to-record-your-screen-for-a-product-demo">these recording habits</a>, and then let the maker handle the script, voice and look. For a direct example, see <a href="/learn/demoripple-vs-loom-for-product-demo-videos">Demoripple vs Loom</a>.</p>`],
+    ["How Demoripple fits", `<p>Demoripple is the demo video maker in this picture. Upload a silent recording, add your brand kit and notes, edit the script it drafts, approve it, and render. Your first video is free. Review the finished video before you publish it, because AI scripts and voices can make mistakes.</p>`],
+  ],
+  faq: [
+    ["What is the difference between a screen recorder and a video editor?", "A recorder captures the screen. An editor lets you cut, add audio and text by hand. A demo video maker automates the script, voice, timing and branding."],
+    ["Can I make a demo video with only a screen recorder?", "Yes, if you are comfortable speaking live and accept a rough result. For a polished, branded video you will need editing or a demo video maker."],
+    ["Is a demo video maker the same as an interactive demo tool?", "No. An interactive demo lets the viewer click through screenshots. A demo video maker produces a narrated video."],
+    ["Do I still need to record my screen?", "Yes. The recording is the raw footage that the demo video maker builds on."],
+  ],
+  related: ["demoripple-vs-loom-for-product-demo-videos", "how-to-make-a-saas-product-demo-video-2026", "product-demo-video-vs-interactive-product-tour"],
+},
+{
+  slug: "product-demo-video-vs-interactive-product-tour",
+  date: "2026-12-06", cat: "Compare and choose",
+  title: "Product demo video vs interactive product tour",
+  h1: "Product demo video vs interactive product tour: when to use each",
+  desc: "A product demo video and an interactive product tour do different jobs. Compare them by viewer control, effort, upkeep and best use, and decide which to build first.",
+  answer: "A product demo video is a narrated recording the viewer watches. An interactive product tour lets the viewer click through screens at their own pace. Use a video when you want to explain a story and show a result quickly. Use an interactive tour when viewers want to explore and try the flow themselves.",
+  sections: [
+    ["What each one is", `<p>A <strong>demo video</strong> is linear: you control the order, pace and message. A <strong>product tour</strong> is interactive: the viewer clicks hotspots or steps through screens, often built from screenshots or captured pages.</p>`],
+    ["Side by side", `<table><thead><tr><th></th><th>Demo video</th><th>Interactive tour</th></tr></thead><tbody><tr><td>Viewer control</td><td>Press play, pause, skip</td><td>Click through at their pace</td></tr><tr><td>Storytelling</td><td>Strong: voice, pacing, emphasis</td><td>Weaker: viewer may skip around</td></tr><tr><td>Reach</td><td>Plays anywhere video plays, including social and email</td><td>Needs an embed or link and a tour viewer</td></tr><tr><td>Effort to build</td><td>Record once, write a script</td><td>Capture each step and add hotspots</td></tr><tr><td>Updating</td><td>Re-record the changed part and re-render</td><td>Recapture the changed screens</td></tr><tr><td>Best for</td><td>Homepage, outreach, launches, ads</td><td>Evaluation by people who want to explore</td></tr></tbody></table>`],
+    ["When a video is the better first choice", `<ul><li>Strangers need a clear explanation in under two minutes.</li><li>You want to post it on social channels or in email.</li><li>Your product value is easiest to see in motion, such as a workflow or a report being built.</li></ul>`],
+    ["When a tour is the better first choice", `<ul><li>Buyers are evaluating and want to try the flow without signing up.</li><li>The product has many paths, and different people care about different parts.</li><li>You want to collect data on which steps viewers click.</li></ul>`],
+    ["Use them together", `<p>A short video on the homepage explains the product. A tour deeper in the site lets evaluators explore. Start with the video, because the same recording and script help you everywhere. See the <a href="/learn/how-to-make-a-saas-product-demo-video-2026">demo video guide</a> and <a href="/learn/marketing-demo-vs-tutorial-video-which-to-make">marketing demo vs tutorial</a>.</p>`],
+    ["Where Demoripple fits", `<p>Demoripple makes the video. It does not build clickable tours. Upload a recording, approve the script, and it renders a narrated, branded video. Always review the finished video before publishing.</p>`],
+  ],
+  faq: [
+    ["Is an interactive demo better than a video?", "Neither is better for every case. A video tells a story quickly. An interactive tour suits viewers who want to explore."],
+    ["Which is faster to make?", "A video from one recording and a short script is usually faster than capturing and annotating every step of a tour."],
+    ["Can I use a video inside a product tour?", "Yes. Many teams put a short video at the start of a tour to explain the goal."],
+    ["Do product tours work on social media?", "Videos do. Interactive tours need a link and a viewer, so they fit a website better."],
+  ],
+  related: ["screen-recorder-vs-demo-video-maker", "marketing-demo-vs-tutorial-video-which-to-make", "how-to-make-a-saas-product-demo-video-2026"],
+},
+{
+  slug: "how-to-write-a-product-demo-script-from-a-screen-recording",
+  date: "2026-12-06", cat: "Scripts and voice",
+  title: "How to write a demo script from a screen recording",
+  h1: "How to write a product demo script from a screen recording",
+  desc: "How to write a product demo script from a screen recording: watch and mark steps, write one line per screen change, turn clicks into benefits, check timing and read it aloud.",
+  answer: "To write a demo script from a screen recording, watch the recording and list each screen change with its timestamp, write one short spoken line for each, turn each click into a benefit, keep the total near 150 words per minute of video, then read the script aloud while playing the footage and trim any line that runs long.",
+  sections: [
+    ["1. Watch and mark the steps", `<p>Play the recording once without writing. Then play it again and note each moment where something meaningful changes: a new screen, a result appearing, a dialog opening. Write down the timestamp and a plain description, such as "0:14 report filters applied". These are your scenes.</p>`],
+    ["2. Write one line per scene", `<p>For each scene write a single sentence you could say in one breath. Start with what the viewer gets, then what you do. Compare "Click Export" with "Send the report to your team in one click." The second says why the click matters.</p>`],
+    ["3. Add a hook and a close", `<p>Before the first scene, add one line that names the viewer's problem. After the last scene, add one call to action. Use the structure in the <a href="/learn/product-demo-script-template-for-saas">script template</a> if you want a ready-made frame.</p>`],
+    ["4. Check the timing", `<p>A comfortable speaking pace is roughly 140 to 160 words per minute. Count the words in each scene and compare them with the length of that part of the recording. Fifteen words need about six seconds. If a line is too long, cut words, not speed.</p>`],
+    ["5. Read it aloud over the footage", `<p>Play the recording and read the script as it plays. Mark lines that arrive too early or too late, awkward phrases and anywhere you stumble. Spoken language is shorter and plainer than written language, so rewrite anything that sounds like a document.</p>`],
+    ["6. Check facts and names", `<p>Check every feature name and claim against the product. Write how to pronounce unusual names if you will use an AI voice. See <a href="/learn/how-to-add-ai-voiceover-to-a-screen-recording">adding an AI voiceover</a> for what to listen for.</p>`],
+    ["Letting a tool draft it", `<p>Demoripple does steps 1 and 2 for you: it looks at the recording, drafts a script for each scene using your product notes, and lets you edit and approve every line before anything is voiced. You can request up to two rewrites with your own instructions. AI drafts can contain mistakes, so the checks in steps 5 and 6 are still yours to do.</p>`],
+  ],
+  faq: [
+    ["How many words should a demo script have?", "About 150 words per minute of video at a comfortable pace, so a 60 second demo needs roughly 150 words."],
+    ["Should the script describe clicks or benefits?", "Describe the benefit, and mention the click only when the viewer needs to know where to go."],
+    ["Can AI write a demo script from a recording?", "It can draft one from what appears on screen. Review every line for accuracy before you use it."],
+    ["How do I make the script sound natural?", "Use short spoken sentences, read the script aloud over the footage and rewrite anything that sounds written."],
+  ],
+  related: ["product-demo-script-template-for-saas", "how-to-add-ai-voiceover-to-a-screen-recording", "how-long-should-a-product-demo-video-be"],
+},
+{
+  slug: "what-makes-a-good-product-demo-video",
+  date: "2026-12-06", cat: "Make a demo",
+  title: "What makes a good product demo video",
+  h1: "What makes a good product demo video: seven traits to check",
+  desc: "What makes a good product demo video: one clear goal, a fast opening, real results, a steady pace, readable screens, consistent branding and one call to action.",
+  answer: "A good product demo video has one clear goal for one kind of viewer, opens with the viewer's problem, shows a real result, moves at a steady pace, keeps text readable on small screens, looks like your brand and ends with a single call to action. It is as short as it can be while still doing its job.",
+  sections: [
+    ["1. One goal, one viewer", `<p>Good demos can say who they are for and what the viewer should do next in one sentence. Weak demos try to please everyone and end up explaining nothing in particular.</p>`],
+    ["2. A fast, relevant opening", `<p>The first few seconds should name a problem the viewer recognises. Skip long logo animations and welcome speeches. Put the most useful moment early and save details for later.</p>`],
+    ["3. A real result on screen", `<p>People remember outcomes, not menus. Show the finished report, the sent message or the saved time, not only the path to it. Realistic demo data makes results believable.</p>`],
+    ["4. A steady pace", `<p>A comfortable speaking pace is roughly 140 to 160 words per minute, with short pauses between ideas. The cursor should move slowly, and the screen should hold still long enough to read. See the <a href="/learn/how-to-record-your-screen-for-a-product-demo">recording tips</a>.</p>`],
+    ["5. Readable on a phone", `<p>Zoom the interface so text is legible at small sizes, crop away unneeded space and add captions for people watching without sound. The <a href="/learn/how-to-add-captions-to-a-product-demo-video">captions guide</a> covers the options.</p>`],
+    ["6. It looks like you", `<p>Use your logo, colours and tone, and keep them the same across videos. Consistency makes a small company look established. The <a href="/blog/why-your-demo-video-should-look-like-your-brand">post on brand-consistent demos</a> goes deeper.</p>`],
+    ["7. One call to action", `<p>End with a single next step: start a trial, book a call or read a guide. Two or three competing asks lower the chance the viewer does any of them.</p>`],
+    ["Run the full check", `<p>When the video is ready, go through the <a href="/learn/product-demo-video-checklist-before-you-publish">pre-publish checklist</a>. If an AI tool helped write the script or the voice, check the finished video carefully, because AI output can contain mistakes.</p>`],
+  ],
+  faq: [
+    ["What is the most important part of a product demo video?", "A clear goal for one kind of viewer. Everything else follows from it."],
+    ["How long should a good demo be?", "As short as it can be while doing its job. For a homepage that is usually 30 to 90 seconds, as a rule of thumb."],
+    ["Should a demo video include a voiceover?", "Usually yes, with captions for people who watch without sound."],
+    ["Do good demos always show the whole product?", "No. They show one flow that leads to a clear result."],
+  ],
+  related: ["product-demo-video-checklist-before-you-publish", "how-to-make-a-saas-product-demo-video-2026", "how-long-should-a-product-demo-video-be"],
+},
+{
+  slug: "reuse-one-screen-recording-for-multiple-demo-videos",
+  date: "2026-12-06", cat: "Make a demo",
+  title: "How to reuse one screen recording for several videos",
+  h1: "How to reuse one screen recording for several demo videos",
+  desc: "How to get several demo videos from one screen recording: a short homepage demo, a longer tutorial, a sales clip and a feature video, each with its own script.",
+  answer: "Record one clean pass through a flow, then write a separate script for each use: a 60 second marketing demo, a longer tutorial, a short outreach clip and a feature announcement. Keep the footage the same and change the words, the length and the ending. That gives you several videos for the effort of one recording.",
+  sections: [
+    ["Why this works", `<p>Recording is often the slowest part. Because narration is added afterwards, the same silent footage can support several scripts. You change what the viewer hears and where the video ends, not the clicks.</p>`],
+    ["Four videos from one recording", `<table><thead><tr><th>Video</th><th>Length</th><th>What changes in the script</th></tr></thead><tbody><tr><td>Homepage demo</td><td>45 to 90 seconds</td><td>Benefit-led, ends with "start free"</td></tr><tr><td>Tutorial</td><td>2 to 5 minutes</td><td>Every step, ends by confirming the task is done</td></tr><tr><td>Outreach clip</td><td>45 to 60 seconds</td><td>Opens with the prospect's problem, ends with one ask</td></tr><tr><td>Feature announcement</td><td>30 to 60 seconds</td><td>Opens with what is new</td></tr></tbody></table><p>See the lengths explained in <a href="/learn/how-long-should-a-product-demo-video-be">how long should a demo video be</a>.</p>`],
+    ["Record with reuse in mind", `<ul><li>Do the flow slowly and completely, including the finish.</li><li>Pause after each important action so you can hold or trim it.</li><li>Use neutral demo data that suits several audiences.</li><li>Keep the original file and a note of what each section shows.</li></ul>`],
+    ["Write each script separately", `<p>Do not trim one script into another. Start each from its own goal, using the <a href="/learn/how-to-write-a-product-demo-script-from-a-screen-recording">script-from-recording method</a>. A marketing demo and a tutorial need different words even when the clicks are identical, as explained in <a href="/learn/marketing-demo-vs-tutorial-video-which-to-make">marketing demo vs tutorial</a>.</p>`],
+    ["Know when to re-record", `<p>Re-record when the interface changes in the steps you show, when you rename features or when the demo data looks outdated. A small change in one part may need only that part re-recorded.</p>`],
+    ["With Demoripple", `<p>Upload the recording once and create a script for each purpose, with your product notes and brand kit applied each time. Plans are priced by the minutes of finished video: Starter is ₹499 per month for 10 minutes and Pro is ₹1,499 for 45, so short videos fit more of them in a month. Check each rendered video before you share it.</p>`],
+  ],
+  faq: [
+    ["Can I use one recording for a demo and a tutorial?", "Yes. Use the same footage with two scripts: a short benefit-led one and a longer step-by-step one."],
+    ["How many videos can I get from one recording?", "Three or four is realistic: homepage, tutorial, outreach and feature announcement."],
+    ["When should I re-record?", "When the interface or product naming changes in the steps you show."],
+    ["Does reusing footage hurt quality?", "No, as long as the footage is clean and the script fits the new purpose."],
+  ],
+  related: ["how-to-write-a-product-demo-script-from-a-screen-recording", "how-to-record-your-screen-for-a-product-demo", "marketing-demo-vs-tutorial-video-which-to-make"],
+},
 ];
 
 const bySlug = Object.fromEntries(PAGES.map((p) => [p.slug, p]));
@@ -172,7 +468,7 @@ pre{white-space:pre-wrap;background:#0B3B45;color:#EEF7F7;padding:16px;border-ra
 .rel li{margin:.3em 0}`;
 const FAVICON = `<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">`;
 const nav = `<div class="top"><a href="/">← Demoripple</a><a href="/learn" style="margin-left:auto;padding:12px 6px">Guides</a><a href="${CTA_HREF}" style="background:#FF7A59;color:#0B3B45;padding:10px 16px;border-radius:12px;font-weight:800">${CTA_TEXT}</a></div>`;
-const foot = `<footer><a href="/about">About</a> · <a href="/learn">Guides</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · Demoripple</footer>`;
+const foot = `<footer><a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/learn">Guides</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · Demoripple</footer>`;
 const head = (url, title, desc, ld) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Demoripple</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow,max-image-preview:large">
@@ -188,14 +484,14 @@ mkdirSync(join(root, "learn"), { recursive: true });
 for (const p of PAGES) {
   const url = `${SITE}/learn/${p.slug}`;
   const ld = { "@context": "https://schema.org", "@graph": [
-    { "@type": "Article", "@id": url + "#article", headline: p.h1, description: p.desc, url, mainEntityOfPage: url, datePublished: DATE, dateModified: DATE, inLanguage: "en", image: SITE + "/og.png", author: { "@type": "Organization", name: "Demoripple", url: SITE }, publisher: { "@type": "Organization", name: "Demoripple", url: SITE } },
+    { "@type": "Article", "@id": url + "#article", headline: p.h1, description: p.desc, url, mainEntityOfPage: url, datePublished: p.date || DATE, dateModified: p.date || DATE, inLanguage: "en", image: SITE + "/og.png", author: { "@type": "Organization", name: "Demoripple", url: SITE }, publisher: { "@type": "Organization", name: "Demoripple", url: SITE } },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Demoripple", item: SITE + "/" },
       { "@type": "ListItem", position: 2, name: "Guides", item: SITE + "/learn" },
       { "@type": "ListItem", position: 3, name: p.h1, item: url } ] },
     { "@type": "FAQPage", mainEntity: p.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ] };
-  const body = `<h1>${esc(p.h1)}</h1><p class="muted">Updated ${DATE} · By Demoripple</p>
+  const body = `<h1>${esc(p.h1)}</h1><p class="muted">Updated ${p.date || DATE} · By Demoripple</p>
 <div class="answer"><strong>Short answer:</strong> ${p.answer}</div>
 ${p.sections.map(([h, html]) => `<h2>${esc(h)}</h2>\n${html}`).join("\n")}
 ${cta("Want the video without the editing?")}
@@ -211,16 +507,16 @@ ${foot}
 
 // Index page
 const idxUrl = SITE + "/learn";
-const idxDesc = "Practical guides to making SaaS product demo videos: scripts, length, voiceover, and the difference between a marketing demo and a tutorial.";
+const idxDesc = "Practical guides to making SaaS product demo videos: recording, scripts, length, voiceover, captions, onboarding, feature announcements and sales outreach.";
 const idxLd = { "@context": "https://schema.org", "@type": "CollectionPage", name: "Demoripple guides", url: idxUrl, description: idxDesc, inLanguage: "en", hasPart: PAGES.map((p) => ({ "@type": "Article", headline: p.h1, url: `${SITE}/learn/${p.slug}` })) };
-writeFileSync(join(root, "learn.html"), head(idxUrl, "Guides to making product demo videos", idxDesc, idxLd).replace('og:type" content="article"', 'og:type" content="website"') + `<h1>Guides to making product demo videos</h1><p>Practical, step-by-step guides for SaaS founders and small teams.</p><ul class="rel">${PAGES.map((p) => `<li><a href="/learn/${p.slug}"><strong>${esc(p.h1)}</strong></a><br><span class="muted">${esc(p.desc)}</span></li>`).join("")}</ul>${cta("Ready to make your first demo?")}${foot}</main></body></html>\n`);
+writeFileSync(join(root, "learn.html"), head(idxUrl, "Guides to making product demo videos", idxDesc, idxLd).replace('og:type" content="article"', 'og:type" content="website"') + `<h1>Guides to making product demo videos</h1><p>Practical, step-by-step guides for SaaS founders and small teams.</p>${[...new Set(PAGES.map((p) => p.cat || "Make a demo"))].map((c) => `<h2>${esc(c)}</h2><ul class="rel">${PAGES.filter((p) => (p.cat || "Make a demo") === c).map((p) => `<li><a href="/learn/${p.slug}"><strong>${esc(p.h1)}</strong></a><br><span class="muted">${esc(p.desc)}</span></li>`).join("")}</ul>`).join("")}${cta("Ready to make your first demo?")}${foot}</main></body></html>\n`);
 console.log("Wrote learn.html");
 
 // Sitemap: keep the existing entries, add or refresh the guide URLs.
 import { readFileSync } from "node:fs";
 const smPath = join(root, "sitemap.xml");
 let sm = readFileSync(smPath, "utf8").replace(/\s*<url><loc>https:\/\/demoripple\.app\/learn[^<]*<\/loc>.*?<\/url>/g, "");
-const entries = [`${SITE}/learn`, ...PAGES.map((p) => `${SITE}/learn/${p.slug}`)].map((u) => `  <url><loc>${u}</loc><lastmod>${DATE}</lastmod><changefreq>monthly</changefreq><priority>${u.endsWith("/learn") ? "0.7" : "0.8"}</priority></url>`).join("\n");
+const entries = [`${SITE}/learn`, ...PAGES.map((p) => `${SITE}/learn/${p.slug}`)].map((u) => `  <url><loc>${u}</loc><lastmod>${(PAGES.find((p) => u.endsWith("/" + p.slug)) || {}).date || DATE}</lastmod><changefreq>monthly</changefreq><priority>${u.endsWith("/learn") ? "0.7" : "0.8"}</priority></url>`).join("\n");
 sm = sm.replace("</urlset>", entries + "\n</urlset>");
 writeFileSync(smPath, sm);
 console.log("Updated sitemap.xml");

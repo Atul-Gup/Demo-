@@ -7,7 +7,7 @@ import { sampleFrames } from "./sample.js";
 import { labelFrames } from "./label.js";
 import { loadKnowledge } from "./knowledge.js";
 import { voiceScenes } from "./voice.js";
-import { VOICES } from "./voices.js";
+import { listVoices, findVoice } from "./voices.js";
 import { renderDraft } from "./render.js";
 import { autoCrop } from "./autocrop.js";
 
@@ -40,17 +40,17 @@ if (cmd === "autocrop" && video) {
     });
 } else if (cmd === "render" && video) {
   // video arg = project dir; rest[0] = recording; rest[1] = speaker
-  const out = await renderDraft({ projectDir: video, rec: rest[0], speaker: rest[1] ?? "shubh", zoom: rest[2] as "off" | "push" | undefined });
+  const out = await renderDraft({ projectDir: video, rec: rest[0], speaker: rest[1] ?? "", zoom: rest[2] as "off" | "push" | undefined });
   console.log("wrote", out);
 } else if (cmd === "voices") {
-  for (const v of VOICES) console.log(`${v.id.padEnd(18)} ${v.label.padEnd(10)} ${v.languages.join(",")}`);
+  listVoices().then((vs) => vs.forEach((v) => console.log(`${v.id.padEnd(34)} ${v.label.padEnd(14)} ${v.recommended ? "*" : " "} ${v.useCases ?? ""}`)));
 } else if (cmd === "voice" && video) {
   // video arg = recording base name; rest[0] = speaker
   (async () => {
     const sbPath = join("output", video, "storyboard.json");
     const sb = JSON.parse(readFileSync(sbPath, "utf8"));
-    const speaker = rest[0] ?? "shubh";
-    const audio = await voiceScenes(sb.scenes, join("output", video, `audio_${speaker}`), { speaker, language: "en-IN" });
+    const speaker = (await findVoice(rest[0] ?? "")).speaker;
+    const audio = await voiceScenes(sb.scenes, join("output", video, `audio_${speaker}`), { speaker });
     let total = 0;
     for (const a of audio) {
       const sc = sb.scenes.find((s: { id: string }) => s.id === a.id);

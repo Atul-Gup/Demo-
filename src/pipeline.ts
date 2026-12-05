@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { execFileP, writeJsonAtomic } from "./safe.js";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sampleFrames } from "./sample.js";
@@ -8,7 +9,7 @@ import { labelFrames } from "./label.js";
 import { loadKnowledge } from "./knowledge.js";
 import { writeStoryboard, validate, type Storyboard } from "./script.js";
 import { autoCrop } from "./autocrop.js";
-import { audioMs, sarvamTts } from "./voice.js";
+import { audioMs, elevenTts, TTS_MODEL } from "./voice.js";
 import { findVoice } from "./voices.js";
 import { renderDraft, type ZoomMode } from "./render.js";
 
@@ -21,17 +22,17 @@ export const PROJECTS_DIR = process.env.DATA_DIR ? join(process.env.DATA_DIR, "p
 export const projectPath = (p: string) => join(PROJECTS_DIR, p);
 export const outPath = (p: string, rec: string) => join(projectPath(p), "output", rec);
 const readJson = <T>(f: string): T => JSON.parse(readFileSync(f, "utf8")) as T;
-const writeJson = (f: string, v: unknown) => writeFileSync(f, JSON.stringify(v, null, 2));
+const writeJson = writeJsonAtomic;
 
 export function videoDurationMs(file: string): number {
   return Math.round(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString()) * 1000);
 }
 
 /** Normalize any uploaded video to constant 30 fps H.264 MP4 (fixes variable frame rate recordings). */
-export function ingest(inputFile: string, outputFile: string, log: Log, trim?: { start?: number; end?: number }) {
+export async function ingest(inputFile: string, outputFile: string, log: Log, trim?: { start?: number; end?: number }) {
   log("Preparing your video", 20);
   const cut = [...(trim?.start && trim.start > 0 ? ["-ss", String(trim.start)] : []), ...(trim?.end && trim.end > (trim.start ?? 0) ? ["-to", String(trim.end)] : [])];
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", inputFile, ...cut, "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", outputFile]);
+  await execFileP("ffmpeg", ["-v", "error", "-y", "-i", inputFile, ...cut, "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", outputFile]);
 }
 
 export async function compileKnowledge(project: string, log: Log): Promise<string> {
@@ -83,6 +84,8 @@ export async function analyzeRecording(project: string, rec: string, log: Log) {
 export interface ScriptOptions {
   targetSeconds: number;
   tone: string;
+  /** "English" (default) or "Hinglish": English narration with natural Hindi words and phrases mixed in. */
+  language?: "English" | "Hinglish";
   type: "marketing_demo" | "tutorial";
   /** The customer's own instructions for the script (what to focus on, skip, audience). Kept for every revision. */
   brief?: string;
@@ -102,7 +105,7 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   if (attempts >= MAX_SCRIPT_ATTEMPTS) throw new Error("You have used both change requests for this script. Approve it to continue.");
   const feedback = opts.feedback?.trim();
   if (prev && !feedback) throw new Error("Describe what you want changed.");
-  if (prev) { opts = { ...opts, type: prev.options?.type ?? opts.type, targetSeconds: prev.options?.targetSeconds ?? opts.targetSeconds, tone: prev.options?.tone ?? opts.tone, brief: prev.options?.brief ?? opts.brief }; }
+  if (prev) { opts = { ...opts, type: prev.options?.type ?? opts.type, targetSeconds: prev.options?.targetSeconds ?? opts.targetSeconds, tone: prev.options?.tone ?? opts.tone, language: prev.options?.language ?? opts.language, brief: prev.options?.brief ?? opts.brief }; }
   // Free-trial accounts get scripts from the recording alone; product knowledge is part of the paid plan.
   if (useKnowledge) log("Reading your product knowledge", 10); else log("Reading your recording", 10);
   const knowledge = useKnowledge ? await compileKnowledge(project, log) : "";
@@ -112,7 +115,7 @@ export async function generateScript(project: string, rec: string, opts: ScriptO
   log(feedback ? "Rewriting the script with your changes" : "Writing the script", 35);
   const { storyboard, usage } = await writeStoryboard({
     brand, knowledge, observedSteps: steps, videoDurationMs: dur,
-    type: opts.type, targetSeconds: opts.targetSeconds, tone: opts.tone, brief: opts.brief?.trim().slice(0, 1000) || undefined, language: "English",
+    type: opts.type, targetSeconds: opts.targetSeconds, tone: opts.tone, brief: opts.brief?.trim().slice(0, 1000) || undefined, language: opts.language === "Hinglish" ? "Hinglish" : "English",
     previous: prev ? { headline: prev.headline, scenes: prev.scenes, flags: prev.flags } : undefined, feedback,
   });
   const problems = validate(storyboard, dur, opts.targetSeconds);
@@ -135,7 +138,7 @@ export function approveScript(project: string, rec: string, edits: EditedScene[]
   for (const e of edits) {
     const sc = sb.scenes.find((s) => s.id === e.id);
     if (!sc) continue;
-    if (e.narration.trim() && e.narration.trim() !== sc.narration.trim()) { sc.narration = e.narration.trim(); sc.grounded = sc.grounded; edited.push(e.id); }
+    if (e.narration.trim() && e.narration.trim() !== sc.narration.trim()) { sc.narration = e.narration.trim(); delete (sc as { caption?: string }).caption; sc.grounded = sc.grounded; edited.push(e.id); }
     if (e.title !== undefined && e.title !== sc.title) { sc.title = e.title; edited.push(e.id); }
   }
   sb.approved = true;
@@ -151,7 +154,7 @@ export async function voiceLines(project: string, rec: string, voiceId: string, 
   const out = outPath(project, rec);
   const sb = readJson<Storyboard & { approved?: boolean }>(join(out, "storyboard.json"));
   if (!sb.approved) throw new Error("Approve the script before generating the voice.");
-  const voice = findVoice(voiceId);
+  const voice = await findVoice(voiceId);
   const dir = join(out, `audio_${voice.speaker}`);
   mkdirSync(dir, { recursive: true });
   const manifestFile = join(dir, "manifest.json");
@@ -161,11 +164,11 @@ export async function voiceLines(project: string, rec: string, voiceId: string, 
   for (const sc of sb.scenes) {
     log(`Recording the voice-over (${++n} of ${sb.scenes.length})`, 5 + Math.round((35 * (n - 1)) / sb.scenes.length));
     const file = join(dir, `${sc.id}.wav`);
-    const h = hash(sc.narration + voice.speaker);
+    const h = hash(sc.narration + voice.speaker + TTS_MODEL);
     if (manifest[sc.id] === h && existsSync(file)) log(`${sc.id}: unchanged, reusing audio`);
     else {
       log(`${sc.id}: generating voice`);
-      writeFileSync(file, await sarvamTts(sc.narration, { speaker: voice.speaker, language: "en-IN" }));
+      writeFileSync(file, await elevenTts(sc.narration, { speaker: voice.speaker }));
       manifest[sc.id] = h;
     }
     scenes.push({ ...sc, audio: { file, duration_ms: audioMs(file), speaker: voice.speaker } });
@@ -187,5 +190,5 @@ export async function renderVideo(project: string, rec: string, voiceId: string,
 }
 
 export async function voicePreview(text: string, voiceId: string): Promise<Buffer> {
-  return sarvamTts(text, { speaker: findVoice(voiceId).speaker, language: "en-IN" });
+  return elevenTts(text, { speaker: (await findVoice(voiceId)).speaker });
 }
