@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demoripple app: redesign preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens (dark is the default; light = the current Still Water look) ---------- */
+:root{--bg:#06232A;--glow:#0E7C8666;--s1:rgba(255,255,255,.05);--s2:rgba(255,255,255,.09);--side:#041A20;--line:rgba(255,255,255,.12);--txt:#EAF6F6;--mut:#9FC4C8;--soft:#B4D3D6;--acc:#35C1CC;--accT:#A8F2F7;--coral:#FF7A59;--onCoral:#2A0E05;--ok:#7BE0A4;--inp:rgba(255,255,255,.06);--shadow:0 40px 100px -40px #000}
+body.light{--bg:#EEF7F7;--glow:#0E7C8622;--s1:#fff;--s2:#E3F1F1;--side:#fff;--line:#CFE3E4;--txt:#0B3B45;--mut:#4B7380;--soft:#31606C;--acc:#0E7C86;--accT:#0B6670;--onCoral:#0B3B45;--ok:#0E7C86;--inp:#fff;--shadow:0 30px 70px -40px #0B3B4566}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh;padding-top:46px}
+a{color:inherit;text-decoration:none}button{font-family:inherit}
+.mono{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+/* review bar (not part of the design) */
+.rv{position:fixed;top:0;left:0;right:0;z-index:100;height:46px;background:#000;color:#cfe;display:flex;gap:6px;align-items:center;padding:0 14px;font-size:12.5px;overflow-x:auto;white-space:nowrap}
+.rv b{color:#FF9A7E;margin-right:6px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.1em}
+.rv a,.rv button{color:#cfe;border:1px solid #ffffff30;background:transparent;border-radius:99px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.rv a.on{background:#fff;color:#000}.rv .sp{flex:1}
+/* logo */
+.logo{font-weight:800;letter-spacing:-.03em;line-height:1;display:inline-flex;align-items:center;color:var(--txt)}.logo .lo{width:.88em;height:.88em;margin:0 .03em}
+.logo .lo .o1{stroke:var(--acc);stroke-opacity:.45}.logo .lo .o2{stroke:var(--acc)}
+/* buttons / inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 22px;border-radius:99px;font-weight:700;font-size:14.5px;border:1px solid transparent;cursor:pointer;transition:.2s;background:transparent;color:var(--txt)}
+.btn.pri{background:var(--coral);color:var(--onCoral);box-shadow:0 10px 30px -12px #FF7A59cc}.btn.pri:hover{transform:translateY(-2px)}
+.btn.gh{border-color:var(--line);background:var(--s1)}.btn.gh:hover{border-color:var(--acc)}.btn.sm{min-height:38px;padding:7px 16px;font-size:13.5px}.btn.full{width:100%}
+.in,select.in{width:100%;min-height:46px;border:1px solid var(--line);background:var(--inp);color:var(--txt);border-radius:14px;padding:11px 16px;font:500 15px 'Plus Jakarta Sans',sans-serif}
+.in:focus{outline:2px solid var(--acc);outline-offset:1px}label.lb{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 6px}
+.tag{display:inline-flex;align-items:center;gap:6px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:99px;border:1px solid var(--line);color:var(--accT);background:var(--s1)}
+.tag.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.tag.warn{color:#FFC27A;border-color:#FFC27A66}
+.card{border:1px solid var(--line);border-radius:22px;background:var(--s1);padding:26px;box-shadow:var(--shadow)}
+.card h3{font-size:19px;letter-spacing:-.02em;margin-bottom:4px}.sub{color:var(--mut);font-size:14px}
+.screen{display:none}.screen.on{display:block}
+/* ---------- auth ---------- */
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:calc(100vh - 46px)}
+.auth .form{display:flex;align-items:center;justify-content:center;padding:40px 28px}.auth .fi{width:100%;max-width:400px}
+.auth h1{font-size:34px;letter-spacing:-.04em;line-height:1.1;margin:30px 0 8px}.auth .form p.sub{margin-bottom:22px}
+.g{display:flex;align-items:center;justify-content:center;gap:10px}.or{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--mut);font-size:12.5px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.field{margin-bottom:14px}.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--soft);margin:6px 0 16px}.chk input{margin-top:3px;accent-color:#FF7A59;width:18px;height:18px}.chk a{color:var(--accT);text-decoration:underline}
+.swap{margin-top:20px;font-size:14px;color:var(--mut)}.swap a{color:var(--accT);font-weight:700}
+.art{position:relative;overflow:hidden;background:radial-gradient(circle at 70% 20%,#0E7C86aa,#0B3B45 55%,#06232A);display:flex;align-items:center;justify-content:center;padding:40px}
+body.light .art{background:radial-gradient(circle at 70% 20%,#C9E8EA,#EEF7F7 65%)}
+.art .r{position:absolute;border:1px solid #35C1CC44;border-radius:50%;left:60%;top:30%;transform:translate(-50%,-50%);animation:rp 9s linear infinite}
+.art .r:nth-child(1){width:500px;height:500px}.art .r:nth-child(2){width:800px;height:800px;animation-delay:-3s}.art .r:nth-child(3){width:1100px;height:1100px;animation-delay:-6s}
+@keyframes rp{0%{opacity:0;scale:.6}25%{opacity:1}100%{opacity:0;scale:1.1}}
+.art .in2{position:relative;max-width:460px}.art h2{font-size:34px;letter-spacing:-.04em;line-height:1.08;margin:28px 0 16px}
+.art li{list-style:none;display:flex;gap:10px;margin:9px 0;color:var(--soft);font-size:15px}.art li:before{content:"✓";color:var(--coral);font-weight:800}
+.mini{border:1px solid var(--line);border-radius:18px;background:var(--s1);backdrop-filter:blur(8px);padding:16px;box-shadow:var(--shadow)}
+.mini .sl{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-top:8px;background:var(--s1)}.mini .sl.up{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+/* ---------- app shell ---------- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 46px)}
+.side{background:var(--side);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:46px;height:calc(100vh - 46px);overflow:auto}
+.side .logo{font-size:22px;padding:2px 10px 18px}
+.nv{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;color:var(--soft);font-weight:600;font-size:14.5px;min-height:44px;transition:.2s}.nv:hover{background:var(--s1);color:var(--txt)}
+.nv.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--txt);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}.nv svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side .mono{padding:16px 14px 6px}
+.meter{margin-top:auto;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--s1)}.meter b{font-size:14px}.bar{height:8px;border-radius:99px;background:var(--s2);overflow:hidden;margin:10px 0 8px}.bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--coral))}
+.meter .sub{font-size:12.5px}.foot{font-size:12px;color:var(--mut);padding:12px 10px 0}.foot a{text-decoration:underline;margin-right:8px}
+.main{min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:0 36px;height:62px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut);background:color-mix(in srgb,var(--bg) 85%,transparent);position:sticky;top:46px;z-index:5;backdrop-filter:blur(12px)}
+.top a:hover{color:var(--txt)}.top .cur{color:var(--txt);font-weight:600}.top .sp{flex:1}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--coral));display:grid;place-items:center;color:#06232A;font-weight:800;font-size:13px}
+.page{position:relative;padding:34px 36px 70px;max-width:1280px}
+.page:before{content:"";position:absolute;inset:0 0 auto 0;height:380px;background:radial-gradient(circle at 30% -20%,var(--glow),transparent 70%);pointer-events:none}
+.page>*{position:relative}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+.hd h1{font-size:34px;letter-spacing:-.04em;line-height:1.1}.hd .sub{margin-top:6px;font-size:15px}
+/* projects */
+.new{display:flex;gap:12px;align-items:center;margin-bottom:22px;flex-wrap:wrap}.new .in{flex:1;min-width:240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.pj{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--s1);transition:.3s;display:block}.pj:hover{border-color:var(--acc);transform:translateY(-4px)}
+.pj .im{height:130px;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%)}.pj .im .tag{position:absolute;left:12px;top:12px}
+.pj .bd{padding:16px 18px}.pj .bd b{font-size:16.5px}.pj.add{display:grid;place-items:center;min-height:220px;border-style:dashed;color:var(--mut);font-weight:600;text-align:center}
+.mark{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-weight:800;font-size:22px}
+/* tabs */
+.tabs{display:flex;gap:6px;margin:0 0 22px;border-bottom:1px solid var(--line)}.tabs button{background:none;border:0;color:var(--mut);font-weight:700;font-size:14.5px;padding:12px 18px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px}
+.tabs button.on{color:var(--txt);border-color:var(--coral)}
+.pane{display:none}.pane.on{display:block}
+.vrow{display:flex;align-items:center;gap:18px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--s1);margin-bottom:12px}.vrow .th{width:140px;aspect-ratio:16/9;border-radius:10px;background:radial-gradient(circle at 30% 20%,#0E7C86,#0B3B45);display:grid;place-items:center;flex:none}
+.vrow .th svg{width:30px;height:30px;fill:#fff}.vrow .m{flex:1}.vrow b{font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sw{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--inp)}.sw i{width:26px;height:26px;border-radius:8px;border:1px solid #ffffff44}.sw span{font:500 12px 'JetBrains Mono',monospace}
+.drop{border:1.5px dashed var(--line);border-radius:18px;padding:26px;text-align:center;color:var(--mut)}.doc{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px;background:var(--inp);font-size:14px}
+/* stepper */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.st{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:14px 18px;background:var(--s1)}.st.on{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent)}
+.st .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--s2);color:var(--txt);flex:none}.st.done .n{background:var(--acc);color:#06232A}.st.on .n{background:var(--coral);color:var(--onCoral)}
+.st b{display:block;font-size:15px}.st span{font-size:13px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start}
+.sc{display:flex;gap:16px;padding:16px 0;border-top:1px solid var(--line)}.sc:first-of-type{border-top:0}
+.sc .fr{width:150px;aspect-ratio:16/10;border-radius:10px;border:1px solid var(--line);background:linear-gradient(135deg,var(--s2),var(--s1));position:relative;flex:none;overflow:hidden}
+.sc .fr i{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--coral);color:var(--onCoral);font:800 12px 'Plus Jakarta Sans';display:grid;place-items:center}
+.sc .fr:after{content:"";position:absolute;left:14%;right:14%;bottom:16%;height:34%;border-radius:6px;background:var(--s2)}
+.sc .tx{flex:1;font-size:15px;line-height:1.55;transition:.4s}.sc .tx.up{color:var(--accT)}.sc small{display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{min-height:40px;border:1px solid var(--line);background:var(--s1);color:var(--txt);border-radius:99px;padding:7px 16px;font-weight:600;font-size:13.5px;cursor:pointer}.chip:hover{border-color:var(--acc)}.chip.on{background:var(--coral);color:var(--onCoral);border-color:var(--coral)}
+.ins{border:1.5px dashed var(--acc);border-radius:14px;padding:12px 16px;font:500 14px 'JetBrains Mono',monospace;color:var(--accT);min-height:46px;margin-bottom:14px}
+/* render */
+.vc{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.v{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--inp);cursor:pointer;min-width:190px}.v.on{border-color:var(--coral);box-shadow:0 0 0 3px #FF7A5922}
+.v i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--coral));flex:none}.v b{font-size:14px;display:block}.v span{font-size:12px;color:var(--mut)}
+.tp{border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--s1);cursor:pointer;transition:.2s}.tp:hover{border-color:var(--acc)}.tp.on{border-color:var(--coral);box-shadow:0 0 0 3px #FF7A5922}
+.tp .p{aspect-ratio:16/10;border-radius:9px;margin-bottom:8px;position:relative;overflow:hidden}.tp .p:after{content:"";position:absolute;left:16%;right:16%;top:24%;bottom:20%;border-radius:6px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3)}
+.tp b{font-size:14px;display:block}.tp span{font-size:12px;color:var(--mut);line-height:1.4;display:block}
+.vp{border-radius:14px;aspect-ratio:16/9;background:radial-gradient(circle at 30% 20%,#0E7C86,#0B3B45);display:grid;place-items:center;text-align:center;padding:16px;font-weight:800;font-size:19px;letter-spacing:-.02em;border:1px solid var(--line);color:#fff;position:relative;overflow:hidden}
+/* billing */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px}.plan{border:1px solid var(--line);border-radius:24px;padding:28px;background:var(--s1)}.plan.cur{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.amt{font-size:42px;font-weight:800;letter-spacing:-.04em;margin:8px 0}.amt small{font-size:14px;font-weight:500;color:var(--mut)}.plan ul{list-style:none;padding:0;margin:14px 0 20px;display:grid;gap:9px;font-size:14.5px;color:var(--soft)}.plan li:before{content:"✓ ";color:var(--coral);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font:500 11px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+@media(max-width:1000px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:6px;padding:12px}.side .mono,.meter,.foot,.side .btn.full{display:none}.side .logo{padding:6px 8px;flex:1 0 100%}.cols,.two,.plans,.auth{grid-template-columns:1fr}.art{display:none}.top{padding:0 18px}.page{padding:26px 18px 60px}.steps{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}.sc .fr{width:96px}.vrow{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="lg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="var(--acc)" stroke-opacity=".45" stroke-width="5"/><circle cx="32" cy="32" r="17" fill="none" stroke="var(--acc)" stroke-width="9"/><circle cx="32" cy="32" r="5.5" fill="#FF7A59"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></symbol>
+<symbol id="i-proj" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M9.5 9.5v10"/></symbol>
+<symbol id="i-brand" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.4 0 2-1 1.5-2-.6-1.3.3-2.5 1.7-2.5H17a4 4 0 004-4c0-5-4-9.5-9-9.5z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+<symbol id="i-vid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></symbol>
+<symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 6a3 3 0 010 5.8M17.5 14c2.2.4 3.5 2.2 3.5 5"/></symbol>
+</defs></svg>
+
+<div class="rv"><b>REVIEW PREVIEW</b><span>Screens:</span>
+<a href="#signin" data-s="signin">Sign in</a><a href="#signup" data-s="signup">Sign up</a><a href="#projects" data-s="projects">Projects</a><a href="#project" data-s="project">Project</a><a href="#script" data-s="script">Review script</a><a href="#render" data-s="render">Render</a><a href="#billing" data-s="billing">Plan and billing</a>
+<span class="sp"></span><span>Sample data</span><button id="theme">Switch to light look</button></div>
+
+<!-- ================= SIGN IN / SIGN UP ================= -->
+<template id="authT">
+<section class="auth">
+  <div class="form"><div class="fi">
+    <a class="logo" style="font-size:26px" href="#projects">dem<svg class="lo" viewBox="0 0 64 64"><use href="#lg"/></svg>ripple</a>
+    <h1 data-t="h">Sign in to Demoripple</h1><p class="sub" data-t="p">Pick up where you left off and keep making demo videos.</p>
+    <a class="btn gh full g" href="#projects"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</a>
+    <div class="or">or use your email</div>
+    <div class="field" data-up><label class="lb" for="nm">Your name</label><input class="in" id="nm" placeholder="Priya Sharma"></div>
+    <div class="field"><label class="lb" for="em">Email</label><input class="in" id="em" type="email" placeholder="you@company.com"></div>
+    <div class="field"><label class="lb" for="pw">Password</label><input class="in" id="pw" type="password" placeholder="At least 8 characters"></div>
+    <label class="chk" data-up><input type="checkbox"><span>I am 18 or older and I accept the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</span></label>
+    <a class="btn pri full" href="#projects" data-t="b">Sign in →</a>
+    <p class="swap" data-in><a href="#">Forgot your password?</a> &nbsp;·&nbsp; New here? <a href="#signup">Create an account</a></p>
+    <p class="swap" data-up>Already have an account? <a href="#signin">Sign in</a></p>
+  </div></div>
+  <aside class="art"><i class="r"></i><i class="r"></i><i class="r"></i>
+    <div class="in2">
+      <div class="mini"><div class="mono">Try it: one instruction</div><div class="sl up">Your analytics, in one dashboard.</div><div class="sl up">Filter any report in one click.</div><div class="sl up">Share it live.</div></div>
+      <h2>A branded demo video from one screen recording.</h2>
+      <ul><li>Script written from your recording and product notes</li><li>Change the whole script with one instruction</li><li>You approve every word before it is voiced</li><li>Your logo and colours on every video</li></ul>
+    </div></aside>
+</section></template>
+
+<!-- ================= APP SHELL (rendered for each app screen) ================= -->
+<template id="shellT">
+<div class="shell">
+  <aside class="side">
+    <a class="logo" href="#projects">dem<svg class="lo" viewBox="0 0 64 64"><use href="#lg"/></svg>ripple</a>
+    <a class="btn pri full" href="#script" style="margin-bottom:10px">+ New video</a>
+    <a class="nv" data-n="dash" href="#projects"><svg><use href="#i-dash"/></svg>Dashboard</a>
+    <a class="nv" data-n="projects" href="#projects"><svg><use href="#i-proj"/></svg>Projects</a>
+    <div class="mono">Demoripple</div>
+    <a class="nv" data-n="brand" href="#project"><svg><use href="#i-brand"/></svg>Brand kit</a>
+    <a class="nv" data-n="know" href="#project"><svg><use href="#i-doc"/></svg>Knowledge</a>
+    <a class="nv" data-n="videos" href="#project"><svg><use href="#i-vid"/></svg>Videos</a>
+    <div class="mono">Account</div>
+    <a class="nv" data-n="team" href="#billing"><svg><use href="#i-team"/></svg>Team</a>
+    <a class="nv" data-n="billing" href="#billing"><svg><use href="#i-card"/></svg>Plan and billing</a>
+    <div class="meter"><b>Starter plan</b><div class="bar"><i></i></div><div class="sub">4 of 10 minutes used this month</div></div>
+    <div class="foot"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">FAQ</a><a href="#">Support</a></div>
+  </aside>
+  <div class="main">
+    <div class="top"><span data-crumb></span><span class="sp"></span><a href="#signin" style="font-size:13.5px">Sign out</a><span class="av" title="Signed in">PS</span></div>
+    <div class="page" data-body></div>
+  </div>
+</div></template>
+
+<div id="app"></div>
+
+<!-- screen bodies -->
+<template id="b-projects">
+  <div class="hd"><div><h1>Projects <span class="tag">2 active</span></h1><p class="sub">One project per product. It holds the brand kit, product knowledge and your videos.</p></div><input class="in" style="width:260px" placeholder="Search projects…" aria-label="Search projects"></div>
+  <div class="card new"><input class="in" placeholder="New project name, for example Acme" aria-label="New project name"><a class="btn pri" href="#project">Create project</a></div>
+  <div class="grid">
+    <a class="pj" href="#project"><div class="im"><span class="tag ok">Has videos</span><span class="mark" style="background:#4455EE;color:#fff">A</span></div><div class="bd"><b>Acme Analytics</b><div class="sub">1 video</div></div></a>
+    <a class="pj" href="#project"><div class="im"><span class="tag ok">Has videos</span><span class="mark" style="background:#0B3B45;border:1px solid var(--line)"><svg viewBox="0 0 64 64" width="44" height="44"><use href="#lg"/></svg></span></div><div class="bd"><b>Demoripple</b><div class="sub">1 video</div></div></a>
+    <a class="pj add" href="#project"><div><div style="font-size:30px;line-height:1">+</div>New project</div></a>
+  </div>
+</template>
+
+<template id="b-project">
+  <div class="hd"><div><h1>Demoripple</h1><p class="sub">Brand kit, product knowledge and videos for this product.</p></div><a class="btn pri" href="#script">+ New video</a></div>
+  <div class="tabs" role="tablist"><button class="on" data-t="v">Videos</button><button data-t="b">Brand kit</button><button data-t="k">Knowledge</button></div>
+  <div class="pane on" data-p="v">
+    <a class="vrow" href="#script"><div class="th"><svg viewBox="0 0 24 24"><path d="M9 6l9 6-9 6z"/></svg></div><div class="m"><b>demoripple-walkthrough</b><div class="sub">About 56 seconds · 8 scenes · Voice: Adam</div></div><span class="tag ok">Rendered</span><span class="btn gh sm">Open</span></a>
+    <div class="card" style="text-align:center;padding:34px;border-style:dashed;box-shadow:none"><b style="font-size:17px">Make another video from this project</b><p class="sub" style="margin:6px 0 16px">It will use the brand kit and knowledge below.</p><a class="btn pri" href="#script">+ New video</a></div>
+  </div>
+  <div class="pane" data-p="b"><div class="two">
+    <div class="card"><h3>Identity</h3><p class="sub" style="margin-bottom:16px">Shown on the opening and closing screens.</p>
+      <div class="field"><label class="lb">Brand name</label><input class="in" value="Demoripple"></div><div class="field"><label class="lb">Tagline</label><input class="in" value="Turn a screen recording into a branded demo video"></div><div class="field"><label class="lb">Website</label><input class="in" value="https://demoripple.app"></div>
+      <label class="lb">Logo</label><div class="drop" style="padding:18px;display:flex;align-items:center;gap:14px;justify-content:center"><span class="mark" style="width:48px;height:48px;background:#0B3B45;border:1px solid var(--line)"><svg viewBox="0 0 64 64" width="34" height="34"><use href="#lg"/></svg></span>logo.png · <a style="color:var(--accT);text-decoration:underline" href="#">Replace</a></div></div>
+    <div class="card"><h3>Colours</h3><p class="sub" style="margin-bottom:16px">Carried through every template.</p>
+      <div class="three"><div class="sw"><i style="background:#0b3b45"></i><span>#0B3B45</span></div><div class="sw"><i style="background:#0e7c86"></i><span>#0E7C86</span></div><div class="sw"><i style="background:#eef7f7"></i><span>#EEF7F7</span></div><div class="sw"><i style="background:#0e7c86"></i><span>#0E7C86</span></div><div class="sw"><i style="background:#ff7a59"></i><span>#FF7A59</span></div></div>
+      <div class="field" style="margin-top:18px"><label class="lb">Font</label><select class="in"><option>Plus Jakarta Sans</option></select></div><a class="btn pri" href="#project">Save brand kit</a></div>
+  </div></div>
+  <div class="pane" data-p="k"><div class="two">
+    <div class="card"><h3>Product documents</h3><p class="sub">Notes, user manuals, pitch decks. Scripts use your real feature names.</p><div class="drop" style="margin-top:14px">Drop files here or <a style="color:var(--accT);text-decoration:underline" href="#">browse</a></div><div class="doc"><span>demoripple-product-notes.md</span><span class="sub">1 KB</span></div></div>
+    <div class="card"><h3>Links and notes</h3><div class="field" style="margin-top:12px"><label class="lb">Website or docs link</label><input class="in" value="https://demoripple.app"></div><div class="field"><label class="lb">Notes</label><textarea class="in" rows="4">Audience: software founders and product marketers.
+Tone: clear and friendly, no hype.</textarea></div><a class="btn pri" href="#project">Save knowledge</a></div>
+  </div></div>
+</template>
+
+<template id="b-script">
+  <div class="hd"><div><h1>demoripple-walkthrough</h1><p class="sub">Demoripple</p></div><a class="btn gh sm" href="#">Rename</a></div>
+  <div class="steps"><div class="st done"><span class="n">✓</span><div><b>Upload</b><span>Video and analysis</span></div></div><div class="st on"><span class="n">2</span><div><b>Review</b><span>Script and scenes</span></div></div><a class="st" href="#render"><span class="n">3</span><div><b>Render</b><span>Voice and final video</span></div></a></div>
+  <div class="cols">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px"><div><h3>Your script</h3><p class="sub">About 56 seconds · 3 scenes shown</p></div><span class="tag warn" id="stat">Needs approval</span></div>
+      <div id="scenes" style="margin-top:8px"></div></div>
+    <div style="display:grid;gap:16px">
+      <div class="card"><h3>Change it with one instruction</h3><p class="sub" style="margin-bottom:6px">Type it once. The whole script is rewritten, so you never edit line by line. Nothing is voiced until you approve.</p>
+        <div class="chips"><button class="chip on" data-m="0">Original</button><button class="chip" data-m="1">Make it shorter</button><button class="chip" data-m="2">Friendlier</button><button class="chip" data-m="3">Focus on sharing</button></div>
+        <div class="ins" id="ins"></div><a class="btn gh full" href="#" id="rw">Rewrite the script</a><p class="sub" style="margin-top:10px;font-size:12.5px">2 change requests per video · 2 left</p></div>
+      <div class="card"><h3>Happy with it?</h3><p class="sub" style="margin-bottom:14px">Approve the script to choose a voice and render.</p><a class="btn pri full" href="#render" id="ap">Approve and continue →</a></div>
+    </div>
+  </div>
+</template>
+
+<template id="b-render">
+  <div class="hd"><div><h1>demoripple-walkthrough</h1><p class="sub">Demoripple</p></div><a class="btn gh sm" href="#">Rename</a></div>
+  <div class="steps"><div class="st done"><span class="n">✓</span><div><b>Upload</b><span>Video and analysis</span></div></div><a class="st done" href="#script"><span class="n">✓</span><div><b>Review</b><span>Script approved</span></div></a><div class="st on"><span class="n">3</span><div><b>Render</b><span>Voice and final video</span></div></div></div>
+  <div class="cols">
+    <div style="display:grid;gap:16px">
+      <div class="card"><h3>Voice</h3><p class="sub">English or Hindi. Neutral and clear.</p><div class="vc" id="vc"></div></div>
+      <div class="card"><h3>Template</h3><p class="sub" style="margin-bottom:14px">One look for the whole video: opening card, every scene and the closing card.</p><div class="three" id="tps"></div></div>
+      <div class="card"><h3>Opening and closing screens</h3><p class="sub" style="margin-bottom:14px">The spoken script stays as you approved it.</p><div class="two"><div><label class="lb">Video title (start screen)</label><input class="in" value="A quick tour of Demoripple"></div><div><label class="lb">Call to action (end screen)</label><input class="in" value="Start free at demoripple.app"></div></div></div>
+    </div>
+    <div style="display:grid;gap:16px;position:sticky;top:120px">
+      <div class="card"><h3>Your video</h3><div class="vp" style="margin:14px 0"><span id="vt">A quick tour of Demoripple</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn gh sm" href="#">↓ Download</a><a class="btn gh sm" href="#">Create share link</a></div></div>
+      <div class="card"><h3>Render</h3><p class="sub" style="margin-bottom:14px">Usually about a minute. Each new version uses video minutes again.</p><a class="btn pri full" href="#">Render a new version</a></div>
+    </div>
+  </div>
+</template>
+
+<template id="b-billing">
+  <div class="hd"><div><h1>Plan and billing</h1><p class="sub">Monthly plans. Cancel any time; your plan stays active until the period ends.</p></div></div>
+  <div class="card" style="max-width:860px;margin-bottom:18px"><div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center"><div><div class="mono">This month</div><div style="font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:4px">4 of 10 minutes used</div><p class="sub">Starter · renews on 4 January. Unused minutes do not roll over.</p></div><div style="flex:1;min-width:220px;max-width:340px"><div class="bar" style="height:12px"><i></i></div></div></div></div>
+  <div class="plans">
+    <div class="plan cur"><span class="tag ok">Current plan</span><h3 style="margin-top:12px">Starter</h3><div class="amt">₹499 <small>/ month</small></div><ul><li>10 minutes of finished video every month</li><li>Your knowledge base</li><li>All six templates, brand kit and AI narration</li><li>Unlimited script edits before you render</li></ul><a class="btn gh full" href="#">Manage subscription</a></div>
+    <div class="plan"><h3>Pro</h3><div class="amt">₹1,499 <small>/ month</small></div><ul><li>45 minutes of finished video every month</li><li>Your knowledge base</li><li>Teammates, share links and downloads</li><li>Unlimited script edits before you render</li></ul><a class="btn pri full" href="#">Upgrade to Pro</a></div>
+  </div>
+  <div class="card" style="max-width:860px;margin-top:18px"><h3 style="margin-bottom:10px">Payments</h3><table><tr><th>Date</th><th>Plan</th><th>Amount</th><th></th></tr><tr><td>4 Dec 2026</td><td>Starter</td><td>₹499</td><td><span class="tag ok">Paid</span></td></tr></table><p class="sub" style="margin-top:12px;font-size:12.5px">Payments are processed by Razorpay. Not refundable; see the Terms.</p></div>
+</template>
+
+<script>
+const app=document.getElementById('app');
+const crumbs={projects:'<span class="cur">Projects</span>',project:'<a href="#projects">Projects</a> / <span class="cur">Demoripple</span>',script:'<a href="#projects">Projects</a> / <a href="#project">Demoripple</a> / <span class="cur">demoripple-walkthrough</span>',render:'<a href="#projects">Projects</a> / <a href="#project">Demoripple</a> / <span class="cur">demoripple-walkthrough</span>',billing:'<span class="cur">Plan and billing</span>'};
+const navOn={projects:'projects',project:'videos',script:'videos',render:'videos',billing:'billing'};
+const T=id=>document.getElementById(id).content.cloneNode(true);
+function show(){
+  const s=(location.hash||'#signin').slice(1);const name=['signin','signup','projects','project','script','render','billing'].includes(s)?s:'signin';
+  document.querySelectorAll('.rv a').forEach(a=>a.classList.toggle('on',a.dataset.s===name));
+  app.innerHTML='';
+  if(name==='signin'||name==='signup'){
+    const f=T('authT');const up=name==='signup';
+    f.querySelectorAll('[data-up]').forEach(e=>e.style.display=up?'':'none');f.querySelectorAll('[data-in]').forEach(e=>e.style.display=up?'none':'');
+    f.querySelector('[data-t=h]').textContent=up?'Create your account':'Sign in to Demoripple';
+    f.querySelector('[data-t=p]').textContent=up?'Your first video is free. No card needed.':'Pick up where you left off and keep making demo videos.';
+    f.querySelector('[data-t=b]').textContent=up?'Create account →':'Sign in →';
+    app.appendChild(f);return;
+  }
+  const sh=T('shellT');sh.querySelector('[data-crumb]').innerHTML=crumbs[name];
+  sh.querySelectorAll('.nv').forEach(n=>n.classList.toggle('on',n.dataset.n===navOn[name]));
+  sh.querySelector('[data-body]').appendChild(T('b-'+name));app.appendChild(sh);
+  if(name==='project')tabs();if(name==='script')scriptUi();if(name==='render')renderUi();
+}
+function tabs(){const bs=[...app.querySelectorAll('.tabs button')],ps=[...app.querySelectorAll('.pane')];bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));ps.forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.t))})}
+const D=[{t:'',s:["Turn a screen recording into a branded demo video. Here it is with a sample project called Acme Analytics.","Start with your brand kit. Add a name, a tagline and your logo. It's optional.","Then add product knowledge. It can come from your website, user manual, documents or notes."]},
+{t:'Make it shorter',s:["Turn a screen recording into a branded demo video.","Add your brand kit: name, tagline and logo.","Add product knowledge from your website, manual or notes."]},
+{t:'Make it friendlier',s:["Hi! Let's turn your screen recording into a branded demo video.","First, add your brand kit. It's quick, and totally optional.","Next, tell us about your product: a link, a manual, or a few notes."]},
+{t:'Focus on sharing',s:["Turn one recording into a video you can share anywhere.","Add your brand so every share looks like you.","Add product notes so every share explains your real features."]}];
+function scriptUi(){const sc=app.querySelector('#scenes'),ins=app.querySelector('#ins'),chips=[...app.querySelectorAll('.chip')],stat=app.querySelector('#stat');let tm,cur=0;
+  function fill(i){cur=i;sc.innerHTML=D[i].s.map((t,k)=>`<div class="sc"><div class="fr"><i>${k+1}</i></div><div class="tx ${i?'up':''}"><small class="mono">${['Opening','Add your brand kit','Add product knowledge'][k]}${i?' · updated':''}</small>${t}</div></div>`).join('');stat.textContent=i?'Rewritten, review it':'Needs approval'}
+  function set(i){chips.forEach((c,k)=>c.classList.toggle('on',k===i));clearInterval(tm);const t=D[i].t;if(!t){ins.textContent='';fill(i);return}let n=0;ins.textContent='';tm=setInterval(()=>{ins.textContent='> '+t.slice(0,++n);if(n>=t.length){clearInterval(tm);fill(i)}},34)}
+  chips.forEach((c,k)=>c.onclick=()=>set(k));app.querySelector('#rw').onclick=e=>{e.preventDefault()};fill(0)}
+const VO=[['Adam','Calm, American'],['River','Relaxed, neutral'],['Priya','Clear, Indian English'],['Aarav','Warm, Hindi']];
+const TP=[['Aurora','Dark navy, soft brand glow','linear-gradient(135deg,#0B1B3A,#0E4F78)'],['Clean light','Warm off-white, logo top-left','linear-gradient(135deg,#F6F1E7,#E8DFCB)'],['Browser window','Screen inside a browser window','linear-gradient(135deg,#BFE3E5,#EEF7F7)'],['Focus','Near-black stage, lower-third','linear-gradient(135deg,#0B0B0F,#23232E)'],['Side panel','Logo and section name at left','linear-gradient(135deg,#CBD3D6,#9AA7AD)'],['Bold brand colour','Your accent everywhere','linear-gradient(135deg,#FF7A59,#E0482B)']];
+function renderUi(){const vc=app.querySelector('#vc'),tp=app.querySelector('#tps');let v=0,t=3;
+  const dv=()=>{vc.innerHTML=VO.map((x,i)=>`<div class="v ${i===v?'on':''}" data-i="${i}"><i></i><div><b>${x[0]}</b><span>${x[1]}</span></div></div>`).join('');vc.querySelectorAll('.v').forEach(e=>e.onclick=()=>{v=+e.dataset.i;dv()})};
+  const dt=()=>{tp.innerHTML=TP.map((x,i)=>`<div class="tp ${i===t?'on':''}" data-i="${i}"><div class="p" style="background:${x[2]}"></div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');tp.querySelectorAll('.tp').forEach(e=>e.onclick=()=>{t=+e.dataset.i;dt()})};dv();dt()}
+const th=document.getElementById('theme');th.onclick=()=>{document.body.classList.toggle('light');th.textContent=document.body.classList.contains('light')?'Switch to dark look':'Switch to light look'};
+addEventListener('hashchange',show);show();
+</script></body></html>

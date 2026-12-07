@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option C · Playground — Demoripple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF7F7;--ink:#0B3B45;--teal:#0E7C86;--coral:#FF7A59;--mut:#527278;--line:#0B3B4518;--card:#fff;--r:24px}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.55;overflow-x:hidden;
+ background-image:radial-gradient(#0B3B4512 1px,transparent 1px);background-size:26px 26px}
+a{color:inherit;text-decoration:none}.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+nav{position:sticky;top:14px;z-index:30;max-width:960px;margin:14px auto 0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 24px;background:#ffffffd9;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:99px;box-shadow:0 12px 40px -18px #0B3B4555}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.02em}.logo i{color:var(--coral);font-style:normal}
+nav .l{display:flex;gap:28px;font-size:14px;color:var(--mut);font-weight:500}nav .l a:hover{color:var(--ink)}
+.btn{display:inline-flex;gap:8px;align-items:center;padding:12px 22px;border-radius:99px;font-weight:700;font-size:14.5px;transition:.2s}
+.btn.pri{background:var(--coral);color:#2A0E05}.btn.pri:hover{transform:translateY(-2px);box-shadow:0 12px 30px -10px #FF7A59aa}
+.btn.dk{background:var(--ink);color:#fff}.btn.out{background:#fff;border:1px solid var(--line)}
+.hero{text-align:center;padding:90px 0 40px}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--teal);background:#0E7C8614;padding:7px 16px;border-radius:99px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 0 #FF7A5988;animation:pu 2s infinite}@keyframes pu{70%{box-shadow:0 0 0 9px transparent}}
+h1{font-size:clamp(42px,6.2vw,84px);line-height:1;letter-spacing:-.045em;font-weight:800;margin:22px auto 20px;max-width:920px}
+h1 span{color:var(--teal);position:relative;white-space:nowrap}
+h1 span svg{position:absolute;left:0;bottom:-10px;width:100%;height:14px}
+.sub{max-width:620px;margin:0 auto 28px;color:var(--mut);font-size:18.5px}
+/* playground */
+.pg{max-width:1000px;margin:56px auto 0;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 50px 100px -40px #0B3B4566;overflow:hidden;text-align:left}
+.pgh{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
+.pgh i{width:10px;height:10px;border-radius:50%;background:#0B3B4522}.pgh b{margin-left:auto;font:500 12px 'Geist Mono';color:var(--teal)}
+.pgb{display:grid;grid-template-columns:1.1fr 1fr}
+.left{padding:26px;border-right:1px solid var(--line)}
+.lab{font:500 11px 'Geist Mono';letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+.sl{border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:10px;font-size:15px;min-height:70px;transition:.4s;background:#fff;position:relative}
+.sl b{display:block;font:500 11px 'Geist Mono';color:var(--coral);margin-bottom:2px}
+.sl.up{background:#0E7C8610;border-color:#0E7C8655}
+.sl.up:after{content:"Updated";position:absolute;right:12px;top:10px;font:500 10px 'Geist Mono';color:#fff;background:var(--teal);padding:2px 9px;border-radius:99px;animation:pop .4s}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 16px;font:600 13px 'Plus Jakarta Sans';cursor:pointer;color:var(--ink);transition:.2s}
+.chip:hover{border-color:var(--teal)}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.inp{border:1.5px solid var(--teal);border-radius:14px;padding:13px 16px;font:500 14px 'Geist Mono';color:var(--ink);background:#0E7C8608;min-height:48px}
+.inp:after{content:"▍";color:var(--teal);animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+.right{padding:26px;background:linear-gradient(160deg,#0B3B45,#06232A);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.right .lab{color:#8FC0C5}
+.prev{border-radius:14px;aspect-ratio:16/10;background:radial-gradient(circle at 30% 20%,#0E7C86,#0B3B45);display:grid;place-items:center;text-align:center;padding:24px;position:relative;overflow:hidden}
+.prev p{font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;transition:.35s}
+.prev:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;border:1px solid #ffffff30;animation:rp 4s infinite}@keyframes rp{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+.vo{display:flex;align-items:center;gap:3px;height:34px}.vo i{flex:1;border-radius:3px;background:linear-gradient(#35C1CC,#FF7A59);animation:wv 1.2s ease-in-out infinite}@keyframes wv{50%{transform:scaleY(.25)}}
+.lang{display:flex;gap:6px}.lang span{padding:6px 14px;border-radius:99px;border:1px solid #ffffff30;font-size:12.5px;font-weight:600}.lang span.on{background:#fff;color:var(--ink)}
+.dur{font:500 12px 'Geist Mono';color:#8FC0C5}
+/* video band */
+.vband{padding:100px 0 20px;display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center}
+.vband h2,.h2{font-size:clamp(32px,4.2vw,54px);line-height:1.04;letter-spacing:-.04em;font-weight:800}
+.vband p{color:var(--mut);margin-top:14px;font-size:17px}
+.vid{border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 90px -40px #0B3B4577;background:#fff;position:relative}
+.vid video{display:block;width:100%;aspect-ratio:16/9;background:var(--bg)}
+/* bento */
+section{padding:100px 0}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:50px}
+.bc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px;overflow:hidden;position:relative;transition:.3s}
+.bc:hover{transform:translateY(-4px);box-shadow:0 30px 60px -30px #0B3B4566}
+.bc h3{font-size:22px;letter-spacing:-.02em;margin-bottom:6px}.bc p{color:var(--mut);font-size:15px}
+.s5{grid-column:span 5}.s7{grid-column:span 7}.s4{grid-column:span 4}.s8{grid-column:span 8}
+.bc.dk{background:var(--ink);color:#fff;border-color:var(--ink)}.bc.dk p{color:#9FC4C8}
+.bc.cr{background:var(--coral);border-color:var(--coral);color:#2A0E05}.bc.cr p{color:#4A1A0B}
+.num{font-size:84px;font-weight:800;letter-spacing:-.05em;line-height:1}
+.src{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.src span{display:inline-flex;gap:7px;align-items:center;background:var(--bg);border-radius:12px;padding:9px 14px;font-size:13.5px;font-weight:600}
+.src span:before{content:"↳";color:var(--teal)}
+.tl{display:grid;gap:10px;margin-top:20px}.tl div{height:34px;border-radius:9px;display:flex;align-items:center;padding:0 14px;font:500 12px 'Geist Mono'}
+.tl .o{background:#0B3B4514;width:100%;color:var(--mut)}.tl .n{background:var(--teal);color:#fff;width:22%;min-width:110px;white-space:nowrap}
+/* price */
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:860px;margin:50px auto 0}
+.pc{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:36px}.pc.hot{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pc .amt{font-size:54px;font-weight:800;letter-spacing:-.04em}.pc .amt small{font-size:15px;color:var(--mut);font-weight:500}.pc.hot small{color:#9FC4C8}
+.pc ul{list-style:none;padding:0;margin:18px 0 26px;display:grid;gap:9px;font-size:15px;color:var(--mut)}.pc.hot ul{color:#CFE8EA}.pc li:before{content:"✓  ";color:var(--coral);font-weight:800}
+.fin{margin:40px auto 90px;max-width:1100px;background:linear-gradient(135deg,var(--teal),#0B5963);color:#fff;border-radius:36px;padding:90px 30px;text-align:center;position:relative;overflow:hidden}
+.fin:before,.fin:after{content:"";position:absolute;left:50%;top:50%;border:1px solid #ffffff26;border-radius:50%;transform:translate(-50%,-50%)}.fin:before{width:500px;height:500px}.fin:after{width:800px;height:800px}
+.fin>*{position:relative}.fin h2{font-size:clamp(34px,5vw,64px);letter-spacing:-.04em;font-weight:800;margin-bottom:26px}
+footer{padding:0 0 30px;color:var(--mut);font-size:13px;text-align:center}
+.rv{opacity:0;transform:translateY(24px);transition:.8s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+@media(max-width:900px){.pgb,.vband,.pr{grid-template-columns:1fr}.left{border-right:0;border-bottom:1px solid var(--line)}.s5,.s7,.s4,.s8{grid-column:span 12}nav .l{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav><a class="logo" href="#">dem<i>●</i>ripple</a><div class="l"><a href="#">How it works</a><a href="#">Knowledge</a><a href="#">Features</a><a href="#">Pricing</a></div><a class="btn pri" href="#">Start free</a></nav>
+
+<div class="wrap">
+<header class="hero">
+  <span class="tag">Change the whole script with one instruction</span>
+  <h1>Record once. Get a <span>branded<svg viewBox="0 0 300 14" preserveAspectRatio="none"><path d="M2 9 C60 1,120 13,180 6 S270 4,298 8" fill="none" stroke="#FF7A59" stroke-width="4" stroke-linecap="round"/></svg></span> demo video.</h1>
+  <p class="sub">Demoripple writes the script from your recording and your own product knowledge, adds a natural voice and your brand, and renders a finished video.</p>
+  <a class="btn pri" href="#">Start free →</a> <a class="btn out" href="#">Watch the 1-minute tour</a>
+
+  <div class="pg" id="pg">
+    <div class="pgh"><i></i><i></i><i></i>&nbsp; Try it: one instruction rewrites every line <b>live demo</b></div>
+    <div class="pgb">
+      <div class="left">
+        <div class="lab">Script</div>
+        <div class="sl" data-k="0"><b>SCENE 1</b><span></span></div>
+        <div class="sl" data-k="1"><b>SCENE 2</b><span></span></div>
+        <div class="sl" data-k="2"><b>SCENE 3</b><span></span></div>
+        <div class="lab" style="margin-top:18px">One instruction</div>
+        <div class="chips"><button class="chip on" data-m="0">Original</button><button class="chip" data-m="1">Make it shorter</button><button class="chip" data-m="2">Friendlier</button><button class="chip" data-m="3">Focus on sharing</button></div>
+        <div class="inp" id="inp"></div>
+      </div>
+      <div class="right">
+        <div><div class="lab">Preview</div><div class="prev"><p id="pv"></p></div></div>
+        <div><div class="lab">Voice</div><div class="lang"><span class="on">English</span><span>हिन्दी</span></div><div class="vo" style="margin-top:14px"><i style="height:40%"></i><i style="height:90%;animation-delay:-.3s"></i><i style="height:60%;animation-delay:-.6s"></i><i style="height:100%;animation-delay:-.2s"></i><i style="height:45%;animation-delay:-.8s"></i><i style="height:75%;animation-delay:-.4s"></i><i style="height:35%;animation-delay:-.1s"></i><i style="height:85%;animation-delay:-.7s"></i><i style="height:55%;animation-delay:-.5s"></i><i style="height:95%;animation-delay:-.9s"></i><i style="height:40%"></i><i style="height:70%;animation-delay:-.35s"></i></div></div>
+        <div class="dur" id="dur"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="vband rv">
+  <div><div class="mono" style="font-size:12px;letter-spacing:.14em;color:var(--teal);margin-bottom:12px">THE 1-MINUTE TOUR</div><h2>See how it comes together.</h2><p>From a screen recording with no sound to a finished, narrated, branded video. In under a minute.</p></div>
+  <div class="vid"><video controls playsinline preload="metadata" poster="../web/media/demoripple-promo-poster.jpg"><source src="../web/media/demoripple-promo.mp4" type="video/mp4"></video></div>
+</div>
+
+<section>
+  <div class="mono" style="font-size:12px;letter-spacing:.14em;color:var(--teal);margin-bottom:12px">FEATURES</div>
+  <h2 class="h2 rv" style="max-width:720px">Everything a good demo needs. Nothing you have to edit.</h2>
+  <div class="bento">
+    <div class="bc dk s7 rv"><h3>Videos that know your product</h3><p>Give it your website, user manual, documents, pitch decks and notes. The script uses your real feature names, not guesses.</p><div class="src"><span style="background:#ffffff14">Website</span><span style="background:#ffffff14">User manual</span><span style="background:#ffffff14">Documents</span><span style="background:#ffffff14">Pitch decks</span><span style="background:#ffffff14">Notes</span></div></div>
+    <div class="bc s5 rv"><div class="num" style="color:var(--teal)">1</div><h3>One box to change it all</h3><p>No line-by-line editing. Type one instruction and the whole script is rewritten.</p></div>
+    <div class="bc s4 rv"><h3>Your brand, everywhere</h3><p>Logo, colours and font on every frame.</p><div class="src"><span style="color:var(--teal)">● Teal</span><span style="color:var(--coral)">● Coral</span><span>Aa</span></div></div>
+    <div class="bc cr s4 rv"><h3>No voiceover needed</h3><p>Your recording can be silent. We add a natural English or Hindi voice.</p></div>
+    <div class="bc s4 rv"><h3>Days to minutes</h3><div class="tl"><div class="o">Record · script · voice · edit</div><div class="n">Demoripple</div></div></div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div style="text-align:center"><div class="mono" style="font-size:12px;letter-spacing:.14em;color:var(--teal);margin-bottom:12px">PRICING</div><h2 class="h2 rv">Two plans, both monthly.</h2></div>
+  <div class="pr rv"><div class="pc"><h3>Starter</h3><div class="amt">₹499<small> /month</small></div><ul><li>Branded demo videos</li><li>Natural voiceover</li><li>Script change requests</li></ul><a class="btn dk" href="#">Start free</a></div>
+  <div class="pc hot"><h3>Pro</h3><div class="amt">More<small> videos</small></div><ul><li>Everything in Starter</li><li>Knowledge from your site and docs</li><li>Higher monthly limit</li></ul><a class="btn pri" href="#">Start free</a></div></div>
+</section>
+</div>
+<div class="fin rv"><h2>Make your first demo video today.</h2><a class="btn pri" href="#">Start free →</a></div>
+<footer>© Demoripple · demoripple.app</footer>
+
+<script>
+const io=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.add('in')),{threshold:.12});document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+const D=[
+ {t:"",s:["Meet your analytics dashboard, built for busy teams.","Open any report and filter it in one click.","Share a live link with your whole team."],pv:"Meet your analytics dashboard.",d:"0:42 · 3 scenes"},
+ {t:"Make it shorter",s:["Your analytics, in one dashboard.","Filter any report in one click.","Share it live."],pv:"Your analytics, in one dashboard.",d:"0:21 · 3 scenes"},
+ {t:"Make it friendlier",s:["Hi! Here is your new favourite dashboard.","Pick any report and filter it with a click. Easy.","Send a link and your team sees it live."],pv:"Hi! Here is your new favourite dashboard.",d:"0:46 · 3 scenes"},
+ {t:"Focus on sharing",s:["Share your numbers without the screenshots.","Every report has a live link.","Send it once. Your team always sees the latest."],pv:"Share your numbers, live.",d:"0:30 · 3 scenes"}];
+const sl=[...document.querySelectorAll('.sl')],inp=document.getElementById('inp'),pv=document.getElementById('pv'),dur=document.getElementById('dur'),chips=[...document.querySelectorAll('.chip')];
+let tm;
+function apply(i,anim){chips.forEach((c,k)=>c.classList.toggle('on',k===i));const d=D[i];clearInterval(tm);
+ if(anim&&d.t){let n=0;inp.textContent="";tm=setInterval(()=>{inp.textContent=d.t.slice(0,++n);if(n>=d.t.length){clearInterval(tm);fill(i)}},38)}else{inp.textContent=d.t;fill(i)}}
+function fill(i){const d=D[i];sl.forEach((el,k)=>{el.querySelector('span').textContent=d.s[k];el.classList.toggle('up',i>0)});pv.textContent=d.pv;dur.textContent=d.d}
+chips.forEach(c=>c.onclick=()=>{auto=false;apply(+c.dataset.m,true)});
+let auto=true,idx=0;apply(0,false);
+setInterval(()=>{if(!auto)return;idx=(idx%3)+1;apply(idx,true)},5200);
+</script></body></html>

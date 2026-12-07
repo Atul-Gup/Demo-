@@ -50,7 +50,7 @@ Key facts:
 - [Your demo video should look like your company](https://demoripple.app/blog/why-your-demo-video-should-look-like-your-brand): A demo is often the first thing a stranger sees of your company. Here is why a generic video costs you trust, what a simple brand kit needs, and how to keep a whole series consistent.
 - [You should be able to edit the script, not just re-prompt it](https://demoripple.app/blog/ai-script-prompts-vs-editing): Many AI video tools only give you a prompt box once the script exists. Here is why editing the text directly is faster, safer and more accurate, and a quick checklist for reviewing an AI script.
 - [Give your AI narrator your product knowledge](https://demoripple.app/blog/give-your-ai-narrator-your-product-knowledge): When an AI only sees a screen recording, it describes clicks and guesses at names. Adding your own documents and notes changes that. Here is what to include and how to keep it accurate.
-- [Trupeer, Clueso, Supademo and Demoripple: which fits you?](https://demoripple.app/blog/trupeer-clueso-supademo-alternatives): A fair, honest comparison of tools that turn a screen recording into a product video: what each says it is built for, the questions to ask before choosing, and where we are different.
+- [Trupeer alternatives: Clueso, Supademo, Guidde and Demoripple compared](https://demoripple.app/blog/trupeer-clueso-supademo-alternatives): Compare Trupeer, Clueso, Supademo, Guidde and Demoripple: what each is built for, what to ask before choosing, and where we differ.
 
 ## Contact
 demoripplevideo@gmail.com

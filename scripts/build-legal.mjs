@@ -3,6 +3,7 @@
 // Without the two values the pages carry visible [PLACEHOLDER] markers and the script exits 1,
 // so a page with placeholders is never deployed by accident (use --allow-placeholders to preview).
 import { writeFileSync } from "node:fs";
+import { CSS, FAVICON, FONTS, nav as siteNav, foot as siteFoot } from "./theme.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -23,20 +24,10 @@ const page = (title, body, extra = "") => { const [path, desc] = META[title]; re
 <html lang="en"><head><meta charset="utf-8"><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-T6BQDCBZ');</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Demoripple</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}${path}"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Demoripple"><meta property="og:title" content="${title} · Demoripple"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">${extra}
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B3B45'/%3E%3Ccircle cx='16' cy='16' r='14.5' fill='none' stroke='%237FD3D3' stroke-opacity='.5' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%237FD3D3' stroke-opacity='.8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%237FD3D3'/%3E%3Cpath d='M14.2 13.2 L19 16 L14.2 18.8 Z' fill='%230B3B45'/%3E%3C/svg%3E">
-<style>
-  body{margin:0;background:#EEF7F7;color:#0B3B45;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
-  main{max-width:720px;margin:0 auto;padding:40px 22px 64px}
-  a{color:#0B6670} h1{font-size:30px;margin:.2em 0 .1em} h2{font-size:19px;margin:1.8em 0 .3em}
-  .top{display:flex;gap:18px;align-items:center;margin-bottom:28px;font-weight:700}
-  .top a{text-decoration:none} .muted{color:#4B7380;font-size:14px}
-  ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#4B7380}
-</style></head><body><main>
-<div class="top"><a href="/">← Demoripple</a><a href="/app#/signin" style="margin-left:auto;padding:12px 6px">Sign in</a><a href="/app#/signup" style="background:#FF7A59;color:#0B3B45;padding:10px 16px;border-radius:12px;font-weight:800">Get started</a></div>
+${FONTS}${FAVICON}<style>${CSS}</style></head><body>${siteNav("")}<main>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
-<footer><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · ${LEGAL}</footer>
-</main></body></html>
+</main>${siteFoot.replace('<span>© Demoripple</span>', `<span>${LEGAL}</span>`)}</body></html>
 `; };
 
 const privacy = page("Privacy Policy", `

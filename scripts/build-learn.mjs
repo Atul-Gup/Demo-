@@ -4,6 +4,7 @@
 // CTA: the working copy of the site is open sign-up ("Start free"). If production is still invite-only
 // when these pages go live, change CTA_TEXT / CTA_HREF below before deploying.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { CSS, FAVICON, FONTS, nav as siteNav, foot as siteFoot } from "./theme.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -594,29 +595,14 @@ SCENE 5: NEXT STEP (50-60s, about 20 words)
 ];
 
 const bySlug = Object.fromEntries(PAGES.map((p) => [p.slug, p]));
-const CSS = `body{margin:0;background:#EEF7F7;color:#0B3B45;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
-main{max-width:720px;margin:0 auto;padding:40px 22px 64px}
-a{color:#0B6670} h1{font-size:30px;line-height:1.25;margin:.2em 0 .3em} h2{font-size:20px;margin:1.8em 0 .3em}
-.top{display:flex;gap:18px;align-items:center;margin-bottom:28px;font-weight:700}
-.top a{text-decoration:none} .muted{color:#4B7380;font-size:14px}
-ul,ol{padding-left:1.3em} footer{margin-top:48px;font-size:14px;color:#4B7380}
-.answer{background:#fff;border:1px solid #D4E7E7;border-left:4px solid #0B6670;border-radius:10px;padding:14px 18px;margin:18px 0 8px}
-table{width:100%;border-collapse:collapse;background:#fff;font-size:15px;margin:12px 0}
-th,td{border:1px solid #D4E7E7;padding:8px 10px;text-align:left;vertical-align:top} th{background:#E1F0F0}
-pre{white-space:pre-wrap;background:#0B3B45;color:#EEF7F7;padding:16px;border-radius:10px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
-.cta{background:#fff;border:1px solid #D4E7E7;border-radius:14px;padding:18px 20px;margin:36px 0 8px}
-.btn{display:inline-block;background:#FF7A59;color:#0B3B45;padding:10px 18px;border-radius:12px;font-weight:800;text-decoration:none}
-.rel li{margin:.3em 0}`;
-const FAVICON = `<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">`;
-const nav = `<div class="top"><a href="/">← Demoripple</a><a href="/learn" style="margin-left:auto;padding:12px 6px">Guides</a><a href="${CTA_HREF}" style="background:#FF7A59;color:#0B3B45;padding:10px 16px;border-radius:12px;font-weight:800">${CTA_TEXT}</a></div>`;
-const foot = `<footer><a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/learn">Guides</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · Demoripple</footer>`;
+const nav = siteNav("guides");
+const foot = siteFoot;
 const head = (url, title, desc, ld) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-T6BQDCBZ');</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Demoripple</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Demoripple"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
-${FAVICON}<style>${CSS}</style></head><body><main>
-${nav}
+${FONTS}${FAVICON}<style>${CSS}</style></head><body>${nav}<main>
 `;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "web");
@@ -639,8 +625,7 @@ ${cta("Want the video without the editing?")}
 <h2>Frequently asked questions</h2>
 ${p.faq.map(([q, a]) => `<h3 style="font-size:17px;margin:1.2em 0 .2em">${esc(q)}</h3><p>${esc(a)}</p>`).join("\n")}
 <h2>Related guides</h2><ul class="rel">${p.related.map((s) => `<li><a href="/learn/${s}">${esc(bySlug[s].h1)}</a></li>`).join("")}</ul>
-${foot}
-</main></body></html>
+</main>${foot}</body></html>
 `;
   writeFileSync(join(root, "learn", p.slug + ".html"), head(url, p.title, p.desc, ld) + body);
   console.log("Wrote learn/" + p.slug + ".html (" + strip(body).split(" ").length + " words)");
@@ -650,7 +635,7 @@ ${foot}
 const idxUrl = SITE + "/learn";
 const idxDesc = "Practical guides to making SaaS product demo videos: recording, scripts, length, voiceover, captions, onboarding, feature announcements and sales outreach.";
 const idxLd = { "@context": "https://schema.org", "@type": "CollectionPage", name: "Demoripple guides", url: idxUrl, description: idxDesc, inLanguage: "en", hasPart: PAGES.map((p) => ({ "@type": "Article", headline: p.h1, url: `${SITE}/learn/${p.slug}` })) };
-writeFileSync(join(root, "learn.html"), head(idxUrl, "Guides to making product demo videos", idxDesc, idxLd).replace('og:type" content="article"', 'og:type" content="website"') + `<h1>Guides to making product demo videos</h1><p>Practical, step-by-step guides for SaaS founders and small teams.</p>${[...new Set(PAGES.map((p) => p.cat || "Make a demo"))].map((c) => `<h2>${esc(c)}</h2><ul class="rel">${PAGES.filter((p) => (p.cat || "Make a demo") === c).map((p) => `<li><a href="/learn/${p.slug}"><strong>${esc(p.h1)}</strong></a><br><span class="muted">${esc(p.desc)}</span></li>`).join("")}</ul>`).join("")}${cta("Ready to make your first demo?")}${foot}</main></body></html>\n`);
+writeFileSync(join(root, "learn.html"), head(idxUrl, "Guides to making product demo videos", idxDesc, idxLd).replace('og:type" content="article"', 'og:type" content="website"') + `<h1>Guides to making product demo videos</h1><p>Practical, step-by-step guides for SaaS founders and small teams.</p>${[...new Set(PAGES.map((p) => p.cat || "Make a demo"))].map((c) => `<h2>${esc(c)}</h2><ul class="rel">${PAGES.filter((p) => (p.cat || "Make a demo") === c).map((p) => `<li><a href="/learn/${p.slug}"><strong>${esc(p.h1)}</strong></a><br><span class="muted">${esc(p.desc)}</span></li>`).join("")}</ul>`).join("")}${cta("Ready to make your first demo?")}</main>${foot}</body></html>\n`);
 console.log("Wrote learn.html");
 
 // Sitemap: keep the existing entries, add or refresh the guide URLs.

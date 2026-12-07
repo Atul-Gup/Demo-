@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option A · Stage — Demoripple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#06232A;--ink2:#0B3B45;--teal:#0E7C86;--teal2:#35C1CC;--coral:#FF7A59;--mist:#EEF7F7;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:#EAF6F6;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px 28px;backdrop-filter:blur(14px);background:linear-gradient(#06232Acc,#06232A00)}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em}.logo i{color:var(--coral);font-style:normal}
+nav .links{display:flex;gap:30px;font-size:14px;color:#9FC4C8}
+nav .links a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 24px;border-radius:999px;font-weight:700;font-size:15px;transition:.25s}
+.btn.pri{background:var(--coral);color:#2A0E05;box-shadow:0 10px 40px -10px #FF7A59aa}.btn.pri:hover{transform:translateY(-2px);box-shadow:0 18px 50px -10px #FF7A59cc}
+.btn.ghost{border:1px solid var(--line);color:#fff}.btn.ghost:hover{background:#ffffff14}
+/* hero */
+.hero{position:relative;padding:150px 0 0;text-align:center;overflow:hidden}
+.hero:before{content:"";position:absolute;left:50%;top:-10%;width:1400px;height:1400px;transform:translateX(-50%);background:radial-gradient(circle,#0E7C8666 0%,#0E7C8622 35%,transparent 62%);pointer-events:none}
+.rings{position:absolute;left:50%;top:430px;transform:translate(-50%,-50%);pointer-events:none}
+.rings i{position:absolute;left:50%;top:50%;border:1px solid #35C1CC33;border-radius:50%;transform:translate(-50%,-50%);animation:rp 9s linear infinite}
+.rings i:nth-child(1){width:600px;height:600px}.rings i:nth-child(2){width:900px;height:900px;animation-delay:-3s}.rings i:nth-child(3){width:1200px;height:1200px;animation-delay:-6s}
+@keyframes rp{0%{opacity:0;scale:.6}20%{opacity:1}100%{opacity:0;scale:1.15}}
+.pill{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--line);padding:7px 16px 7px 8px;border-radius:99px;font-size:13px;color:#BFE0E3;background:#ffffff0a}
+.pill b{background:var(--coral);color:#2A0E05;border-radius:99px;padding:2px 10px;font-size:11px;letter-spacing:.06em}
+h1{font-size:clamp(44px,7.4vw,98px);line-height:.98;letter-spacing:-.045em;font-weight:800;margin:26px auto 22px;max-width:1000px}
+h1 em{font-style:normal;background:linear-gradient(95deg,var(--teal2),#9BF0F5 45%,var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{max-width:640px;margin:0 auto 34px;color:#A9CDD1;font-size:19px}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.fine{font-size:13px;color:#7FA5AA;margin-top:16px}
+/* stage / device */
+.stage{position:relative;margin:70px auto 0;max-width:1040px;perspective:1600px}
+.dev{border-radius:20px;border:1px solid #ffffff26;background:#0A2F37;padding:10px;box-shadow:0 60px 140px -30px #000c,0 0 0 1px #000,0 0 120px -20px #35C1CC55;transform:rotateX(7deg);transform-origin:50% 100%;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.stage:hover .dev{transform:rotateX(0)}
+.dev .bar{display:flex;gap:7px;padding:6px 8px 12px}.dev .bar i{width:11px;height:11px;border-radius:50%;background:#ffffff2a}
+.dev video{display:block;width:100%;border-radius:10px;aspect-ratio:16/9;background:#EEF7F7}
+.float{position:absolute;background:#0C3A44ee;border:1px solid #ffffff26;border-radius:14px;padding:10px 16px;font-size:13px;font-weight:600;backdrop-filter:blur(10px);box-shadow:0 20px 50px -15px #000a;animation:fl 6s ease-in-out infinite}
+.float small{display:block;color:#7FC8CF;font:500 11px 'JetBrains Mono';letter-spacing:.04em;text-transform:uppercase}
+.f1{left:-50px;top:18%}.f2{right:-40px;top:46%;animation-delay:-2s}.f3{right:6%;bottom:-34px;animation-delay:-4s}
+@keyframes fl{50%{transform:translateY(-12px)}}
+/* marquee */
+.mq{margin-top:90px;border-block:1px solid var(--line);padding:22px 0;overflow:hidden;white-space:nowrap}
+.mq div{display:inline-flex;gap:56px;animation:mq 30s linear infinite;padding-right:56px;color:#6FA2A8;font:500 14px 'JetBrains Mono';text-transform:uppercase;letter-spacing:.1em}
+.mq span:before{content:"✦";color:var(--coral);margin-right:56px}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* steps */
+section{padding:130px 0}
+.eyebrow{font:500 12px 'JetBrains Mono';letter-spacing:.16em;text-transform:uppercase;color:var(--teal2);margin-bottom:18px}
+h2{font-size:clamp(34px,4.6vw,60px);line-height:1.04;letter-spacing:-.035em;font-weight:800;max-width:800px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin-top:80px;align-items:start}
+.sticky{position:sticky;top:120px}
+.mock{border:1px solid var(--line);border-radius:22px;background:linear-gradient(160deg,#0C3A44,#08262D);padding:28px;min-height:420px;position:relative;overflow:hidden}
+.mock .ln{padding:12px 14px;border-radius:10px;background:#ffffff0d;border:1px solid var(--line);font-size:14px;color:#CFE8EA;margin-bottom:10px;transition:.5s}
+.mock .ln.on{background:#35C1CC22;border-color:#35C1CC77}
+.mock .ln b{font:500 11px 'JetBrains Mono';color:var(--coral);display:block;margin-bottom:3px}
+.mock .type{margin-top:18px;border:1px dashed #35C1CC88;border-radius:12px;padding:14px;font:500 14px 'JetBrains Mono';color:#9BF0F5;min-height:50px}
+.mock .type:after{content:"▍";animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+.mock .badge{position:absolute;right:22px;top:20px;font:500 11px 'JetBrains Mono';color:#2A0E05;background:#7BE0A4;border-radius:99px;padding:3px 12px;opacity:0;transition:.4s}.mock .badge.on{opacity:1}
+.step{padding:44px 0;border-top:1px solid var(--line);opacity:.35;transition:.5s}
+.step.on{opacity:1}
+.step .n{font:500 13px 'JetBrains Mono';color:var(--coral)}
+.step h3{font-size:30px;letter-spacing:-.02em;margin:8px 0 10px}
+.step p{color:#9FC4C8;max-width:440px}
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:64px}
+.card{border:1px solid var(--line);border-radius:22px;padding:30px;background:linear-gradient(160deg,#ffffff0a,#ffffff03);position:relative;overflow:hidden;transition:.35s}
+.card:hover{border-color:#35C1CC77;transform:translateY(-4px)}
+.card h3{font-size:22px;letter-spacing:-.02em;margin-bottom:8px}.card p{color:#9FC4C8;font-size:15px}
+.c1{grid-column:span 4}.c2{grid-column:span 2}.c3{grid-column:span 2}.c4{grid-column:span 4}
+.big{font-size:96px;font-weight:800;letter-spacing:-.05em;line-height:1;background:linear-gradient(95deg,var(--teal2),var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.chips span{border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:13px;color:#CFE8EA;background:#ffffff08}
+.wave{display:flex;align-items:center;gap:4px;height:70px;margin-top:20px}.wave i{flex:1;background:linear-gradient(var(--teal2),var(--coral));border-radius:4px;animation:wv 1.4s ease-in-out infinite}
+@keyframes wv{50%{transform:scaleY(.3)}}
+/* pricing */
+.price{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:60px;max-width:880px}
+.pc{border:1px solid var(--line);border-radius:24px;padding:38px}
+.pc.hot{background:linear-gradient(160deg,#0E7C86,#0B5963);border-color:#35C1CC}
+.pc .amt{font-size:56px;font-weight:800;letter-spacing:-.04em}.pc .amt small{font-size:16px;font-weight:500;color:#BFE0E3}
+.pc ul{list-style:none;padding:0;margin:20px 0 28px;color:#CFE8EA;display:grid;gap:10px;font-size:15px}.pc li:before{content:"✓ ";color:var(--coral);font-weight:800}
+.final{text-align:center;padding:150px 0;position:relative;overflow:hidden}
+.final:before{content:"";position:absolute;left:50%;top:50%;width:1100px;height:1100px;transform:translate(-50%,-50%);background:radial-gradient(circle,#FF7A5933,transparent 60%)}
+footer{border-top:1px solid var(--line);padding:30px 0;color:#6FA2A8;font-size:13px}
+.rv{opacity:0;transform:translateY(30px);transition:1s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+@media(max-width:860px){.steps,.price{grid-template-columns:1fr}.sticky{position:static}.bento{grid-template-columns:1fr}.c1,.c2,.c3,.c4{grid-column:auto}.float{display:none}nav .links{display:none}.dev{transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav><a class="logo" href="#">dem<i>●</i>ripple</a><div class="links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#">Blog</a></div><a class="btn pri" href="#">Start free</a></nav>
+
+<header class="hero">
+  <div class="rings"><i></i><i></i><i></i></div>
+  <div class="wrap" style="position:relative">
+    <span class="pill"><b>NEW</b> Change the whole script with one instruction</span>
+    <h1>Your product demo,<br><em>made in minutes.</em></h1>
+    <p class="sub">Record your product once. Demoripple writes the script from your recording and your own product knowledge, adds a natural voice and your brand, and renders a finished video.</p>
+    <div class="cta"><a class="btn pri" href="#">Start free →</a><a class="btn ghost" href="#how">See how it works</a></div>
+    <p class="fine">Your first video is free · No card needed</p>
+    <div class="stage">
+      <div class="dev"><div class="bar"><i></i><i></i><i></i></div>
+        <video controls playsinline preload="metadata" poster="../web/media/demoripple-promo-poster.jpg"><source src="../web/media/demoripple-promo.mp4" type="video/mp4"></video></div>
+      <div class="float f1"><small>Step 2</small>Script written from your recording</div>
+      <div class="float f2"><small>Voice</small>English or Hindi, natural</div>
+      <div class="float f3"><small>Result</small>Branded video, ready to share</div>
+    </div>
+  </div>
+  <div class="mq"><div><span>Your website</span><span>User manual</span><span>Pitch decks</span><span>Docs</span><span>Release notes</span><span>Your brand</span><span>Your website</span><span>User manual</span><span>Pitch decks</span><span>Docs</span><span>Release notes</span><span>Your brand</span></div></div>
+</header>
+
+<section id="how"><div class="wrap">
+  <div class="eyebrow rv">How it works</div>
+  <h2 class="rv">From screen recording to finished video. Four steps, no editing.</h2>
+  <div class="steps">
+    <div class="sticky rv"><div class="mock" id="mock">
+      <span class="badge" id="badge">Script approved</span>
+      <div class="ln on" data-i="0"><b>SCENE 1</b>Meet your analytics dashboard, built for busy teams.</div>
+      <div class="ln" data-i="1"><b>SCENE 2</b>Open any report and filter it in one click.</div>
+      <div class="ln" data-i="2"><b>SCENE 3</b>Share a live link with your whole team.</div>
+      <div class="type" id="typed"></div>
+    </div></div>
+    <div id="stepList">
+      <div class="step on" data-s="0"><div class="n">01</div><h3>Record once</h3><p>Upload any screen recording. No voiceover needed, not even any sound.</p></div>
+      <div class="step" data-s="1"><div class="n">02</div><h3>Add brand and knowledge</h3><p>Your logo, colours, font. Your website, manual and docs, so the script uses your real feature names.</p></div>
+      <div class="step" data-s="2"><div class="n">03</div><h3>Change it with one instruction</h3><p>Shorter, friendlier, one feature. Type it once and the whole script is rewritten. You never edit line by line.</p></div>
+      <div class="step" data-s="3"><div class="n">04</div><h3>Approve and render</h3><p>Pick the voice and a template. Get a finished video, ready to share.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="features" style="padding-top:20px"><div class="wrap">
+  <div class="eyebrow rv">Features</div>
+  <h2 class="rv">Everything a good demo needs. Nothing you have to edit.</h2>
+  <div class="bento">
+    <div class="card c1 rv"><div class="big">1 box</div><h3>One prompt rewrites the whole script</h3><p>Ask for shorter, friendlier or focused on one feature. Every line updates together.</p></div>
+    <div class="card c2 rv"><h3>Natural voice</h3><p>English or Hindi, neutral and clear.</p><div class="wave"><i style="height:30%"></i><i style="height:80%;animation-delay:-.2s"></i><i style="height:50%;animation-delay:-.5s"></i><i style="height:95%;animation-delay:-.7s"></i><i style="height:40%;animation-delay:-.3s"></i><i style="height:70%;animation-delay:-.9s"></i><i style="height:35%;animation-delay:-.1s"></i></div></div>
+    <div class="card c3 rv"><h3>Your brand, built in</h3><p>Logo, colours and font on every frame.</p><div class="chips"><span style="color:#35C1CC">● Teal</span><span style="color:#FF7A59">● Coral</span><span>Aa Font</span></div></div>
+    <div class="card c4 rv"><h3>Knows your product</h3><p>Point it at your website, user manual, documents, decks and notes. It uses your real feature names, not guesses.</p><div class="chips"><span>Website</span><span>User manual</span><span>Documents</span><span>Pitch decks</span><span>Notes</span></div></div>
+  </div>
+</div></section>
+
+<section id="pricing" style="padding-top:20px"><div class="wrap">
+  <div class="eyebrow rv">Pricing</div><h2 class="rv">Two plans, both monthly.</h2>
+  <div class="price">
+    <div class="pc rv"><h3>Starter</h3><div class="amt">₹499<small> /month</small></div><ul><li>Branded demo videos</li><li>Natural voiceover</li><li>Script change requests</li></ul><a class="btn ghost" href="#">Start free</a></div>
+    <div class="pc hot rv"><h3>Pro</h3><div class="amt">See plans<small></small></div><ul><li>Everything in Starter</li><li>Product knowledge from your site and docs</li><li>More videos every month</li></ul><a class="btn pri" href="#">Start free</a></div>
+  </div>
+</div></section>
+
+<div class="final"><div class="wrap" style="position:relative"><h2 class="rv" style="margin:0 auto 30px">Make your first demo video today.</h2><a class="btn pri rv" href="#">Start free →</a></div></div>
+<footer><div class="wrap">© Demoripple · demoripple.app</div></footer>
+
+<script>
+const io=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.add('in')),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+const steps=[...document.querySelectorAll('.step')],lns=[...document.querySelectorAll('.ln')],typed=document.getElementById('typed'),badge=document.getElementById('badge');
+const msgs=["Upload a recording. No voiceover needed.","Brand + knowledge: your real feature names.","> Make it shorter and focus on sharing","Approved. Choose a voice, render."];
+const alt=["Share live dashboards in one click.","Filter any report instantly.","Send a link. Your team sees it live."];
+const orig=lns.map(l=>l.innerHTML);
+function setStep(i){steps.forEach((s,k)=>s.classList.toggle('on',k===i));typed.textContent=msgs[i];badge.classList.toggle('on',i===3);
+ lns.forEach((l,k)=>{l.classList.toggle('on',i>=2);l.innerHTML=i>=2?`<b>SCENE ${k+1} · UPDATED</b>${alt[k]}`:orig[k]});}
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setStep(+e.target.dataset.s)}),{rootMargin:'-45% 0px -45% 0px'});
+steps.forEach(s=>so.observe(s));setStep(0);
+</script></body></html>

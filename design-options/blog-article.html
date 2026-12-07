@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Why we built Demoripple · Demoripple</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"><style>
+:root{--ink:#06232A;--teal:#0E7C86;--teal2:#35C1CC;--coral:#FF7A59;--line:rgba(255,255,255,.12);--mut:#9FC4C8}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{background:var(--ink);color:#EAF6F6;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.bg{position:absolute;inset:0 0 auto 0;height:900px;background:radial-gradient(circle at 50% -10%,#0E7C8670,#06232A 62%);pointer-events:none}
+nav{position:sticky;top:14px;z-index:30;width:min(960px,calc(100% - 28px));margin:14px auto 0;display:flex;justify-content:space-between;align-items:center;padding:9px 10px 9px 24px;background:#0A2F37cc;backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:99px}
+.logo{font-weight:800;letter-spacing:-.03em;line-height:1;display:inline-flex;align-items:center}.logo .lo{width:.88em;height:.88em;margin:0 .03em;position:relative;top:.02em}
+.logo .lo circle:first-child{transform-origin:center;animation:lr 3.2s ease-out infinite}@keyframes lr{0%{transform:scale(.7);opacity:.2}70%{opacity:.7}100%{transform:scale(1.12);opacity:0}}
+nav .l{display:flex;gap:28px;font-size:14px;color:var(--mut);font-weight:500}nav .l a:hover,nav .l a.on{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:99px;font-weight:700;font-size:14.5px;transition:.25s}
+.pri{background:var(--coral);color:#2A0E05}.pri:hover{transform:translateY(-2px);box-shadow:0 14px 36px -10px #FF7A59cc}
+.gh{border:1px solid var(--line)}.gh:hover{background:#ffffff14}
+.eb{font:500 12px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--teal2)}
+.tag{display:inline-block;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#A8F2F7;background:#35C1CC1f;border:1px solid #35C1CC55;padding:4px 12px;border-radius:99px}
+.muted{color:var(--mut);font-size:14px}
+footer{border-top:1px solid var(--line);padding:30px 0;color:#7FA5AA;font-size:13px;margin-top:100px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}footer a{color:#9FC4C8;margin-right:16px}footer a:hover{color:#fff}
+.rings{position:absolute;pointer-events:none;border-radius:50%;border:1px solid #35C1CC33}
+@media(max-width:860px){nav .l{display:none}}
+
+.ahead{position:relative;padding:70px 0 20px;text-align:center}
+.crumb{font-size:13px;color:#7FA5AA;margin-bottom:22px}.crumb a:hover{color:#fff}
+.ahead h1{font-size:clamp(38px,5.6vw,68px);line-height:1.02;letter-spacing:-.045em;font-weight:800;margin:18px auto 16px;max-width:860px}
+.ahead .lede{max-width:720px;margin:22px auto 0;font-size:20px;color:#B4D3D6;line-height:1.6}
+.lay{display:grid;grid-template-columns:230px minmax(0,700px);gap:64px;justify-content:center;margin-top:56px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}.toc .eb{margin-bottom:14px;display:block}
+.toc a{display:block;color:var(--mut);padding:7px 0 7px 14px;border-left:2px solid var(--line);transition:.2s}.toc a:hover{color:#fff;border-color:var(--teal2)}
+.prose{font-size:18px;line-height:1.8;color:#D3E8EA}
+.prose p{margin:0 0 1.2em}.prose h2{font-size:30px;line-height:1.2;letter-spacing:-.03em;font-weight:800;color:#fff;margin:2em 0 .5em;scroll-margin-top:100px}
+.prose a{color:#A8F2F7;border-bottom:1px solid #35C1CC77}.prose strong{color:#fff}
+.prose a.btn{background:var(--coral);color:#2A0E05;border:0;padding:13px 26px;font-size:15px}
+.prose .more{padding:0}.prose .more a{border:1px solid var(--line);color:#fff}
+.prose ul,.prose ol{padding-left:1.3em;margin-bottom:1.2em}.prose li{margin:.35em 0}
+.cta{margin:48px 0;border:1px solid #35C1CC77;border-radius:24px;padding:30px 32px;background:linear-gradient(160deg,#0E7C8644,#0B3B4566);position:relative;overflow:hidden}
+.cta:before{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:1px solid #35C1CC44;box-shadow:0 0 0 30px #35C1CC0d,0 0 0 60px #35C1CC08}
+.cta p{position:relative;margin:0 0 18px;color:#EAF6F6}.cta .btn{position:relative}
+details{border:1px solid var(--line);border-radius:16px;padding:14px 20px;margin:10px 0;background:#ffffff08}summary{cursor:pointer;font-weight:700;color:#fff}details p{margin:10px 0 0;color:#B4D3D6;font-size:16px}
+.more{display:grid;gap:10px;list-style:none;padding:0}.more li{margin:0}.more a{display:block;border:1px solid var(--line);border-radius:16px;padding:16px 20px;background:#ffffff08;border-bottom:1px solid var(--line);color:#fff;font-weight:600;transition:.25s}.more a:hover{border-color:#35C1CC88;transform:translateX(4px)}
+@media(max-width:900px){.lay{grid-template-columns:1fr}.toc{display:none}.prose{font-size:17px}}
+</style></head><body><div class="bg"></div><div style="position:relative"><nav><a class="logo" href="#" aria-label="Demoripple" style="font-size:23px">dem<svg class="lo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#35C1CC" stroke-opacity=".45" stroke-width="5"/><circle cx="32" cy="32" r="17" fill="none" stroke="#35C1CC" stroke-width="9"/><circle cx="32" cy="32" r="5.5" fill="#FF7A59"/></svg>ripple</a><div class="l"><a href="#">How it works</a><a href="#">Features</a><a href="#">Pricing</a><a href="#" class="on">Blog</a></div><a class="btn pri" href="#">Start free</a></nav>
+<header class="ahead wrap"><div class="crumb"><a href="#">Demoripple</a> / <a href="#">Blog</a> / Our story</div><span class="tag">Our story</span><h1>Why we built Demoripple</h1><span class="muted">5 December 2026 · 2 min read · The Demoripple team</span><p class="lede">Every time we tried to make a product demo video, we ran into the same four walls. This is the story of those walls, and why we ended up building our own tool instead of putting up with them.</p></header>
+<div class="wrap lay"><aside class="toc"><span class="eb">On this page</span><a href="#s0">1. We never had time to record the voice</a><a href="#s1">2. The video never looked like us</a><a href="#s2">3. We could prompt, but we couldn't edit</a><a href="#s3">4. We couldn't teach the tool our product</a><a href="#s4">Where it stands today</a></aside>
+<article class="prose">
+<p>Making a demo video sounds simple. Record your screen, say a few words, upload it. In practice it took us a whole day, and the result still did not look like it came from our company.</p><p>After the third video we wrote down what kept going wrong. It came to four things.</p>
+<h2 id="s0">1. We never had time to record the voice</h2>
+<p>A good demo needs two things at once: a clean screen recording and a calm, clear voice. Doing both live means retakes. You click the wrong thing, stumble over a word, or a notification pops up, and you start again.</p><p>We wanted to record the screen once and add the voice afterwards. That is what Demoripple does: record, and let it write the script and speak it.</p>
+<h2 id="s1">2. The video never looked like us</h2>
+<p>Most tools hand back something generic. A stock title card, someone else's colours, a layout that looks like every other video on the internet. For a small company, the demo is often the first thing a stranger sees, and it should look like yours.</p><p>So we built a brand kit: add your logo and colours once and every video uses them.</p>
+<h2 id="s2">3. We could prompt, but we couldn't edit</h2>
+<p>This was the one that annoyed us most. Once a video was uploaded, the only control was a prompt box. If one sentence in the middle was wrong, we had to type an instruction and hope the new version kept the good parts. It rarely did.</p><p>We wanted to see the script as plain text and change one line. In Demoripple the script is text you edit line by line, and nothing is voiced until you approve it.</p>
+<h2 id="s3">4. We couldn't teach the tool our product</h2>
+<p>None of the tools we tried let us add our own documents and notes when we uploaded a video, at least not on a basic plan. So the narration guessed. It called our features by generic names and described clicks instead of reasons.</p><p>So we added a product knowledge base. You add your documents, links and notes once, and the script uses your real words. It is included in both of our paid plans.</p>
+<h2 id="s4">Where it stands today</h2>
+<p>Demoripple is young, and we are still improving it. Scripts and voices from any AI can contain mistakes, so we always tell people to read the script and watch the finished video before they publish. Your first video is free for seven days, about two minutes long, with no card needed. If you try it, we would like to hear what is wrong with it.</p>
+<div class="cta"><p><strong>Want to see it for yourself?</strong> Demoripple turns a screen recording into a branded, narrated demo video, and you approve the script before anything is voiced. Your first video is free.</p><a class="btn" href="/app#/signup">Start free</a></div>
+<h2 id="s5">Quick answers</h2>
+<details><summary>Who is Demoripple for?</summary><p>Software founders and small teams who need a branded product demo video without hiring an editor.</p></details>
+<details><summary>Is the first video really free?</summary><p>Yes. Your first video is free, about two minutes long, valid for seven days, with no card needed.</p></details>
+<details><summary>Do I have to approve the script?</summary><p>Yes. Nothing is voiced or rendered until you approve the script.</p></details>
+<h2>More from the blog</h2><ul class="more"><li><a href="#">Your demo video should look like your company →</a></li><li><a href="#">You should be able to edit the script, not just re-prompt it →</a></li><li><a href="#">Give your AI narrator your product knowledge →</a></li></ul></article></div>
+<footer><div class="wrap"><div><a class="logo" href="#" aria-label="Demoripple" style="font-size:19px">dem<svg class="lo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#35C1CC" stroke-opacity=".45" stroke-width="5"/><circle cx="32" cy="32" r="17" fill="none" stroke="#35C1CC" stroke-width="9"/><circle cx="32" cy="32" r="5.5" fill="#FF7A59"/></svg>ripple</a></div><div><a href="#">About</a><a href="#">Guides</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">FAQ</a><a href="#">Support</a></div><span>© Demoripple · demoripple.app</span></div></footer></div></body></html>

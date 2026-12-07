@@ -4,6 +4,7 @@
 // Without name and bio the page carries visible [PLACEHOLDER] markers and the script exits 1,
 // so an unfinished About page is never deployed by accident (use --allow-placeholders to preview).
 import { writeFileSync } from "node:fs";
+import { CSS, FAVICON, FONTS, nav as siteNav, foot as siteFoot } from "./theme.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -31,18 +32,8 @@ const html = `<!doctype html>
 <title>About Demoripple · Who builds it and how it works</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}/about"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Demoripple"><meta property="og:title" content="About Demoripple"><meta property="og:description" content="${desc}"><meta property="og:url" content="${SITE}/about"><meta property="og:image" content="${SITE}/og.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
-<style>
-  body{margin:0;background:#EEF7F7;color:#0B3B45;font:16px/1.65 "Plus Jakarta Sans",system-ui,sans-serif}
-  main{max-width:720px;margin:0 auto;padding:40px 22px 64px}
-  a{color:#0B6670} h1{font-size:30px;margin:.2em 0 .3em} h2{font-size:19px;margin:1.8em 0 .3em}
-  .top{display:flex;gap:18px;align-items:center;margin-bottom:28px;font-weight:700}
-  .top a{text-decoration:none} .muted{color:#4B7380;font-size:14px}
-  ul{padding-left:1.2em} footer{margin-top:48px;font-size:14px;color:#4B7380}
-  .who{background:#fff;border:1px solid #E7E3F7;border-radius:14px;padding:18px 20px}
-  .who b{font-size:18px}
-</style></head><body><main>
-<div class="top"><a href="/">← Demoripple</a><a href="/app#/signin" style="margin-left:auto;padding:12px 6px">Sign in</a><a href="/app#/signup" style="background:#FF7A59;color:#0B3B45;padding:10px 16px;border-radius:12px;font-weight:800">Get started</a></div>
+${FONTS}${FAVICON}<style>${CSS}
+.who{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:20px;padding:20px 24px}.who b{font-size:18px;color:#fff}</style></head><body>${siteNav("")}<main>
 <h1>About Demoripple</h1>
 <p><strong>Demoripple is a web app that turns a screen recording of your software into a branded, narrated demo video.</strong> You record your product once. Demoripple watches the recording, writes a script from it, adds an AI voiceover and your branding, and renders the finished video.</p>
 
@@ -59,8 +50,7 @@ const html = `<!doctype html>
 
 <h2>Contact</h2>
 <p>Questions, feedback or a problem? Email <a href="mailto:${EMAIL}">${EMAIL}</a> or see the <a href="/support">support page</a>. Read how we handle data in the <a href="/privacy">privacy policy</a>.</p>
-<footer><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a></footer>
-</main></body></html>
+</main>${siteFoot}</body></html>
 `;
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "web", "about.html");

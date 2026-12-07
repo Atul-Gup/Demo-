@@ -1,0 +1,113 @@
+/* Demoripple dark look (default). Light = the Still Water rules in style.css.
+   Switch: <html data-theme="dark|light">, saved in localStorage "dr-theme". */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #06232A; --surface: #0A2E36; --line: rgba(255,255,255,.12); --line-strong: rgba(255,255,255,.2);
+  --ink: #EAF6F6; --ink-2: #B4D3D6; --muted: #9FC4C8; --input-edge: rgba(255,255,255,.28);
+  --primary: #35C1CC; --primary-600: #A8F2F7; --primary-50: rgba(53,193,204,.13); --primary-100: rgba(53,193,204,.34);
+  --navy-950: #041A20; --navy-900: #0A2E36; --navy-800: rgba(255,255,255,.07); --navy-700: rgba(255,255,255,.12);
+  --ok: #7BE0A4; --ok-50: rgba(123,224,164,.13); --bad: #FF9A9A; --bad-50: rgba(255,120,120,.13);
+  --warn: #FFC27A; --warn-50: rgba(255,194,122,.13); --amber: #FFC27A; --amber-50: rgba(255,194,122,.13);
+  --shadow: 0 24px 60px -34px #000; --shadow-lg: 0 30px 80px -30px #000;
+  --ring: 0 0 0 5px rgba(53,193,204,.16), 0 0 0 11px rgba(53,193,204,.07);
+}
+html[data-theme="dark"], html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="dark"] body::before { background: repeating-radial-gradient(circle, transparent 0 52px, rgba(53,193,204,.13) 52px 53.5px); }
+html[data-theme="dark"] ::selection { background: rgba(53,193,204,.4); color: #fff; }
+html[data-theme="dark"] ::placeholder { color: #7FA5AA !important; }
+
+/* shell */
+html[data-theme="dark"] .side { background: #041A20; }
+html[data-theme="dark"] .nav a.on { background: rgba(53,193,204,.16); box-shadow: inset 0 0 0 1px rgba(53,193,204,.4); }
+html[data-theme="dark"] .nav a:hover { background: rgba(255,255,255,.06); }
+html[data-theme="dark"] .top { background: rgba(6,35,42,.85); }
+html[data-theme="dark"] .newbtn, html[data-theme="dark"] button.primary, html[data-theme="dark"] .btn.primary { color: #2A0E05 !important; box-shadow: 0 10px 30px -12px rgba(255,122,89,.8); }
+html[data-theme="dark"] button.primary:hover:not(:disabled), html[data-theme="dark"] .btn.primary:hover { background: #FF8F72; }
+html[data-theme="dark"] .logo, html[data-theme="dark"] .logo span { color: #fff; }
+
+/* surfaces */
+html[data-theme="dark"] .card, html[data-theme="dark"] .scene, html[data-theme="dark"] .scriptbox,
+html[data-theme="dark"] .tablecard, html[data-theme="dark"] .proj { background: linear-gradient(160deg, #0C3A44, #08262D); border-color: var(--line); }
+html[data-theme="dark"] .empty { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .welcome { background: linear-gradient(135deg, rgba(53,193,204,.18), rgba(53,193,204,.05)); }
+html[data-theme="dark"] .note.warn { color: #FFD9A6; border-color: rgba(255,194,122,.4); }
+html[data-theme="dark"] .note.bad { color: #FFC4C4; border-color: rgba(255,120,120,.4); }
+html[data-theme="dark"] .quote { color: #FFD9A6; }
+html[data-theme="dark"] .proj .logo-box { background: radial-gradient(circle at 50% 120%, rgba(53,193,204,.3), transparent 70%); }
+html[data-theme="dark"] .proj:hover { border-color: var(--primary); }
+
+/* forms and buttons */
+html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password], html[data-theme="dark"] input[type=number],
+html[data-theme="dark"] input[type=email], html[data-theme="dark"] select, html[data-theme="dark"] textarea,
+html[data-theme="dark"] input[type=color], html[data-theme="dark"] input[type=file] { background: rgba(255,255,255,.06); color: var(--ink); }
+html[data-theme="dark"] select option { background: #0A2E36; color: var(--ink); }
+html[data-theme="dark"] input:focus, html[data-theme="dark"] textarea:focus, html[data-theme="dark"] select:focus { box-shadow: 0 0 0 3px rgba(53,193,204,.3); }
+html[data-theme="dark"] textarea:disabled, html[data-theme="dark"] input:disabled, html[data-theme="dark"] select:disabled { background: rgba(255,255,255,.03); }
+html[data-theme="dark"] button, html[data-theme="dark"] .btn { background: rgba(255,255,255,.06); color: var(--ink); }
+html[data-theme="dark"] button:hover:not(:disabled), html[data-theme="dark"] .btn:hover { background: rgba(53,193,204,.16); }
+html[data-theme="dark"] button.ghost { background: none; }
+html[data-theme="dark"] button.primary, html[data-theme="dark"] .btn.primary { background: var(--coral); }
+html[data-theme="dark"] .sso { background: rgba(255,255,255,.06); color: var(--ink); }
+html[data-theme="dark"] input[type=file]::file-selector-button { background: rgba(53,193,204,.14); color: var(--ink); border-color: var(--primary-100); }
+html[data-theme="dark"] .danger:hover { background: var(--bad-50); border-color: rgba(255,120,120,.5); }
+html[data-theme="dark"] .needs-accept, html[data-theme="dark"] .needs-accept:hover { background: rgba(255,255,255,.1); color: var(--muted); border-color: transparent; }
+html[data-theme="dark"] .toast { background: #EAF6F6; color: #06232A; }
+
+/* pills, steps, choices */
+html[data-theme="dark"] .pill { background: rgba(255,255,255,.1); color: var(--ink-2); }
+html[data-theme="dark"] .pill.ok { background: var(--ok-50); color: var(--ok); } html[data-theme="dark"] .pill.warn { background: var(--warn-50); color: var(--warn); }
+html[data-theme="dark"] .pill.bad { background: var(--bad-50); color: var(--bad); }
+html[data-theme="dark"] .pill.info, html[data-theme="dark"] .pill.soft, html[data-theme="dark"] .pill.star { background: var(--primary-50); color: var(--primary-600); }
+html[data-theme="dark"] .chip { background: rgba(6,35,42,.8); color: var(--primary-600); } html[data-theme="dark"] .chip.ok { color: var(--ok); }
+html[data-theme="dark"] .badge { background: rgba(255,255,255,.1); color: var(--ink-2); }
+html[data-theme="dark"] .st { background: rgba(255,255,255,.05); }
+html[data-theme="dark"] .st:hover, html[data-theme="dark"] .st.on:hover { background: rgba(53,193,204,.12); }
+html[data-theme="dark"] .st .n { background: rgba(255,255,255,.12); color: var(--ink); }
+html[data-theme="dark"] .st.on { background: rgba(53,193,204,.1); }
+html[data-theme="dark"] .st.on .n, html[data-theme="dark"] .st.on.done .n { background: var(--coral); color: #2A0E05; }
+html[data-theme="dark"] .st.done .n { background: var(--primary); color: #06232A; }
+html[data-theme="dark"] .choice, html[data-theme="dark"] .vcard, html[data-theme="dark"] .krow, html[data-theme="dark"] .bgtile { background: rgba(255,255,255,.05); }
+html[data-theme="dark"] .choice.on, html[data-theme="dark"] .vcard:has(input:checked), html[data-theme="dark"] .bgtile:has(input:checked) { background: rgba(53,193,204,.12); border-color: var(--coral); box-shadow: 0 0 0 3px rgba(255,122,89,.2); }
+html[data-theme="dark"] .vcard .tick { background: transparent; }
+html[data-theme="dark"] .vcard:has(input:checked) .tick { background: var(--coral); border-color: var(--coral); }
+html[data-theme="dark"] .vcard:has(input:checked) .tick::after { color: #2A0E05; }
+html[data-theme="dark"] .vuse { color: var(--muted); }
+html[data-theme="dark"] .chipb { background: rgba(53,193,204,.12); } html[data-theme="dark"] .chipb:hover:not(:disabled) { background: rgba(53,193,204,.24); }
+html[data-theme="dark"] .vfilter .chipb.on { background: var(--coral); color: #2A0E05; border-color: var(--coral); }
+html[data-theme="dark"] .bginfo, html[data-theme="dark"] .knone, html[data-theme="dark"] .recbox, html[data-theme="dark"] .drop { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .bgimg, html[data-theme="dark"] .pv, html[data-theme="dark"] .scene .shot { background: rgba(255,255,255,.07); }
+html[data-theme="dark"] .tabs .tab.on { color: var(--ink); border-color: var(--coral); }
+
+/* progress, scenes, tables */
+html[data-theme="dark"] .progress { background: rgba(255,255,255,.12); }
+html[data-theme="dark"] .progress > i { background: linear-gradient(90deg, var(--primary), var(--coral)); box-shadow: none; }
+html[data-theme="dark"] .activity { background: rgba(53,193,204,.1); } html[data-theme="dark"] .activity .progress { background: rgba(255,255,255,.12); }
+html[data-theme="dark"] .meter i.off { background: rgba(255,255,255,.14); }
+html[data-theme="dark"] .scriptbox { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .shot .num { box-shadow: 0 0 0 3px #08262D; background: var(--coral); color: #2A0E05; }
+html[data-theme="dark"] .shot.card { background: #0E3F4A; } html[data-theme="dark"] .shot.card, html[data-theme="dark"] .shot.card .t { color: #fff; }
+html[data-theme="dark"] .scene .say { color: var(--ink); } html[data-theme="dark"] .pill.upd { background: var(--amber-50); color: var(--warn); border-color: rgba(255,194,122,.4); }
+html[data-theme="dark"] table.list th { background: rgba(255,255,255,.05); } html[data-theme="dark"] table.list tr:hover td { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .skel i { background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.12), rgba(255,255,255,.06)); background-size: 200% 100%; }
+html[data-theme="dark"] .tips { background: rgba(255,194,122,.08); } html[data-theme="dark"] .tips summary { color: #FFD9A6; }
+html[data-theme="dark"] dialog.dlg { background: #0A2E36; color: var(--ink); border-color: var(--line); } html[data-theme="dark"] dialog.dlg::backdrop { background: rgba(0,0,0,.6); }
+html[data-theme="dark"] .side-foot { border-top-color: var(--line); }
+
+/* sign in and invite pages */
+html[data-theme="dark"] .auth, html[data-theme="dark"] .auth-main { background: var(--bg); }
+html[data-theme="dark"] .auth-art { background: radial-gradient(circle at 70% 20%, rgba(14,124,134,.67), #0B3B45 55%, #06232A); color: var(--ink); border-left: 1px solid var(--line); }
+html[data-theme="dark"] .auth-art .auth-points li::before { background: rgba(255,122,89,.2); color: var(--coral); }
+html[data-theme="dark"] .art-mock { background: rgba(255,255,255,.06); border-color: var(--line); }
+html[data-theme="dark"] .art-mock .am-bar { background: rgba(255,255,255,.05); } html[data-theme="dark"] .art-mock .am-bar i { background: rgba(255,255,255,.2); }
+html[data-theme="dark"] .am-stage { background: linear-gradient(160deg, rgba(53,193,204,.18), rgba(53,193,204,.04)); }
+html[data-theme="dark"] .am-chip { background: #0B3B45; color: #fff; } html[data-theme="dark"] .am-grid i { background: rgba(255,255,255,.1); box-shadow: none; }
+html[data-theme="dark"] .am-grid i.hot { background: rgba(53,193,204,.3); } html[data-theme="dark"] .am-cap { background: rgba(0,0,0,.55); }
+
+
+/* theme toggle */
+body:not(.bare) > .auth-theme { display: none; }
+.themebtn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 99px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; min-height: 34px; cursor: pointer; }
+.themebtn:hover { color: var(--ink); }
+.auth-theme { position: fixed; top: 14px; right: 14px; z-index: 20; }
+html[data-theme="dark"] .proj .logo-box img { background: #fff; border-radius: 12px; padding: 10px 14px; max-width: 70%; }
+html[data-theme="dark"] .proj .logo-box img[src$=".svg"] { background: transparent; padding: 0; }
