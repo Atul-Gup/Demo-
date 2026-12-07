@@ -783,7 +783,7 @@ async function viewTeam() {
 
 // ---------------- owner dashboard ----------------
 async function viewDashboard() {
-  setCrumbs([{ t: "Dashboard" }]); setNav(null);
+  setCrumbs([{ t: "Dashboard" }]); setNav(null); $('#nav a[href="#/"]')?.classList.remove("on");
   const D = await api("/admin/overview"), T = D.totals;
   const when = (iso) => (iso ? new Date(iso).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
   const planPill = (u) => u.role === "owner" ? '<span class="pill soft">Owner</span>' : u.role === "teammate" ? `<span class="pill">Teammate of ${esc(u.teamOf)}</span>`

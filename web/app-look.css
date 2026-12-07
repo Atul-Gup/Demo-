@@ -52,3 +52,30 @@ button, .btn { min-height: 42px; }
 #subscribe { margin: 4px 0 14px; }
 .bk .drop { margin-top: 14px; }
 .twin .card > .pill, .twin .card > .badge, .twin .card > .tag { align-self: flex-start; }
+/* alignment: side-by-side cards share one height, and rows have a gap below */
+.twin { align-items: stretch !important; gap: 18px; margin-bottom: 18px; }
+.bk { align-items: stretch; }
+.bk .card { height: 100%; }
+.split > .card, .split-side > .card { margin-bottom: 18px; }
+.pagehead .row { align-items: center; }
+.card { margin-bottom: 18px; }
+.split, .grid { gap: 18px; }
+.split-side { top: 82px; }
+@media (min-width: 861px) { .side-foot { padding-inline: 14px; } .side-foot .themebtn, .side-foot #signout { margin-left: 0; } }
+@media (min-width: 861px) { .side-foot { justify-content: start; padding-inline: 12px; } }
+html[data-theme] .side-foot #signout { background: none; border: 0; box-shadow: none; padding: 10px 0; min-height: 0; color: var(--muted); font-weight: 600; } html[data-theme] .side-foot #signout:hover { color: var(--ink); background: none; text-decoration: underline; }
+
+/* Dashboard */
+.dstats { gap: 12px; margin: 0 0 18px; }
+.dstat { border-radius: 20px; padding: 18px; gap: 6px; }
+.dstat b { font-size: 32px; letter-spacing: -.04em; font-weight: 800; }
+.dstat span { font: 500 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.dstats + .sub { margin: -4px 0 18px; }
+.dstats ~ .row { margin-top: 0 !important; }
+.tablecard .empty { border: 0; background: none; box-shadow: none; padding: 40px 20px; }
+.tablecard .tscroll { padding: 8px 12px 12px; }
+.seg button { border-color: var(--line); }
+.seg button.on { border-color: var(--coral); background: var(--coral); color: #2A0E05; }
+.dstats + .sub + .row, .dstats + .row { align-items: center; }
+html[data-theme] .seg button.on { background: var(--coral); border-color: var(--coral); color: #2A0E05; }
+.tablecard .tscroll { padding: 4px; }
