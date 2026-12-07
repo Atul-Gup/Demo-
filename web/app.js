@@ -710,14 +710,14 @@ async function viewBilling() {
   if (B.subscribed) {
     const pct = Math.max(0, Math.min(100, Math.round((B.minutesLeft / B.planMinutes) * 100)));
     body = `<div class="card"><h2>Your plan${B.tier ? ": " + B.tier[0].toUpperCase() + B.tier.slice(1) : ""}</h2><p class="sub">${B.planMinutes} minutes of finished video each month.</p>
-      <div style="margin:14px 0"><b style="font-size:28px">${B.minutesLeft}</b> <span class="sub">of ${B.planMinutes} minutes left this period</span>
-      <div style="height:10px;background:var(--line);border-radius:6px;margin-top:8px"><div style="height:10px;width:${pct}%;background:var(--brand,#0E7C86);border-radius:6px"></div></div></div>
+      <div class="usage"><div><b class="big">${B.minutesLeft}</b> <span class="sub">of ${B.planMinutes} minutes left this period</span></div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Minutes left"><i style="width:${Math.max(pct > 0 ? 3 : 0, pct)}%"></i></div></div>
       <p class="sub small">${B.cancelAtEnd ? `Your plan is cancelled and stays active until <b>${date(B.renewsAt)}</b>. It will not renew.` : `Renews on <b>${date(B.renewsAt)}</b> (${B.currency}). Unused minutes do not roll over.`}</p>
       ${B.cancelAtEnd || me.member ? "" : `<button type="button" class="ghost danger" id="cancelsub">Cancel plan</button>`}</div>`;
   } else {
     body = `<div class="card"><h2>${t.available ? "You have a free trial video" : "Subscribe to keep making videos"}</h2>
       <p class="sub">${t.available ? `Your free trial covers ${t.maxRenders} video (up to about ${Math.round(t.maxSec / 60)} minutes). Your trial runs for ${t.days} days (${t.daysLeft} left). After that you will need a plan.` : t.expired ? `Your ${t.days}-day free trial has ended.` : "Your free trial is used up."}</p>
-      <div class="plan" style="flex-direction:column;align-items:stretch;gap:10px">${plans.map((p, i) => `<label class="planopt" style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer"><input type="radio" name="planpick" value="${p.id}" ${i === plans.length - 1 ? "checked" : ""} style="margin-top:5px"><span><b>${p.name}</b> <b style="font-size:20px" data-price="${p.id}">${p.prices[guess] || p.prices[p.currencies[0]]}</b><span class="sub"> / month</span><br><span class="sub small">${p.minutes} minutes of finished video each month · product knowledge${p.team ? " · invite teammates" : ""}. Cancel any time.</span></span></label>`).join("")}</div>
+      <div class="plans">${plans.map((p, i) => `<label class="planopt"><input type="radio" name="planpick" value="${p.id}" ${i === plans.length - 1 ? "checked" : ""}><span class="pbody"><span class="pname">${p.name}</span><span class="pprice"><b data-price="${p.id}">${p.prices[guess] || p.prices[p.currencies[0]]}</b><span class="sub"> / month</span></span><span class="sub small">${p.minutes} minutes of finished video each month · product knowledge${p.team ? " · invite teammates" : ""}. Cancel any time.</span></span></label>`).join("")}</div>
       <div class="plan">${cs0.length > 1 ? `<div><label for="cur">Pay in</label><select id="cur"><option value="INR" ${guess === "INR" ? "selected" : ""}>INR (India)</option><option value="USD" ${guess === "USD" ? "selected" : ""}>USD (international)</option></select></div>` : cs0.length === 1 ? `<input type="hidden" id="cur" value="${cs0[0]}">${cs0[0] === "INR" ? `<p class="sub small tight">Payments are in Indian rupees for now. International payments are coming soon.</p>` : ""}` : ""}</div>
       ${!cs0.length ? `<p class="sub small">Subscriptions are not available yet. Please check back soon.</p>` : me.member ? `<p class="sub small">Ask the account owner to subscribe.</p>` : `<button class="primary" id="subscribe">Subscribe</button>`}
       <p class="sub small">By subscribing you accept the <a href="/terms" target="_blank" rel="noopener">Terms</a>, including the refund rule. Payments are processed by Razorpay.</p></div>`;
@@ -838,17 +838,18 @@ async function viewProject(id, tab) {
 
 function paneBrand(id, P, el) {
   const b = P.brand, c = b.colors || {};
-  const colorField = (k, l) => `<div><label>${l}</label><input type="color" data-c="${k}" value="${c[k] || (k === "highlight" ? c.accent : "") || "#000000"}"></div>`;
-  el.innerHTML = `<div class="card"><h2>Brand kit</h2><p class="sub">Optional. Without a logo we show your brand name on the opening card, and without a font we use a standard one.</p>
-    <div class="grid g3"><div><label>Brand name</label><input type="text" id="b-name" value="${esc(b.name)}"></div>
-    <div><label>Tagline</label><input type="text" id="b-tag" value="${esc(b.tagline)}"></div>
-    <div><label>Website</label><input type="text" id="b-web" value="${esc(b.website)}" placeholder="https://"></div></div>
-    <h3 style="margin-top:20px">Colors</h3><div class="grid g5">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (frames, bars)")}${colorField("highlight", "Highlight (section pill, subtitles)")}</div>
-    <div class="grid g2" style="margin-top:20px">
-      <div><h3>Logo</h3>${b.logo ? `<img src="${media(`/files/${enc(id)}/${b.logo}`)}" alt="Current logo" style="max-height:70px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px"><br>` : ""}<input type="file" id="b-logo" accept="image/*" style="margin-top:8px"></div>
-      <div><h3>Font</h3><label>Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"><label style="margin-top:10px">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub tight small" style="margin-top:6px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions use a standard bold font."}</div></div>
-    </div>
-    <div class="row" style="margin-top:22px"><button class="primary" id="b-save">Save and continue →</button><button id="b-skip">Skip for now</button></div></div>`;
+  const colorField = (k, l) => { const v = c[k] || (k === "highlight" ? c.accent : "") || "#000000"; return `<label class="swc"><span class="swl">${l}</span><span class="swbox"><input type="color" data-c="${k}" value="${v}"><code class="hex">${v.toUpperCase()}</code></span></label>`; };
+  el.innerHTML = `<div class="bk"><div class="card"><h2>Identity</h2><p class="sub">Optional. Without a logo we show your brand name on the opening card.</p>
+    <div class="fld"><label for="b-name">Brand name</label><input type="text" id="b-name" value="${esc(b.name)}"></div>
+    <div class="fld"><label for="b-tag">Tagline</label><input type="text" id="b-tag" value="${esc(b.tagline)}"></div>
+    <div class="fld"><label for="b-web">Website</label><input type="text" id="b-web" value="${esc(b.website)}" placeholder="https://"></div>
+    <div class="fld"><label>Logo</label>${b.logo ? `<img class="logoprev" src="${media(`/files/${enc(id)}/${b.logo}`)}" alt="Current logo"><br>` : ""}<input type="file" id="b-logo" accept="image/*"></div></div>
+    <div class="card"><h2>Colours and font</h2><p class="sub">Carried through every template.</p>
+    <div class="swgrid">${colorField("primary", "Primary (text, frames)")}${colorField("secondary", "Secondary")}${colorField("background", "Card background")}${colorField("accent", "Accent (frames, bars)")}${colorField("highlight", "Highlight (pill, subtitles)")}</div>
+    <div class="fld" style="margin-top:20px"><label for="b-font">Font name</label><input type="text" id="b-font" value="${esc(b.font)}" placeholder="e.g. Poppins"></div>
+    <div class="fld"><label for="b-fontfile">Font file (.ttf)</label><input type="file" id="b-fontfile" accept=".ttf,.otf"><div class="sub tight small" style="margin-top:6px">${b.fontFile ? "Using: " + esc(b.fontFile) : "No font file yet. Titles and captions use a standard bold font."}</div></div></div></div>
+    <div class="row bkact"><button class="primary" id="b-save">Save and continue →</button><button id="b-skip">Skip for now</button></div>`;
+  $$("input[type=color]", el).forEach((i) => i.addEventListener("input", () => { i.parentElement.querySelector(".hex").textContent = i.value.toUpperCase(); }));
   $("#b-skip").onclick = () => (location.hash = `#/p/${enc(id)}/knowledge`);
   $("#b-save").onclick = async (ev) => {
     const btn = ev.currentTarget, colors = {};
@@ -891,13 +892,14 @@ async function paneKnowledge(id, P, el) {
       <div class="row" style="margin-top:18px"><a class="btn primary" href="#/billing">See the plan</a><a class="btn" href="#/p/${enc(id)}/videos">Continue to videos →</a></div></div>`;
     return;
   }
-  el.innerHTML = `<div class="card"><h2>Product knowledge</h2><p class="sub">Optional. The script may only claim what is in these sources or visible on screen. Add any mix of files, links and notes. With nothing here, the script is based on the recording alone.</p>
+  el.innerHTML = `<div class="bk"><div class="card"><h2>Product documents</h2><p class="sub">Optional. The script may only claim what is in these sources or visible on screen. With nothing here, the script is based on the recording alone.</p>
     <div class="drop" id="kdrop"><b>Drop files here</b> or <label>choose files<input type="file" id="kfiles" multiple hidden></label><br><small>Text, Markdown, PowerPoint, Word, PDF, images</small></div>
     <div id="kup" class="kup" hidden role="status" aria-live="polite"></div>
-    <div id="klist" class="klist">${P.knowledge.map((k) => `<div class="krow"><span>${esc(k.name)} <span class="pill">${Math.round(k.size / 1024)} KB</span></span><button class="ghost" data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub tight small knone">No files added yet.</div>'}</div>
-    <div class="grid g2" style="margin-top:20px"><div><label>Website links</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com&#10;One link per line">${esc((s.urls || []).join("\n"))}</textarea></div>
-    <div><label>Notes for the script</label><textarea id="k-notes" rows="4" placeholder="Tone, words to use or avoid, rules. One per line.">${esc((s.notes || []).join("\n"))}</textarea></div></div>
-    <div class="row" style="margin-top:18px"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/videos">Continue to videos →</a></div>${activity()}</div>`;
+    <div id="klist" class="klist">${P.knowledge.map((k) => `<div class="krow"><span>${esc(k.name)} <span class="pill">${Math.round(k.size / 1024)} KB</span></span><button class="ghost" data-del="${esc(k.name)}">Remove</button></div>`).join("") || '<div class="sub tight small knone">No files added yet.</div>'}</div></div>
+    <div class="card"><h2>Links and notes</h2><p class="sub">Add website links and rules for the script, one per line.</p>
+    <div class="fld"><label for="k-urls">Website links</label><textarea id="k-urls" rows="4" placeholder="https://yourproduct.com&#10;One link per line">${esc((s.urls || []).join("\n"))}</textarea></div>
+    <div class="fld"><label for="k-notes">Notes for the script</label><textarea id="k-notes" rows="4" placeholder="Tone, words to use or avoid, rules. One per line.">${esc((s.notes || []).join("\n"))}</textarea></div></div></div>
+    <div class="row bkact"><button id="k-save">Save and read sources</button><a class="btn primary" href="#/p/${enc(id)}/videos">Continue to videos →</a></div>${activity()}`;
   const send = async (files) => {
     files = [...files];
     const bad = files.map((f) => fileProblem(f, "doc")).filter(Boolean);

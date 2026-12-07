@@ -1,0 +1,54 @@
+/* Demoripple app layout polish (both looks): the website's type, shapes and page structure. Loaded after style.css. */
+h1 { font-size: 34px; letter-spacing: -.04em; line-height: 1.1; font-weight: 800; }
+h2 { font-size: 20px; letter-spacing: -.025em; font-weight: 800; }
+.pagehead { margin-bottom: 28px; }
+.pagehead .sub { font-size: 15px; margin-top: 6px; }
+main { position: relative; max-width: 1280px; }
+main::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 360px; pointer-events: none; z-index: -1; background: radial-gradient(circle at 30% -20%, rgba(14,124,134,.22), transparent 70%); }
+.card, .scene, .scriptbox, .empty, .tablecard { border-radius: 24px; }
+.card { padding: 28px; }
+.nav a { min-height: 44px; border-radius: 14px; }
+.nav .grp { font-family: var(--font-mono); font-weight: 500; letter-spacing: .14em; font-size: 11px; }
+.tabs { gap: 6px; }
+.tab { font-weight: 700; }
+.tab.on { border-bottom-width: 2px; border-color: var(--coral); color: var(--ink); }
+button, .btn { min-height: 42px; }
+.pill { font-family: var(--font-mono); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+.st .n { width: 32px; height: 32px; }
+.st { border-radius: 20px; padding: 14px 18px; }
+.st.on { border-color: var(--coral); box-shadow: 0 0 0 4px rgba(255,122,89,.16); }
+.st.on .n, .st.on.done .n { background: var(--coral); color: #2A0E05; }
+.meter-card { border-radius: 18px; padding: 16px; }
+.meter-card .meter-top b { font-size: 14px; }
+
+/* Brand kit and Knowledge: two cards side by side */
+.bk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.bk .card { margin: 0; }
+.bk .fld { margin-top: 16px; }
+.bk .sub { margin-bottom: 4px; }
+.bkact { margin-top: 20px; }
+.logoprev { max-height: 70px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+.swgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.swc { display: block; margin: 0; }
+.swl { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
+.swbox { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 8px 12px; background: rgba(255,255,255,.04); }
+.swbox input[type=color] { width: 30px; height: 30px; padding: 0; border: 1px solid rgba(128,128,128,.4); border-radius: 9px; background: none; flex: none; cursor: pointer; }
+.swbox .hex { font: 500 12px var(--font-mono); background: none; padding: 0; color: var(--ink); }
+.bk .klist { margin-top: 14px; }
+
+/* Billing */
+.usage { margin: 16px 0; } .usage .big { font-size: 34px; letter-spacing: -.04em; }
+.usage .progress { height: 10px; margin-top: 10px; }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 18px 0; max-width: 900px; }
+.planopt { display: flex; gap: 14px; align-items: flex-start; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: rgba(255,255,255,.04); cursor: pointer; margin: 0; font-weight: 400; transition: .2s; }
+.planopt:hover { border-color: var(--primary); }
+.planopt:has(input:checked) { border-color: var(--coral); box-shadow: 0 0 0 4px rgba(255,122,89,.16); }
+.planopt input { margin-top: 6px; }
+.pbody { display: grid; gap: 6px; }
+.pname { font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+.pprice b { font-size: 34px; letter-spacing: -.04em; color: var(--ink); }
+
+@media (max-width: 1000px) { .bk { grid-template-columns: 1fr; } h1 { font-size: 28px; } }
+#subscribe { margin: 4px 0 14px; }
+.bk .drop { margin-top: 14px; }
+.twin .card > .pill, .twin .card > .badge, .twin .card > .tag { align-self: flex-start; }

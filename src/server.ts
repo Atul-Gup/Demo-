@@ -882,7 +882,7 @@ app.get("/files/:p/*", (c) => {
 app.get("/", () => sendFile(join(WEB, "index.html")));
 app.get("/app", () => sendFile(join(WEB, "app.html")));
 app.get("/web/:f", (c) => sendFile(join(WEB, safe(c.req.param("f")))));
-for (const f of ["style.css", "theme-dark.css", "app.js", "recorder.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
+for (const f of ["style.css", "app-look.css", "theme-dark.css", "app.js", "recorder.js", "config.js"]) app.get("/" + f, () => sendFile(join(WEB, f)));
 
 app.onError((e, c) => {
   const status = e instanceof HttpError || e instanceof BillingError ? e.status : 500;
