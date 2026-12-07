@@ -51,6 +51,9 @@ Key facts:
 - [You should be able to edit the script, not just re-prompt it](https://demoripple.app/blog/ai-script-prompts-vs-editing): Many AI video tools only give you a prompt box once the script exists. Here is why editing the text directly is faster, safer and more accurate, and a quick checklist for reviewing an AI script.
 - [Give your AI narrator your product knowledge](https://demoripple.app/blog/give-your-ai-narrator-your-product-knowledge): When an AI only sees a screen recording, it describes clicks and guesses at names. Adding your own documents and notes changes that. Here is what to include and how to keep it accurate.
 - [Trupeer alternatives: Clueso, Supademo, Guidde and Demoripple compared](https://demoripple.app/blog/trupeer-clueso-supademo-alternatives): Compare Trupeer, Clueso, Supademo, Guidde and Demoripple: what each is built for, what to ask before choosing, and where we differ.
+- [How to make a product demo video without talking](https://demoripple.app/blog/make-a-product-demo-video-without-talking): You don't need a good microphone or a voice you like. Record your screen in silence, then add the script and the voice afterwards. Here is the workflow, and where it can go wrong.
+- [Feature release videos: show it, don't just announce it](https://demoripple.app/blog/feature-release-videos-for-saas): A changelog gets skimmed. A 30 to 60 second video shows what changed and why it matters. Here is a simple structure and a repeatable process for small SaaS teams.
+- [Demo video or interactive demo: which should a small SaaS team make?](https://demoripple.app/blog/demo-video-vs-interactive-demo): A video tells one story to everyone. An interactive demo lets people click through at their own pace. Here is when each works, and a simple rule for choosing.
 
 ## Contact
 demoripplevideo@gmail.com

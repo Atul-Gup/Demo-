@@ -79,3 +79,20 @@ html[data-theme] .side-foot #signout { background: none; border: 0; box-shadow: 
 .dstats + .sub + .row, .dstats + .row { align-items: center; }
 html[data-theme] .seg button.on { background: var(--coral); border-color: var(--coral); color: #2A0E05; }
 .tablecard .tscroll { padding: 4px; }
+
+/* Review: "Change it with one instruction" (same idea as the website) */
+.oneins .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.oneins .chipb { min-height: 40px; padding: 7px 16px; font-weight: 600; font-size: 13.5px; }
+.oneins .chipb.on { background: var(--coral); border-color: var(--coral); color: #2A0E05; }
+.insbox { display: flex; gap: 10px; align-items: flex-start; border: 1.5px dashed var(--primary); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; background: rgba(53,193,204,.06); }
+.insbox:focus-within { box-shadow: 0 0 0 3px rgba(53,193,204,.25); }
+.insbox .prompt { font: 500 15px var(--font-mono); color: var(--primary); line-height: 1.7; }
+.insbox textarea { border: 0; background: none; padding: 0; min-height: 0; font: 500 14px/1.6 var(--font-mono); box-shadow: none; resize: vertical; color: var(--ink); }
+.insbox textarea:focus { box-shadow: none; outline: none; }
+.oneins button.full { width: 100%; justify-content: center; }
+html[data-theme] .oneins .chipb.on { background: var(--coral); border-color: var(--coral); color: #2A0E05; }
+html[data-theme] .insbox textarea { border: 0; background: none; box-shadow: none; padding: 0; }
+.auth-card h1 { font-size: 34px; letter-spacing: -.04em; font-weight: 800; line-height: 1.1; }
+.auth-art h2 { font-size: 36px; letter-spacing: -.04em; font-weight: 800; line-height: 1.08; }
+.auth-card input[type=checkbox] { accent-color: var(--coral); }
+html[data-theme] .insbox textarea:focus { box-shadow: none; border: 0; outline: none; }

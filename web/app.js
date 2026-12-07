@@ -1149,13 +1149,16 @@ function scriptReview(id, rec, sb, el, P, R) {
       </div>
     <div>
       ${locked ? `<div class="card"><h2>Script locked</h2><p class="sub small">This video is already rendered, so its script can't be changed. To try a different script, start a new video from this recording. It counts as a separate video.</p><div class="row"><button class="primary" id="newv">Start a new video</button><a class="btn" href="#/p/${enc(id)}/r/${enc(rec)}/render">Back to your video</a></div></div>` : `
-      <div class="card"><div class="row spread"><h2 style="margin:0">Request changes</h2><div class="meter" title="${left} of ${max - 1} changes left">${Array.from({ length: max - 1 }, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div></div>
-        <p class="sub small" style="margin:6px 0 12px">${left > 0 ? `You have <b>${left}</b> of ${max - 1} change request${left === 1 ? "" : "s"} left.` : "You have used both change requests. Approve the script to continue."}</p>
+      <div class="card oneins"><div class="row spread"><h2 style="margin:0">Change it with one instruction</h2><div class="meter" title="${left} of ${max - 1} changes left">${Array.from({ length: max - 1 }, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div></div>
+        <p class="sub small" style="margin:8px 0 4px">Type it once and the whole script is rewritten. You never edit line by line, and nothing is voiced until you approve.</p>
+        <div class="chips" role="group" aria-label="Quick instructions">${["Make it shorter", "Make it friendlier", "Focus on the key features", "End with a call to action"].map((t) => `<button type="button" class="chipb" data-ins="${esc(t)}" ${left ? "" : "disabled"}>${esc(t)}</button>`).join("")}</div>
         ${sb.lastRequest ? `<div class="quote" style="margin-bottom:12px"><b>Last request:</b> ${esc(sb.lastRequest)}</div>` : ""}
-        <textarea id="fb" rows="6" placeholder="For example: Make the opening shorter, mention certificates, and skip the filter step." ${left ? "" : "disabled"}></textarea>
-        <div style="margin-top:12px"><button id="regen" ${left ? "" : "disabled"}>Rewrite the script</button></div>${activity()}</div>
+        <div class="insbox"><span class="prompt" aria-hidden="true">&gt;</span><textarea id="fb" rows="4" aria-label="Your instruction" placeholder="For example: make the opening shorter, mention certificates, and skip the filter step." ${left ? "" : "disabled"}></textarea></div>
+        <button class="primary full" id="regen" ${left ? "" : "disabled"}>Rewrite the script</button>${activity()}
+        <p class="sub small" style="margin:10px 0 0">${left > 0 ? `${left} of ${max - 1} change request${left === 1 ? "" : "s"} left per video.` : "You have used both change requests. Approve the script to continue."}</p></div>
       <div class="card"><h2>Happy with it?</h2><p class="sub small">Approving locks the script and the scenes. Next you choose a voice and render.</p><button class="primary" id="ok" style="width:100%;justify-content:center">${sb.approved ? "Continue to render →" : "Approve and continue →"}</button></div>`}
     </div></div>`;
+  $$("[data-ins]", el).forEach((c) => (c.onclick = () => { const f = $("#fb"); f.value = c.dataset.ins; clearFieldError(f); f.focus(); $$("[data-ins]", el).forEach((x) => x.classList.toggle("on", x === c)); }));
   const nv = $("#newv"); if (nv) nv.onclick = () => startCopy(id, rec, nv);
   const rg = $("#regen"); if (rg) rg.onclick = async (ev) => {
     const fbEl = $("#fb"), feedback = fbEl.value.trim();
