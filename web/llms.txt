@@ -54,6 +54,9 @@ Key facts:
 - [How to make a product demo video without talking](https://demoripple.app/blog/make-a-product-demo-video-without-talking): You don't need a good microphone or a voice you like. Record your screen in silence, then add the script and the voice afterwards. Here is the workflow, and where it can go wrong.
 - [Feature release videos: show it, don't just announce it](https://demoripple.app/blog/feature-release-videos-for-saas): A changelog gets skimmed. A 30 to 60 second video shows what changed and why it matters. Here is a simple structure and a repeatable process for small SaaS teams.
 - [Demo video or interactive demo: which should a small SaaS team make?](https://demoripple.app/blog/demo-video-vs-interactive-demo): A video tells one story to everyone. An interactive demo lets people click through at their own pace. Here is when each works, and a simple rule for choosing.
+- [How to review an AI-written demo script in five minutes](https://demoripple.app/blog/review-an-ai-demo-script-in-five-minutes): An AI can draft a demo script from your recording in a minute. The review is where it becomes yours. A five-minute checklist: facts, names, order, length and the first line.
+- [For a product demo, captions matter more than the voice](https://demoripple.app/blog/captions-matter-more-than-the-voice): Many people watch product videos with the sound off, at work, on a train or in a meeting. If your demo only works with sound, some viewers will never get the message. A case for captions first.
+- [Why Demoripple makes you approve every word before it is voiced](https://demoripple.app/blog/why-you-approve-every-word): We could have made Demoripple one click from recording to finished video. We didn't. The script step is where a demo becomes accurate, and here is why we kept it in the way.
 
 ## Contact
 demoripplevideo@gmail.com

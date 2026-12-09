@@ -123,6 +123,141 @@ const POSTS = [
     ["Can I try Demoripple before paying?", "Yes. Your first video is free for seven days, about two minutes long, with no card needed."],
   ],
 },
+{
+  slug: "make-a-product-demo-video-without-talking",
+  date: "2026-12-07",
+  tag: "Tips",
+  title: "Make a product demo video without talking",
+  h1: "How to make a product demo video without talking",
+  desc: "You don't need a good microphone or a voice you like. Record your screen in silence, then add the script and the voice afterwards. Here is the workflow, and where it can go wrong.",
+  lede: "You do not need a quiet room, a good microphone or a voice you like. You need one clean pass through your product, and the rest can be added afterwards.",
+  body: [
+    ["", `<p>Most of us hate recording a voiceover. We say "um", we click the wrong thing while talking, or the dog barks at minute two. So we put the video off, and the product ships with no demo at all.</p><p>The way out is to split the job in two. First record the screen with no talking. Then add the words and the voice as a separate step.</p>`],
+    ["Why recording in silence works better", `<ul><li><strong>You can concentrate on the clicks.</strong> No one can do a smooth demo and narrate it perfectly at the same time.</li><li><strong>Mistakes are cheap to fix.</strong> A wrong sentence is a text edit, not a re-record.</li><li><strong>The script can change.</strong> You may find a better way to say it after you see the footage. With a live voice, that means starting again.</li><li><strong>You can update it later.</strong> When the words change, you do not need the same room and the same mood.</li></ul>`],
+    ["How to do it, step by step", `<ol><li><strong>Prepare the screen.</strong> Use demo data, close other tabs and turn off notifications.</li><li><strong>Record one calm pass.</strong> Move the cursor slowly and pause for a second after each important click.</li><li><strong>Write one short line per screen change.</strong> Describe the result, not the click. Our <a href="/learn/product-demo-script-template-for-saas">script template</a> gives you a structure.</li><li><strong>Add the voice.</strong> Use an AI voice, or record your own voice over the finished footage.</li><li><strong>Line it up.</strong> Make sure each sentence lands on the matching action.</li><li><strong>Watch it once with sound on.</strong> Check names, pace and pauses.</li></ol>`],
+    ["Where the words come from", `<p>If you do not want to write the script yourself, a tool can draft it from the recording. That is how Demoripple works: it watches the footage and writes a first version, and you edit it line by line before anything is voiced. For the editing side, see <a href="/blog/ai-script-prompts-vs-editing">why you should edit the script, not just re-prompt it</a>.</p>`],
+    ["What can go wrong", `<ul><li><strong>Mispronounced names.</strong> AI voices can stumble on product names and acronyms. Write them the way they should sound.</li><li><strong>A script that describes clicks.</strong> "Click Reports" tells viewers nothing. Say what they get.</li><li><strong>Mismatched timing.</strong> If a sentence is longer than its clip, slow the clip slightly or shorten the sentence.</li><li><strong>Not telling people.</strong> If your policy or local rules require saying a voice is AI-generated, say so.</li></ul>`],
+    ["When your own voice is the better choice", `<p>A founder talking to the camera, a small audience that knows you, or a product where personality is the point. In those cases the human voice is the feature. For everything else, a clear and even voice added later is usually fine, and a lot less painful. If you want the full voice-over steps, read <a href="/learn/how-to-add-ai-voiceover-to-a-screen-recording">how to add an AI voiceover to a screen recording</a>.</p>`],
+  ],
+  faq: [
+    ["Can I make a demo video with no voice at all?", "Yes. Add captions and a music-free silent cut if you prefer. Most viewers on a landing page watch without sound, so captions matter either way."],
+    ["Do I have to write the script myself?", "No. A tool can draft it from your recording. You should still read it, fix names and facts, and approve it."],
+    ["Will an AI voice sound natural?", "It can, if the script uses short spoken-style sentences. Listen to the whole video before you publish."],
+  ],
+},
+{
+  slug: "feature-release-videos-for-saas",
+  date: "2026-12-07",
+  tag: "Use cases",
+  title: "Feature release videos for SaaS teams",
+  h1: "Feature release videos: show it, don't just announce it",
+  desc: "A changelog gets skimmed. A 30 to 60 second video shows what changed and why it matters. Here is a simple structure and a repeatable process for small SaaS teams.",
+  lede: "Every time you ship a feature, you write a changelog entry that most customers never read. A short video does the same job in less time, and people actually watch it.",
+  body: [
+    ["", `<p>A line like "Added saved filters to the reports page" is accurate and forgettable. A customer who sees the filter being saved and reused in ten seconds understands it, and may use it the same day.</p><p>The problem is that making a video for every release feels like too much work. So most teams skip it. The answer is a small, repeatable process, not a bigger budget.</p>`],
+    ["What a release video needs to do", `<p>Only three things: say what changed, show who it helps, and show one real flow. Nothing else. If it needs more than a minute, you are probably describing two features.</p>`],
+    ["A structure that fits in 45 seconds", `<ol><li><strong>The problem (5 to 8 seconds).</strong> "Finding last month's numbers used to mean rebuilding the same report."</li><li><strong>The change (5 seconds).</strong> "Now you can save any report as a view."</li><li><strong>The flow (20 to 25 seconds).</strong> Show it from start to finish, once.</li><li><strong>The next step (5 to 8 seconds).</strong> "Try it under Reports, Saved views." Point to one place.</li></ol><p>That is about 100 words. For longer videos, see <a href="/learn/how-long-should-a-product-demo-video-be">how long a product demo video should be</a>.</p>`],
+    ["Make it repeatable", `<ul><li><strong>Keep the same look.</strong> Same logo, colours and layout every time, so a series feels like one company. We wrote about that in <a href="/blog/why-your-demo-video-should-look-like-your-brand">why your demo video should look like your brand</a>.</li><li><strong>Record only the flow that changed.</strong> You do not need to re-record the whole product.</li><li><strong>Reuse your product notes.</strong> If the narration already knows your feature names, the script needs far less editing.</li><li><strong>Make it part of the release checklist.</strong> A video that is "nice to have" never gets made.</li></ul>`],
+    ["Where to share it", `<ul><li>In the release email, at the top, not as a link at the bottom.</li><li>Inside the product, next to the feature.</li><li>In your help centre, next to the article that explains it.</li><li>On social media, as a short clip with captions.</li></ul>`],
+    ["Common mistakes", `<ul><li><strong>Starting with the roadmap or the team.</strong> Customers care about what they can do now.</li><li><strong>Showing every option.</strong> Pick the main path.</li><li><strong>No call to action.</strong> Tell viewers where to click next.</li><li><strong>Letting it go out of date.</strong> Replace the video when the screen changes.</li></ul>`],
+    ["How we would do it", `<p>With Demoripple you record the changed flow once, let it draft the script from the recording and your product notes, edit it, approve it and render. Scripts and voices from any AI can contain mistakes, so we always watch the finished video before sending it. Your first video is free.</p>`],
+  ],
+  faq: [
+    ["How long should a feature release video be?", "Usually 30 to 60 seconds. Show one flow and one result."],
+    ["Do I need a video for every small change?", "No. Use video for changes customers will notice or need to learn, and keep small fixes in the changelog."],
+    ["Can I reuse the recording for a tutorial?", "Often yes. Write a short script for the announcement and a longer one for the help centre from the same footage."],
+  ],
+},
+{
+  slug: "demo-video-vs-interactive-demo",
+  date: "2026-12-07",
+  tag: "Comparison",
+  title: "Demo video or interactive demo?",
+  h1: "Demo video or interactive demo: which should a small SaaS team make?",
+  desc: "A video tells one story to everyone. An interactive demo lets people click through at their own pace. Here is when each works, and a simple rule for choosing.",
+  lede: "Both are called a product demo, and they do different jobs. Picking the wrong one for your goal wastes a month. Here is how we would choose.",
+  body: [
+    ["", `<p>A demo video is something people watch. An interactive demo is something people do. That small difference changes who each one suits, where you can put it and how you make it.</p><p>We build a video tool, so we are biased. We will say plainly where an interactive demo is the better choice.</p>`],
+    ["The two side by side", `<table><thead><tr><th></th><th>Demo video</th><th>Interactive demo</th></tr></thead><tbody><tr><td>What the viewer does</td><td>Watches and listens</td><td>Clicks through steps</td></tr><tr><td>Who controls the pace</td><td>You</td><td>The viewer</td></tr><tr><td>Where it works</td><td>Anywhere you can play a video: email, social, ads, your site, a sales deck</td><td>A page or tool that can host the demo</td></tr><tr><td>Best at</td><td>Telling one clear story and showing a result</td><td>Letting a buyer explore on their own</td></tr><tr><td>Keeping it current</td><td>Re-record or re-render when the screen changes</td><td>Re-capture the steps that changed</td></tr></tbody></table>`],
+    ["When a video is the right call", `<ul><li>You need one clear message for strangers, such as on a homepage or in an ad.</li><li>You want to share it in places that cannot host a click-through, like email, chat or social media.</li><li>You are announcing a feature and want people to see it in under a minute.</li><li>You want a voice and a story, not only steps.</li></ul>`],
+    ["When an interactive demo is the right call", `<ul><li>Buyers want to try the product themselves before talking to anyone.</li><li>Your sales team sends a link that lets a prospect explore the parts they care about.</li><li>The product has several paths and different viewers need different ones.</li></ul><p>Tools like Supademo and Arcade focus on this kind of click-through demo, according to their own pages. Check their sites for what they offer now. Demoripple makes narrated videos, not click-through demos.</p>`],
+    ["A simple rule", `<p>If the goal is <em>"understand this in a minute"</em>, make a video. If the goal is <em>"let me poke around"</em>, make an interactive demo. If you are a small team with time for one, start with the video: it works in more places, and you can reuse the script for a tutorial later. See <a href="/learn/marketing-demo-vs-tutorial-video-which-to-make">marketing demo vs tutorial video</a> for the same thinking applied to videos.</p>`],
+    ["You can do both", `<p>The story you work out for the video, which flow, which result, which order, also makes a good skeleton for an interactive demo. Write it once, then use it for both. If you are comparing tools, our <a href="/blog/trupeer-clueso-supademo-alternatives">comparison of Trupeer, Clueso, Supademo and others</a> shows what each is built for.</p>`],
+  ],
+  faq: [
+    ["Is an interactive demo better than a video?", "Not always. It suits buyers who want to explore. A video suits a single clear message and works in more places."],
+    ["Which is cheaper to make?", "It depends on the tool and how often your product changes. Check the pricing of whichever tool you pick."],
+    ["Can I start with a video and add an interactive demo later?", "Yes. The story and script carry over."],
+  ],
+},
+{
+  slug: "review-an-ai-demo-script-in-five-minutes",
+  date: "2026-12-09",
+  tag: "Tips",
+  title: "Review an AI-written demo script in 5 minutes",
+  h1: "How to review an AI-written demo script in five minutes",
+  desc: "An AI can draft a demo script from your recording in a minute. The review is where it becomes yours. A five-minute checklist: facts, names, order, length and the first line.",
+  lede: "The draft takes a minute. The review is the part that decides whether the video is good. Here is the five-minute pass we use before approving any script.",
+  body: [
+    ["", `<p>A script written from a screen recording is usually close. It follows what is on screen, it is in order and it sounds fine. It is also written by something that has never used your product, so it can be wrong in small, confident ways.</p><p>Do not skim it. Read it once, slowly, with these five checks. Most scripts need one or two fixes, not a rewrite.</p>`],
+    ["1. Facts: does every claim match the product?", `<p>Read each sentence and ask whether you could show it on screen right now. Watch for numbers, speed claims ("instantly"), integrations and anything about pricing or plans. If a sentence promises something the footage does not show, cut it or change it.</p>`],
+    ["2. Names: are your features called what you call them?", `<p>The most common slip is a generic name where your product has a specific one. "The dashboard" instead of "Saved views". "Reports" instead of "Insights". Viewers will look for that word in the product, so it needs to match. This is the main reason to give the tool your <a href="/blog/give-your-ai-narrator-your-product-knowledge">product notes</a> before it writes.</p>`],
+    ["3. Order: does each line land on its screen?", `<p>Each sentence belongs to one scene. Check that the line describing a click is attached to the scene where the click happens, and that nothing jumps ahead of the footage. If a scene is short, its sentence should be short too.</p>`],
+    ["4. Length: is it as short as it can be?", `<p>Read it aloud at a normal pace. If you run out of breath, the narration will feel rushed. A product demo rarely needs to be longer than about a minute and a half, and a feature announcement can be much shorter. Cut the line that explains what the viewer can already see. See <a href="/learn/how-long-should-a-product-demo-video-be">how long a product demo video should be</a>.</p>`],
+    ["5. The first and last lines", `<p>The first line should say what the viewer gets, not who you are. The last line should tell them one next step. If the draft opens with "Welcome to our product" or ends with "Thanks for watching", rewrite both. Our <a href="/learn/product-demo-video-hook-examples">hook examples</a> help.</p>`],
+    ["Fixing it: one instruction, not twenty edits", `<p>When something is off, describe the fix once. For example: "Shorten the opening, call it Saved views everywhere and end by pointing to Reports." In Demoripple the whole script is rewritten from that one instruction, and nothing is voiced until you approve it. Each video allows two change requests, so it is worth putting all your fixes in one clear message. We explain the thinking in <a href="/blog/ai-script-prompts-vs-editing">prompts versus editing</a>.</p>`],
+    ["Then watch the finished video once", `<p>The script can be right and the video still wrong: a name pronounced oddly, a pause in the wrong place. Watch it once with sound on before you share it. Scripts and voices from any AI can contain mistakes, so this last pass is not optional. Our <a href="/learn/product-demo-video-checklist-before-you-publish">pre-publish checklist</a> covers it.</p>`],
+  ],
+  faq: [
+    ["How long should reviewing a script take?", "About five minutes for a one-minute video: one slow read, the five checks above and one instruction for any fixes."],
+    ["What is the most common mistake in an AI-written script?", "Generic feature names and claims that go further than the footage shows."],
+    ["Do I have to approve the script?", "Yes. In Demoripple nothing is voiced or rendered until you approve the script."],
+  ],
+},
+{
+  slug: "captions-matter-more-than-the-voice",
+  date: "2026-12-09",
+  tag: "Opinion",
+  title: "Captions matter more than the voice on a demo video",
+  h1: "For a product demo, captions matter more than the voice",
+  desc: "Many people watch product videos with the sound off, at work, on a train or in a meeting. If your demo only works with sound, some viewers will never get the message. A case for captions first.",
+  lede: "We spend hours choosing the voice for a demo video and a few seconds on the captions. We think it should be the other way round.",
+  body: [
+    ["", `<p>Think about where your demo gets watched. On a homepage a visitor opens in a meeting. In an email someone checks on a phone in a queue. In a chat thread, where videos usually start muted. In many of these places, the sound is off by default.</p><p>If the voice is the only way your message arrives, those viewers get a silent screen recording and a lot of cursor movement.</p>`],
+    ["What captions do that a voice cannot", `<ul><li><strong>They work with the sound off.</strong> That is the whole case.</li><li><strong>They help people who cannot hear well,</strong> and people watching in their second language, who can read faster than they can follow speech.</li><li><strong>They make names and numbers clear.</strong> A viewer can see how a feature is spelled.</li><li><strong>They hold attention.</strong> Words on screen give the eye something to follow while the screen changes.</li></ul>`],
+    ["Why this changes how you write the script", `<p>If captions carry the message, the script has to read well, not only sound well. Short sentences. One idea per line. No filler. A caption that wraps across four lines is too long, and so is the sentence behind it. Writing for captions usually makes the narration better too.</p>`],
+    ["Rules we follow", `<ul><li><strong>Keep captions to one or two short lines</strong> and leave them on screen long enough to read.</li><li><strong>Check the contrast.</strong> White text on a bright screenshot is unreadable. Use a bar or a shadow.</li><li><strong>Do not cover the action.</strong> Keep captions off the part of the screen where the click happens.</li><li><strong>Match the words to the voice.</strong> If the caption says something different from what is spoken, viewers notice.</li></ul>`],
+    ["Is the voice still worth it?", `<p>Yes. Many viewers like the voice, and it makes a demo feel finished. The point is that the video should not fall apart without it. Make the captions work on their own and treat the voice as the extra layer. We have a step-by-step guide on <a href="/learn/how-to-add-captions-to-a-product-demo-video">adding captions to a product demo video</a>.</p>`],
+    ["In Demoripple", `<p>When you render, there is a setting for captions on the video, so you can show them or not. Whichever you choose, watch the finished video once with the sound off, then once with it on, before you publish. That takes two minutes and catches most problems.</p>`],
+  ],
+  faq: [
+    ["Do I need captions if the video has a voice?", "We think so. Many people watch with the sound off, and captions also help viewers who cannot hear well."],
+    ["How long should a caption stay on screen?", "Long enough to read it twice at a normal pace. If you cannot, the line is too long."],
+    ["Should captions match the narration exactly?", "Yes, word for word or very close. A different caption and voice confuses viewers."],
+  ],
+},
+{
+  slug: "why-you-approve-every-word",
+  date: "2026-12-09",
+  tag: "Our story",
+  title: "Why you approve every word before it is voiced",
+  h1: "Why Demoripple makes you approve every word before it is voiced",
+  desc: "We could have made Demoripple one click from recording to finished video. We didn't. The script step is where a demo becomes accurate, and here is why we kept it in the way.",
+  lede: "The fastest version of our product would skip the review. You would upload a recording and get a video. We decided against that, and it is the decision people ask us about most.",
+  body: [
+    ["", `<p>An AI can write a script, pick a voice and render a video in a few minutes. It is tempting to hide all of that behind one button. We tried it early on, and the videos were fine in the way that things are fine when nobody has checked them.</p><p>Then we caught a script that called a feature by the wrong name, and another that promised a speed we could not back up. Both read well. That is the problem with AI writing: the mistakes sound as confident as the facts.</p>`],
+    ["So there is a gate", `<p>Demoripple writes the script from your recording and your product notes. You read it. You can ask for a change with one instruction, and the whole script is rewritten. Nothing is voiced, and no video minutes are spent on a render, until you approve it. The approval is a deliberate step, not a default.</p>`],
+    ["Why not let people edit the text directly?", `<p>Every line of the script is timed to a moment in your footage. Change one sentence by hand and it may no longer fit its scene. So instead of a text box that can break the timing, you describe what you want, and the script is rewritten with the timing kept. Each video allows two change requests, so it helps to put all your fixes in one message. If you want help writing that message, read <a href="/blog/review-an-ai-demo-script-in-five-minutes">how to review an AI-written script in five minutes</a>.</p>`],
+    ["What the gate costs you", `<p>A few minutes, once per video. We think that is a fair price for knowing that every claim in the video is one you read and accepted. For a customer-facing demo, it is the difference between a video you are glad to share and one you hope nobody checks.</p>`],
+    ["What it does not fix", `<p>Approving the script does not make the video perfect. A voice can still stumble on a product name, and a scene can still look different from how you remember it. We tell everyone the same thing: watch the finished video before you publish it. Our <a href="/learn/product-demo-video-checklist-before-you-publish">pre-publish checklist</a> lists what to look for.</p>`],
+    ["Where this fits our story", `<p>We built Demoripple because we wanted branded demo videos without a day of work and without losing control of what they say. The approval step is how those two things fit together. You can read the rest of the reasoning in <a href="/blog/why-we-built-demoripple">why we built Demoripple</a>.</p>`],
+  ],
+  faq: [
+    ["Can I skip the approval step?", "No. Nothing is voiced or rendered until you approve the script."],
+    ["How many changes can I ask for?", "Each video allows two change requests, and each rewrites the whole script. Approve to continue."],
+    ["Why can't I edit the script text directly?", "Every line is timed to your footage, so a hand edit could break the timing. You describe the change and the script is rewritten."],
+  ],
+},
 ];
 
 const bySlug = Object.fromEntries(POSTS.map((p) => [p.slug, p]));
@@ -173,7 +308,8 @@ console.log("Wrote blog.html");
 // Sitemap: keep other entries, refresh the blog URLs.
 const smPath = join(root, "sitemap.xml");
 let sm = readFileSync(smPath, "utf8").replace(/\s*<url><loc>https:\/\/demoripple\.app\/blog[^<]*<\/loc>.*?<\/url>/g, "");
-const entries = [`${SITE}/blog`, ...POSTS.map((p) => `${SITE}/blog/${p.slug}`)].map((u) => `  <url><loc>${u}</loc><lastmod>${POSTS[0].date}</lastmod><changefreq>monthly</changefreq><priority>${u.endsWith("/blog") ? "0.7" : "0.8"}</priority></url>`).join("\n");
+const LAST = POSTS.map((p) => p.date).sort().pop();
+const entries = [`${SITE}/blog`, ...POSTS.map((p) => `${SITE}/blog/${p.slug}`)].map((u) => `  <url><loc>${u}</loc><lastmod>${LAST}</lastmod><changefreq>monthly</changefreq><priority>${u.endsWith("/blog") ? "0.7" : "0.8"}</priority></url>`).join("\n");
 writeFileSync(smPath, sm.replace("</urlset>", entries + "\n</urlset>"));
 console.log("Updated sitemap.xml");
 
