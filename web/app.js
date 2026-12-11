@@ -317,7 +317,7 @@ const AUTH_ART = `<aside class="auth-art"><div class="auth-art-in">
       <div class="am-grid"><i></i><i class="hot"></i><i></i></div>
       <svg class="am-line" viewBox="0 0 200 50" preserveAspectRatio="none"><path d="M0 40 C25 34 40 38 60 25 S100 30 125 16 S170 20 200 6" fill="none" stroke="#0E7C86" stroke-width="3"/></svg>
       <div class="am-zoom"></div><div class="am-cap">“See every metric update the moment a customer clicks.”</div></div></div>
-  <h2>A branded demo video from one screen recording.</h2>
+  <h2>A branded demo video from one screen recording</h2>
   <ul class="auth-points"><li>Script written from your recording and product notes</li><li>You approve every word before it is voiced</li><li>Your logo and colours on every video</li></ul></div></aside>`;
 
 // While the product is invite-only (window.DEMO_INVITE_ONLY in config.js), visitors see this page instead of sign-in.
@@ -720,9 +720,11 @@ async function viewBilling() {
       <div class="plans">${plans.map((p, i) => `<label class="planopt"><input type="radio" name="planpick" value="${p.id}" ${i === plans.length - 1 ? "checked" : ""}><span class="pbody"><span class="pname">${p.name}</span><span class="pprice"><b data-price="${p.id}">${p.prices[guess] || p.prices[p.currencies[0]]}</b><span class="sub"> / month</span></span><span class="sub small">${p.minutes} minutes of finished video each month · product knowledge${p.team ? " · invite teammates" : ""}. Cancel any time.</span></span></label>`).join("")}</div>
       <div class="plan">${cs0.length > 1 ? `<div><label for="cur">Pay in</label><select id="cur"><option value="INR" ${guess === "INR" ? "selected" : ""}>INR (India)</option><option value="USD" ${guess === "USD" ? "selected" : ""}>USD (international)</option></select></div>` : cs0.length === 1 ? `<input type="hidden" id="cur" value="${cs0[0]}">${cs0[0] === "INR" ? `<p class="sub small tight">Payments are in Indian rupees for now. International payments are coming soon.</p>` : ""}` : ""}</div>
       ${!cs0.length ? `<p class="sub small">Subscriptions are not available yet. Please check back soon.</p>` : me.member ? `<p class="sub small">Ask the account owner to subscribe.</p>` : `<button class="primary" id="subscribe">Subscribe</button>`}
-      <p class="sub small">By subscribing you accept the <a href="/terms" target="_blank" rel="noopener">Terms</a>, including the refund rule. Payments are processed by Razorpay.</p></div>`;
+      <p class="sub small">By subscribing you accept the <a href="/terms" target="_blank" rel="noopener">Terms</a>, including the refund rule. Payments are processed by ${B.provider === "dodo" ? "Dodo Payments" : "Razorpay"}.</p></div>`;
   }
-  root.innerHTML = `<div class="pagehead"><div><h1>Billing</h1><p class="sub">Your plan and video minutes.</p></div></div>${body}`;
+  const waiting = B.awaitingPayment && !B.subscribed && (viewBilling.tries = (viewBilling.tries || 0) + 1) <= 6;
+  root.innerHTML = `<div class="pagehead"><div><h1>Billing</h1><p class="sub">Your plan and video minutes.</p></div></div>${waiting ? `<p class="sub small" role="status">If you just paid, we are confirming it. This page updates by itself.</p>` : ""}${body}`;
+  if (waiting) setTimeout(() => { if (location.hash.startsWith("#/billing")) viewBilling(); }, 4000);
   const cur = $("#cur"), picked = () => (document.querySelector("input[name=planpick]:checked") || {}).value || "pro";
   const reprice = () => plans.forEach((p) => { const e = document.querySelector(`[data-price="${p.id}"]`); if (e) e.textContent = p.prices[cur.value] || p.prices[p.currencies[0]]; });
   if (cur) cur.onchange = reprice;
@@ -731,6 +733,7 @@ async function viewBilling() {
     busy(sub, true, "Opening…");
     try {
       const s = await post("/billing/subscribe", { currency: cur.value, plan: picked() });
+      if (s.checkoutUrl) { location.href = s.checkoutUrl; return; } // Dodo: hosted checkout, then back here
       await loadCheckout();
       new window.Razorpay({
         key: s.keyId, subscription_id: s.subscriptionId, name: "Demoripple", description: `${B.planMinutes} minutes of video per month`, prefill: { email: me.email || "" },
@@ -1283,7 +1286,7 @@ async function stepRender(id, rec, P, R, el) {
     const share = (f) => { const u = (r2.shares || {})[f]; return u
       ? `<div class="sharebox"><input type="text" readonly value="${esc(new URL(u, location.origin).href)}" aria-label="Share link"><button type="button" data-copy>Copy link</button><button type="button" class="ghost" data-stop="${esc(f)}">Stop sharing</button></div>`
       : `<button type="button" data-share="${esc(f)}">🔗 Create share link</button>`; };
-    $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f) => `<div style="margin-bottom:24px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:12px"><span class="sub tight small">${esc(f)}</span><span class="row"><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">⬇ Download</a>${r2.shares && r2.shares[f] ? "" : share(f)}</span></div>${r2.shares && r2.shares[f] ? `<div style="margin-top:12px">${share(f)}<p class="sub tight small" style="margin-top:8px">Anyone with this link can watch the video. Stop sharing to turn it off.</p></div>` : ""}</div>`).join("")}<div class="row" style="border-top:1px solid var(--line);padding-top:16px"><button type="button" id="another">Make another version</button><span class="sub tight small">Try a different voice or background. Earlier versions are kept.</span></div></div>` : "";
+    $("#out").innerHTML = r2.renders.length ? `<div class="card"><h2>Your video</h2>${r2.renders.map((f, fi) => `<div style="margin-bottom:24px"><video controls src="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}?v=${Date.now()}`)}"></video><div class="row spread" style="margin-top:12px"><span class="sub tight small" title="${esc(f)}">${r2.renders.length > 1 ? "Version " + (fi + 1) : "Your rendered video"}</span><span class="row"><a class="btn" download="${esc(id + "-" + rec + "-" + f.replace("draft_", ""))}" href="${media(`/files/${enc(id)}/output/${enc(rec)}/${enc(f)}`)}">⬇ Download</a>${r2.shares && r2.shares[f] ? "" : share(f)}</span></div>${r2.shares && r2.shares[f] ? `<div style="margin-top:12px">${share(f)}<p class="sub tight small" style="margin-top:8px">Anyone with this link can watch the video. Stop sharing to turn it off.</p></div>` : ""}</div>`).join("")}<div class="row" style="border-top:1px solid var(--line);padding-top:16px"><button type="button" id="another">Make another version</button><span class="sub tight small">Try a different voice or background. Earlier versions are kept.</span></div></div>` : "";
     if (r2.renders.length) { $("#go").textContent = "Render a new version"; $("#go").classList.remove("primary"); }
     const refresh = async () => showOut(await api("/projects/" + enc(id)));
     $$("[data-share]", $("#out")).forEach((b) => (b.onclick = async () => { busy(b, true, "Creating…"); try { await post(`/projects/${enc(id)}/recordings/${enc(rec)}/share`, { file: b.dataset.share }); await refresh(); } catch (e) { toast(e.message, true); busy(b, false); } }));

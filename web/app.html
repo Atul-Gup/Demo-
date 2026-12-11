@@ -26,16 +26,16 @@
       <a class="logo" href="#/" aria-label="Demoripple"><span class="wm" aria-hidden="true">dem<svg class="wm-o"><use href="#logo"/></svg>ripple</span></a>
       <button class="menubtn" id="menubtn" type="button" aria-label="Menu">☰</button>
       <nav class="nav" id="nav" aria-label="Main"></nav>
-      <div class="side-foot"><button class="link" id="signout" hidden>Sign out</button><button class="themebtn" type="button" data-themebtn>Light look</button><div class="legal-links"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a></div></div>
+      <div class="side-foot"><button class="link" id="signout" hidden>Sign out</button><button class="themebtn" type="button" data-themebtn>Light theme</button><div class="legal-links"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a></div></div>
     </aside>
     <div class="main-col">
       <header class="top"><nav id="crumbs" aria-label="Breadcrumb"></nav></header>
       <main id="app"></main>
     </div>
   </div>
-  <button class="themebtn auth-theme" type="button" data-themebtn>Light look</button>
+  <button class="themebtn auth-theme" type="button" data-themebtn>Light theme</button>
   <div id="toasts" aria-live="polite"></div>
-  <script>(function(){var h=document.documentElement;function lab(){document.querySelectorAll("[data-themebtn]").forEach(function(b){b.textContent=h.dataset.theme==="dark"?"Light look":"Dark look"})}document.addEventListener("click",function(e){var b=e.target.closest("[data-themebtn]");if(!b)return;h.dataset.theme=h.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("dr-theme",h.dataset.theme)}catch(x){}var m=document.querySelector('meta[name=theme-color]');if(m)m.content=h.dataset.theme==="dark"?"#06232A":"#EEF7F7";lab()});lab()})();</script>
+  <script>(function(){var h=document.documentElement;function lab(){document.querySelectorAll("[data-themebtn]").forEach(function(b){b.textContent=h.dataset.theme==="dark"?"Light theme":"Dark theme"})}document.addEventListener("click",function(e){var b=e.target.closest("[data-themebtn]");if(!b)return;h.dataset.theme=h.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("dr-theme",h.dataset.theme)}catch(x){}var m=document.querySelector('meta[name=theme-color]');if(m)m.content=h.dataset.theme==="dark"?"#06232A":"#EEF7F7";lab()});lab()})();</script>
   <script src="/config.js"></script>
   <script src="/recorder.js"></script>
   <script src="/app.js"></script>

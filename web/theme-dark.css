@@ -117,3 +117,23 @@ html[data-theme="dark"] main::before { background: radial-gradient(circle at 30%
 html[data-theme="dark"] .planopt:hover { border-color: var(--primary); }
 html[data-theme="dark"] .dstat { background: linear-gradient(160deg, #0C3A44, #08262D); }
 html[data-theme="dark"] .seg button.on { color: #2A0E05; }
+
+/* unslop pass: coral only for actions, neutral selection, no glow, flat progress */
+html[data-theme="dark"] .newbtn, html[data-theme="dark"] button.primary, html[data-theme="dark"] .btn.primary { box-shadow: none; }
+html[data-theme="dark"] .st.on, html[data-theme="dark"] .planopt:has(input:checked) { box-shadow: none; border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.06); }
+html[data-theme="dark"] .nav a.on { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+html[data-theme="dark"] .choice.on, html[data-theme="dark"] .vcard:has(input:checked), html[data-theme="dark"] .bgtile:has(input:checked) { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.45); box-shadow: none; }
+html[data-theme="dark"] .chipb { background: rgba(255,255,255,.06); color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] .chipb:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+html[data-theme="dark"] .progress > i { background: var(--coral); }
+html[data-theme="dark"] input:focus, html[data-theme="dark"] textarea:focus, html[data-theme="dark"] select:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.18); }
+html[data-theme="dark"] .chip, html[data-theme="dark"] .pill, html[data-theme="dark"] .pill.ok, html[data-theme="dark"] .pill.bad, html[data-theme="dark"] .pill.warn { background: none; }
+html[data-theme="dark"] .badge { background: none; color: var(--muted); }
+html[data-theme="dark"] .badge:first-child { padding-left: 0; }
+html[data-theme="dark"] .pill.info, html[data-theme="dark"] .pill.soft { background: none; color: var(--muted); }
+html[data-theme="dark"] .pill.info:hover, html[data-theme="dark"] .pill.soft:hover { background: none; }
+
+html[data-theme="dark"] .seg button.on, html[data-theme="dark"] .vfilter .chipb.on { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.45); color: var(--ink); }
+html[data-theme="dark"] .auth-art { background: #0A2F37; }
+html[data-theme="dark"] .auth-art .auth-points li::before { background: rgba(255,255,255,.1); color: var(--ink); }
+html[data-theme="dark"] .dstat { background: rgba(255,255,255,.04); }
